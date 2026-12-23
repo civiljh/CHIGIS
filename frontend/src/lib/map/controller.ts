@@ -70,6 +70,8 @@ const REQUEST_MAX_ZOOM = 16;
 const REQUEST_PADDING = 32;
 /** 보이지 않는 자리 표시 레이어. 이 화면의 레이어는 언제나 이 바로 아래에 둔다. */
 export const ANCHOR_LAYER_ID = `${LAYER_ID_PREFIX}anchor`;
+/** `ANCHOR_LAYER_ID` 바로 아래의 자리. 과거 지도처럼 분석 결과 아래에 깔 그림이 여기에 들어간다. */
+export const BACKDROP_ANCHOR_LAYER_ID = `${LAYER_ID_PREFIX}backdrop-anchor`;
 /** MapLibre는 CJK 글자를 이 글꼴 목록으로 직접 그린다. 앞의 글꼴이 없으면 뒤의 시스템 글꼴을 쓴다. */
 const LOCAL_IDEOGRAPH_FONT_FAMILY = `${MAP_FONT_FAMILY}, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
 
@@ -405,7 +407,8 @@ export class MapController {
   private attachOverlays(map: MapLibre.Map): void {
     const labelId = findLabelLayerId(map.getStyle().layers);
     map.addLayer({ id: ANCHOR_LAYER_ID, type: "background", layout: { visibility: "none" } }, labelId);
-    this.overlays.styleReady(map, { base: ANCHOR_LAYER_ID, top: labelId });
+    map.addLayer({ id: BACKDROP_ANCHOR_LAYER_ID, type: "background", layout: { visibility: "none" } }, ANCHOR_LAYER_ID);
+    this.overlays.styleReady(map, { backdrop: BACKDROP_ANCHOR_LAYER_ID, base: ANCHOR_LAYER_ID, top: labelId });
   }
 
   /** 배경지도를 쓸 수 없다고 판단해 단색 배경으로 바꾸고 안내를 띄운다. 이미 그 상태면 아무것도 하지 않는다. */

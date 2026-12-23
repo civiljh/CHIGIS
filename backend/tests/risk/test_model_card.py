@@ -53,6 +53,7 @@ def write_catalog(data_dir: Path, dataset_ids: tuple[str, ...]) -> None:
             "valid_time": None,
             "crs": None,
             "geometry_type": None,
+            "record_unit": "건",
             "spatial_resolution": None,
             "data_status": "simulated",
             "sensitive_level": "public",
@@ -159,6 +160,14 @@ def test_the_card_has_the_same_sections_and_names_the_analysis(
     assert "`experimental`" in card
     assert "유적 발견 확률이 아니다" in card
     assert card.endswith("\n")
+
+
+def test_the_validation_section_links_the_model_comparison(card: str) -> None:
+    line = "기계학습 모델과의 비교는 [MODEL_COMPARISON.md](MODEL_COMPARISON.md)에 있다."
+
+    assert card.count(line) == 1
+    start = card.index("\n## 4. 검증")
+    assert start < card.index(line) < card.index("\n## 5.")
 
 
 def test_dataset_titles_come_from_the_catalog(card: str) -> None:

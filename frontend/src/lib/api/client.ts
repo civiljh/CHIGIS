@@ -23,6 +23,8 @@ interface Call<T> {
   timeoutMs: number;
   /** 있으면 JSON 본문으로 POST한다. */
   body?: unknown;
+  /** 있으면 이 주소를 모르는 서버(404, 화면만 올린 정적 서버가 주는 HTML)의 답 대신 이 값을 돌려준다. */
+  whenMissing?: T;
 }
 
 interface Reply {
@@ -50,11 +52,15 @@ export function analyzeZone(zone: ZoneRequest, options?: RequestOptions): Promis
   return request({ url, check: checkZoneAnalysis, timeoutMs: ZONE_TIMEOUT_MS, body: zone }, options);
 }
 
-async function request<T>(call: Call<T>, options: RequestOptions = {}): Promise<T> {
+export async function request<T>(call: Call<T>, options: RequestOptions = {}): Promise<T> {
   const reply = await send(call, options);
+  if (call.whenMissing !== undefined && isMissing(reply)) return call.whenMissing;
   if (!reply.ok) throw serverError(reply);
   return readBody(reply, call.check);
 }
+
+/** 오류 상태의 HTML(프록시의 502 등)은 "없음"이 아니라 오류다. */
+const isMissing = ({ status, ok, body }: Reply): boolean => status === 404 || (ok && body.trimStart().startsWith("<"));
 
 function abortError(): DOMException {
   return new DOMException("요청을 취소했습니다.", "AbortError");

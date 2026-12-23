@@ -95,6 +95,10 @@ RETRIEVED: Final = {
     "esa_worldcover_2021": None,
 }
 LIMITATIONS: Final = ("시험용 한계 문장 하나.", "시험용 한계 문장 둘.")
+MISSING_INPUTS: Final = (  # (키, 이름, 이유)
+    ("geology", "지질", "시험용 이유: 지질 자료가 없다."),
+    ("soil", "토양", "시험용 이유: 토양 자료가 없다."),
+)
 TILE_NAMES: Final = (
     "grid.pmtiles",
     "boundary.geojson",
@@ -478,12 +482,41 @@ def model_document(world: World) -> dict[str, Any]:
             {"key": name, "name": label, "unit": unit, "source_id": source, "description": "시험용"}
             for name, label, unit, _, source in ENVIRONMENT_FEATURES
         ],
-        "missing_inputs": [{"key": "geology", "name": "지질"}, {"key": "soil", "name": "토양"}],
+        "missing_inputs": [{"key": key, "name": name} for key, name, _ in MISSING_INPUTS],
         "sites": [],
         "limitations": list(world.limitations),
         "source_ids": list(SOURCE_IDS),
         "inputs": {},
         "parameters": {},
+    }
+
+
+def features_document() -> dict[str, Any]:
+    """실제 features.json처럼 쓴 피처와 없는 입력이 한 목록에 있다."""
+
+    def entry(
+        name: str,
+        status: str,
+        unit: str | None,
+        dataset: str | None,
+        resolution_m: float | None,
+        description: str,
+    ) -> dict[str, Any]:
+        return {
+            "name": name,
+            "status": status,
+            "unit": unit,
+            "source_dataset": dataset,
+            "source_resolution_m": resolution_m,
+            "description": description,
+        }
+
+    return {
+        "feature_set_version": "features-1.0",
+        "features": [
+            entry("elevation_m", "available", "m", "cop_dem_glo30", 30.0, "시험용 표고 설명"),
+            *(entry(key, "missing", None, None, None, why) for key, _, why in MISSING_INPUTS),
+        ],
     }
 
 
@@ -618,6 +651,7 @@ def _catalog() -> dict[str, Any]:
             "valid_time": None,
             "crs": None,
             "geometry_type": None,
+            "record_unit": "건",
             "spatial_resolution": None,
             "data_status": "simulated",
             "sensitive_level": "public",
@@ -677,7 +711,7 @@ def build_world(data_dir: Path, world: World | None = None) -> World:
     pq.write_table(_features_table(world), build / "features.parquet")
     pq.write_table(_excluded_table(world), build / "excluded_cells.parquet")
     pq.write_table(_risk_table(world), build / "risk.parquet")
-    (build / "features.json").write_bytes(_json_bytes({"note": "시험용"}))
+    (build / "features.json").write_bytes(_json_bytes(features_document()))
     (build / "risk_model.json").write_bytes(_json_bytes(model_document(world)))
     validation = build / "validation.json"
     if world.validate:

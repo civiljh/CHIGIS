@@ -20,6 +20,7 @@ ATTRIBUTES = "khs_heritage_attributes"
 OSM = "osm_gyeongju"
 DEM = "cop_dem_glo30"
 LANDCOVER = "esa_worldcover_2021"
+HISTORY = "stanford_topo50k_1936"
 # 뒤 데이터셋이 앞 결과를 쓴다: 속성은 경계의 유산 코드를, OSM의 겹침 검사는 국가유산 경계를,
 # 래스터는 OSM 경계의 범위를 쓴다.
 ALL = [BOUNDARY, ATTRIBUTES, OSM, DEM, LANDCOVER]
@@ -36,7 +37,8 @@ def rig(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Rig]:
 
 
 def test_registry_lists_every_dataset_after_what_it_depends_on() -> None:
-    assert [spec.dataset_id for spec in REGISTRY] == ALL
+    assert [spec.dataset_id for spec in REGISTRY] == [*ALL, HISTORY]
+    assert [spec.dataset_id for spec in REGISTRY if spec.optional] == [HISTORY]
 
 
 def test_select_specs_keeps_registry_order_and_drops_duplicates() -> None:
@@ -51,6 +53,8 @@ def test_select_specs_keeps_registry_order_and_drops_duplicates() -> None:
         DEM,
         LANDCOVER,
     ]
+    # 선택 항목은 이름을 지정할 때만 고른다.
+    assert [spec.dataset_id for spec in select_specs([HISTORY, DEM])] == [DEM, HISTORY]
 
 
 def test_select_specs_rejects_unknown_ids_and_names_the_valid_ones() -> None:

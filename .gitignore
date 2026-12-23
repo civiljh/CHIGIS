@@ -6,6 +6,8 @@
 # 데이터 (원본과 산출물은 커밋하지 않는다. docs/DECISIONS/0003-data-sourcing.md)
 data/raw/
 data/build/
+data/histmap/
+data/updates/
 
 # Python
 __pycache__/

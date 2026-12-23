@@ -839,7 +839,20 @@ test.describe("개발 구역: 손가락으로 누르는 화면", () => {
       [90, -10],
     ];
     for (const point of triangle) await tap(point);
+    // 손가락 누름 뒤에 브라우저가 만드는 click이, 그 누름으로 열린 화면에 떨어지면 안 된다. 지도 밖이 받은 click을 모은다.
+    const outsideClicks = await page.evaluateHandle(() => {
+      const clicked: string[] = [];
+      const record = ({ target }: Event) => {
+        const element = target as Element;
+        if (!element.matches("canvas.maplibregl-canvas")) clicked.push(element.textContent || element.tagName);
+      };
+      document.addEventListener("click", record, true);
+      return clicked;
+    });
     await tap(triangle[0]!);
+    // click은 touchend 바로 뒤에 온다. 없는 것을 확인하는 것이라 잠깐 기다린다.
+    await page.waitForTimeout(500);
+    expect(await outsideClicks.jsonValue()).toEqual([]);
     await expect(bar(page)).toBeHidden();
     await expect(zonePanel(page)).toBeVisible();
     await expect(zonePanel(page).getByRole("button", { name: "구역 2" })).toHaveAttribute("aria-pressed", "true");

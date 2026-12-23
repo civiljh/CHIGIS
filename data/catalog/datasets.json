@@ -14,6 +14,7 @@
       "valid_time": null,
       "crs": "EPSG:5179",
       "geometry_type": "Polygon, MultiPolygon",
+      "record_unit": "건",
       "spatial_resolution": null,
       "data_status": "real",
       "sensitive_level": "public",
@@ -32,6 +33,7 @@
       "valid_time": null,
       "crs": null,
       "geometry_type": null,
+      "record_unit": "건",
       "spatial_resolution": null,
       "data_status": "real",
       "sensitive_level": "public",
@@ -50,6 +52,7 @@
       "valid_time": null,
       "crs": "EPSG:4326",
       "geometry_type": "MultiPolygon, LineString",
+      "record_unit": "건",
       "spatial_resolution": null,
       "data_status": "real",
       "sensitive_level": "public",
@@ -69,6 +72,7 @@
       "valid_time": null,
       "crs": "EPSG:4326",
       "geometry_type": "Raster",
+      "record_unit": "화소",
       "spatial_resolution": "약 30m (경위도 1초)",
       "data_status": "real",
       "sensitive_level": "public",
@@ -87,10 +91,30 @@
       "valid_time": "2021",
       "crs": "EPSG:4326",
       "geometry_type": "Raster",
+      "record_unit": "화소",
       "spatial_resolution": "10m (경위도 1/12000°)",
       "data_status": "real",
       "sensitive_level": "public",
       "notes": "2021년 기준이라 그 뒤의 개발은 반영되지 않는다. 경주시 경계의 경위도 범위에 0.05°를 더한 부분만 원본 화소 그대로 읽는다. 값 0은 자료 없음이다. 분류 정확도는 확인하지 않았다."
+    },
+    {
+      "dataset_id": "stanford_topo50k_1936",
+      "title": "1:50,000 지형도 (경주 일대 4도엽, 1914–1915년 측도, 1936–1937년 수정)",
+      "source_org": "스탠퍼드대학교 도서관(원자료: 조선총독부·육지측량부)",
+      "source_url": "https://purl.stanford.edu/ng525ny5879",
+      "license": "Public Domain Mark 1.0(https://creativecommons.org/publicdomain/mark/1.0/). 스탠퍼드대학교 도서관은 \"This item is in the public domain. There are no restrictions on use.\"라고 표기한다.",
+      "license_status": "confirmed",
+      "attribution": [
+        "스탠퍼드대학교 도서관 (원자료: 조선총독부·육지측량부)"
+      ],
+      "valid_time": "1914–1915년 측도, 1936–1937년 2차 수정",
+      "crs": "EPSG:4301(도엽 여백에 인쇄된 경위도)",
+      "geometry_type": "Raster",
+      "record_unit": "장",
+      "spatial_resolution": "1:50,000, 원본 1픽셀 약 3.2m",
+      "data_status": "real",
+      "sensitive_level": "public",
+      "notes": "지도 위에 겹쳐 보는 용도이며 위험도·신뢰도·불확실성 계산에는 쓰지 않는다. 기본 수집(`chigis fetch`)에는 들어가지 않고 `--only stanford_topo50k_1936`으로 받는다. 땅 이름과 유산 이름은 당시의 것이라 지금과 다를 수 있으며, 일제강점기에 군사 목적으로 만든 지도다. 산봉우리 11곳에서 잰 위치 차이는 중앙값 32m, 최대 68m이고 옛 지도의 위치는 수십 m 어긋날 수 있다. 시의 북쪽·남쪽·서쪽 끝에는 이 지도가 없다. 옛 지도에서 유산이나 유적의 위치를 뽑아 자료로 만들지 않는다."
     }
   ]
 }

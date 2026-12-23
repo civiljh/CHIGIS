@@ -1,12 +1,14 @@
 import { useId, type ReactNode } from "react";
 import { SidePanel } from "@/components/side-panel";
 import { ExternalLink, Section } from "@/components/ui";
+import { ModelComparisonSection } from "@/components/validation/model-comparison";
 import { ValidationSummary } from "@/components/validation/validation-summary";
 import type { SourceInfo } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { DEFAULT_BASEMAP_STYLE_URL } from "@/lib/map/basemap-style";
 import { BASEMAP_STYLE_URL } from "@/lib/map/config";
 import { messages } from "@/lib/messages.ko";
+import { qualityMessages } from "@/lib/quality/messages.ko";
 import { useMapStore } from "@/lib/store";
 
 interface InfoPanelProps {
@@ -154,12 +156,16 @@ export function InfoPanel({ open, explicit, onClose, styleUrl = BASEMAP_STYLE_UR
         </Section>
       ) : null}
       {meta ? <ValidationSummary validation={meta.validation} /> : null}
+      {meta ? <ModelComparisonSection comparison={meta.model_comparison} /> : null}
 
       <Section heading={info.data.heading}>
         <p className="m-0">{lead(basemap === "none", meta !== null)}</p>
         {meta ? <h4 className="m-0 mt-2 text-[14px] font-semibold">{info.data.basemapHeading}</h4> : null}
         <BasemapData styleUrl={styleUrl} />
         {meta ? <AnalysisSources sources={meta.sources} /> : null}
+        <p className="m-0 mt-3">
+          <ExternalLink href="/quality/">{qualityMessages.infoLink}</ExternalLink>
+        </p>
       </Section>
     </SidePanel>
   );

@@ -33,7 +33,8 @@ const ZONE_SCALE = 10_000;
 export const ZONE_NAME = "가상 구역";
 
 /** 견줄 곳: 첨성대 부근의 지정구역과 겹치는 300m × 300m */
-const COMPARE = { name: "가상 비교 구역", lon: "129.21903", lat: "35.8347", side: "300" };
+export const COMPARE_NAME = "가상 비교 구역";
+const COMPARE = { name: COMPARE_NAME, lon: "129.21903", lat: "35.8347", side: "300" };
 
 /** 화면에 넣는 개발 조건(가상의 값). 시연 대본에 같은 값을 적는다. */
 const CONDITIONS = {
@@ -238,8 +239,8 @@ export async function editAndReanalyze(page: Page, first: Analyzed, meta: Meta):
   return second;
 }
 
-/** 덧붙임: 좌표로 만든 지정구역 겹침 구역은 의견이 다르고, 겹치는 지정유산을 보인다. */
-export async function compareWithHeritage(page: Page, first: Analyzed, meta: Meta): Promise<void> {
+/** 덧붙임: 좌표로 만든 지정구역 겹침 구역은 의견이 다르고, 겹치는 지정유산을 보인다. 그 분석을 돌려준다. */
+export async function compareWithHeritage(page: Page, first: Analyzed, meta: Meta): Promise<Analyzed> {
   const panel = zonePanel(page);
   await panel.getByRole("button", { name: "좌표로 만들기" }).click();
   for (const [label, text] of [
@@ -253,7 +254,8 @@ export async function compareWithHeritage(page: Page, first: Analyzed, meta: Met
   await panel.getByRole("button", { name: "사각형 만들기", exact: true }).click();
   await renameSelected(page, COMPARE.name);
 
-  const { analysis } = await enterAndAnalyze(page, COMPARE.name);
+  const compared = await enterAndAnalyze(page, COMPARE.name);
+  const { analysis } = compared;
   expect(analysis.heritage.overlaps.length).toBeGreaterThan(0);
   expect(analysis.recommendation.key).toBe("consult_first");
   await expectZoneResult(page, analysis, meta);
@@ -264,4 +266,5 @@ export async function compareWithHeritage(page: Page, first: Analyzed, meta: Met
   await expect.poll(() => scaleDenominator(page)).toBeLessThan(50_000);
   await settledScale(page);
   await expectOnMap(page, await screenPoint(page, Number(COMPARE.lon), Number(COMPARE.lat)));
+  return compared;
 }

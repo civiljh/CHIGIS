@@ -46,7 +46,8 @@ describe("개발 구역 화면의 문구", () => {
 
   it("개발 용어, 이모지, '준비 중'을 쓰지 않는다", () => {
     for (const [path, text] of strings) {
-      expect(text, path).not.toMatch(/\bAPI\b|JSON|\bnull\b|undefined/i);
+      // 형식 이름 GeoJSON과 확장자 .json은 QGIS의 내보내기 창에 그대로 나오는 이름이라 허용한다.
+      expect(text, path).not.toMatch(/\bAPI\b|(?<!Geo|\.)JSON|\bnull\b|undefined/i);
       expect(text, path).not.toMatch(/[\p{Emoji_Presentation}\u{FE0F}]/u);
       expect(text, path).not.toMatch(/준비 중|곧 제공/);
     }

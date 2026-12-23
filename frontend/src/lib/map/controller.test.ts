@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HISTORY_ID, HistoryLayer } from "@/lib/histmap/layer";
+import { makeHistoryMap } from "@/lib/histmap/testing";
 import { createBlankStyle, type StyleJson } from "@/lib/map/basemap-style";
 import { MAX_BOUNDS, STUDY_AREA_BOUNDS } from "@/lib/map/config";
 import {
@@ -832,7 +834,7 @@ describe("지도에 끼워 넣는 그림", () => {
 
     FakeMap.last.emit("style.load");
 
-    expect(layerIds()).toEqual(["background", "chigis-anchor", "label_city"]);
+    expect(layerIds()).toEqual(["background", "chigis-backdrop-anchor", "chigis-anchor", "label_city"]);
     expect(base.attach).toHaveBeenCalledExactlyOnceWith(FakeMap.last, "chigis-anchor");
     expect(top.attach).toHaveBeenCalledExactlyOnceWith(FakeMap.last, "label_city");
   });
@@ -860,10 +862,37 @@ describe("지도에 끼워 넣는 그림", () => {
     tileError();
     settle();
     expect(overlay.attach).toHaveBeenCalledTimes(4);
-    expect(layerIds()).toEqual(["background", "chigis-anchor"]);
+    expect(layerIds()).toEqual(["background", "chigis-backdrop-anchor", "chigis-anchor"]);
 
     unregister();
     expect(overlay.detach).toHaveBeenCalledExactlyOnceWith(FakeMap.last);
+  });
+
+  it("뒤에 까는 과거 지도는 늦게 넣어도 바탕 그림 아래에 들어가고, 배경을 바꿔도 남으며, 실패해도 배경지도 실패가 아니다", async () => {
+    const overlays = new OverlayRegistry();
+    overlays.register(
+      {
+        attach: (map, beforeId) => void map.addLayer({ id: "chigis-base", type: "background" }, beforeId),
+        detach: (map) => void map.removeLayer("chigis-base"),
+      },
+      "base",
+    );
+    const harness = createHarness({ overlays });
+    await harness.controller.start();
+    settle();
+    const onTileError = vi.fn();
+
+    overlays.register(new HistoryLayer(makeHistoryMap(), 0.7, onTileError), "backdrop");
+
+    const order = [HISTORY_ID, "chigis-backdrop-anchor", "chigis-base", "chigis-anchor"];
+    expect(layerIds()).toEqual(["background", ...order, "label_city"]);
+    for (let i = 0; i < 10; i += 1) FakeMap.last.emit("error", { error: new Error("tile"), sourceId: HISTORY_ID, tile: {} });
+    expect(phases(harness)).toEqual(["loading", "ready"]);
+    expect(onTileError).toHaveBeenLastCalledWith(true);
+
+    harness.controller.setBasemap("none");
+    settle();
+    expect(layerIds()).toEqual(["background", ...order]);
   });
 
   it("지도를 정리하면 지우라고 하지 않고, 다음 지도에 다시 붙인다", async () => {

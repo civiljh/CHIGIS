@@ -62,7 +62,8 @@ export class DrawController implements ReleasableOverlay {
 
   async edit(zoneId: string): Promise<void> {
     const zone = useZoneStore.getState().zones.find((item) => item.id === zoneId);
-    if (!zone) return;
+    // 편집 도구는 구멍이 있는 면을 다루지 못한다. 시작하면 구멍을 잃는다.
+    if (!zone || zone.geometry.coordinates.length > 1) return;
     this.begin({ type: "edit", zoneId, deleting: false });
     this.original = zone.geometry;
     this.working = zone.geometry;

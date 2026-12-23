@@ -276,6 +276,21 @@ describe("모양 고치기", () => {
     expect(host.showBounds).toHaveBeenCalledTimes(1);
   });
 
+  it("구멍이 있는 구역은 편집을 시작하지 않는다(편집 도구가 구멍을 잃는다)", async () => {
+    const holed: PolygonGeometry = {
+      type: "Polygon",
+      coordinates: [ring(SQUARE), ring(rectangleAround({ lon: 129.3015, lat: 35.901 }, 20, 20))],
+    };
+
+    await editFirst(holed);
+
+    expect(draw().session).toBeNull();
+    expect(engines).toHaveLength(0);
+    expect(zones()[0]!.geometry).toEqual(holed);
+    expect(host.setCellSelectionEnabled).not.toHaveBeenCalled();
+    expect(host.onEnd).not.toHaveBeenCalled();
+  });
+
   it("편집 완료를 누르면 바꾼 모양을 저장한다", async () => {
     const id = await editFirst();
     engine().shape = OTHER_SQUARE;

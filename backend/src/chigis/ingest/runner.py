@@ -24,9 +24,9 @@ class RunReport:
 
 
 def select_specs(only: Sequence[str] | None) -> list[IngestSpec]:
-    """`only`가 없으면 전부. 있으면 그 데이터셋만 등록 순서대로(중복은 한 번만)."""
+    """`only`가 없으면 선택 항목을 뺀 전부. 있으면 그 데이터셋만 등록 순서대로(중복은 한 번만)."""
     if not only:
-        return list(REGISTRY)
+        return [spec for spec in REGISTRY if not spec.optional]
     known = {spec.dataset_id for spec in REGISTRY}
     unknown = sorted(set(only) - known)
     if unknown:

@@ -36,6 +36,10 @@ _RUN_COST: Final = (
     "2026-12-22에 12코어·12GB PC(WSL2)에서 `chigis build` 전체(지도 자료 단계 포함)를 한 번 잰 "
     "실행 시간은 약 4분 30초, 모든 프로세스의 최대 메모리 합(PSS)은 약 2GB였다."
 )
+# `chigis compare-models`가 만드는 문서. 저장소에 함께 두므로 조건 없이 적는다.
+_COMPARISON_LINK: Final = (
+    "기계학습 모델과의 비교는 [MODEL_COMPARISON.md](MODEL_COMPARISON.md)에 있다."
+)
 # 데이터셋마다 (쓰는 곳, 이용 조건). 제목은 카탈로그에서 읽는다.
 _DATASET_NOTES: Final = {
     "khs_designated_boundary": (
@@ -417,6 +421,8 @@ def _block_validation(sources: CardSources) -> list[str]:
         *(f"- {sentence}" for sentence in validation["findings"]),
         "",
         "**이 검증의 한계**: " + " ".join(validation["caveats"]),
+        "",
+        _COMPARISON_LINK,
         "",
     ]
 

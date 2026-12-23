@@ -42,6 +42,7 @@ class DatasetRecord(BaseModel):
     valid_time: str | None = Field(description="데이터 기준 시점. 제공 기관이 밝히지 않았으면 null")
     crs: str | None = Field(description="원본 좌표계(예: EPSG:5179). 표기가 없으면 null")
     geometry_type: str | None = Field(description="기하 유형. 표 형태 자료는 null")
+    record_unit: str = Field(min_length=1, description="수량(record_count)의 단위: 건, 화소, 장")
     spatial_resolution: str | None = Field(description="공간 해상도. 알려지지 않았으면 null")
     data_status: DataStatus = Field(description="real, simulated, experimental, unknown")
     sensitive_level: SensitiveLevel = Field(description="public 또는 restricted")

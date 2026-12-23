@@ -7,9 +7,13 @@ import type {
   Captured,
   CellDetail,
   ClassShare,
+  Dataset,
   Level,
   LevelClass,
   Meta,
+  ModelComparison,
+  ModelDifference,
+  QualityCheck,
   ZoneAnalysis,
   ZonePart,
 } from "@/lib/api";
@@ -48,6 +52,90 @@ function captured(sites: readonly [number, number, number, number], withRange = 
       high: withRange ? Math.min(100, site_percent + 10) : null,
     };
   });
+}
+
+/** 상위 5·15·35·65% 면적의 차이. 순서대로 [차이, low, high] */
+function differences(rows: readonly (readonly [number, number, number])[]): ModelDifference[] {
+  return rows.map(([difference, low, high], index) => ({
+    area_percent: [5, 15, 35, 65][index] ?? 0,
+    difference,
+    low,
+    high,
+  }));
+}
+
+/**
+ * 모델 비교의 시험값. 실제 비교 결과가 아니라 알아보기 쉬운 어림수로 지어낸 것이다.
+ * 1km 완충의 상위 15%·65%에서 차이의 범위가 0에 걸치는 경우, 끝이 0인 경우, 음수뿐인 경우, 양수뿐인 경우가 있다.
+ */
+function modelComparison(): ModelComparison {
+  const atOneKm = {
+    full: {
+      current: captured([20, 40, 60, 80]),
+      random_forest: captured([21, 41, 61, 81]),
+      xgboost: captured([10, 30, 50, 70]),
+      ensemble: captured([22, 52, 62, 80]),
+    },
+    environment_only: {
+      current: captured([5, 15, 25, 35]),
+      random_forest: captured([6, 16, 26, 36]),
+      xgboost: captured([4, 14, 24, 34]),
+      ensemble: captured([7, 17, 27, 37]),
+    },
+    differences: {
+      full: {
+        random_forest: differences([[1, -1, 3], [1, -2, 4], [1, -1, 3], [1, 0, 2]]),
+        xgboost: differences([[-10, -15, -5], [-10, -20, -5], [-10, -15, -5], [-10, -15, -5]]),
+        ensemble: differences([[2, 1, 3], [12, 10, 20], [2, 1, 3], [0, -1, 1]]),
+      },
+      environment_only: {
+        random_forest: differences([[1, -1, 3], [1, -1, 3], [1, -1, 3], [1, -1, 3]]),
+        xgboost: differences([[-1, -3, 1], [-1, -3, 1], [-1, -3, 1], [-1, -3, 1]]),
+        ensemble: differences([[2, -2, 6], [2, -2, 6], [2, -2, 6], [2, -2, 6]]),
+      },
+    },
+  };
+  // 거리를 빼지 않은 결과. 화면에 보이면 안 되는 값이라 1km와 다르게 둔다.
+  const sameAsCurrent = () => differences([[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]);
+  const near = () => captured([60, 70, 80, 90]);
+  const noBuffer = () => ({ current: near(), random_forest: near(), xgboost: near(), ensemble: near() });
+  const noDifference = () => ({ random_forest: sameAsCurrent(), xgboost: sameAsCurrent(), ensemble: sameAsCurrent() });
+
+  return {
+    analysis_id: analysisInfo().analysis_id,
+    created_at: "2026-12-20",
+    site_count: 138,
+    block_count: 10,
+    interval_percent: 90,
+    bootstrap_runs: 100,
+    seed: 1,
+    // 설정은 화면에서 읽지 않는다. 형식 시험이 모든 항목을 훑으므로 비워 둔다.
+    models: [
+      { key: "current", name: "지금 방식(구간별 비율)", settings: {} },
+      { key: "random_forest", name: "랜덤 포레스트", settings: {} },
+      { key: "xgboost", name: "XGBoost", settings: {} },
+      { key: "ensemble", name: "두 모델의 평균", settings: {} },
+    ],
+    by_buffer: [
+      {
+        buffer_m: 0,
+        full: noBuffer(),
+        environment_only: noBuffer(),
+        differences: { full: noDifference(), environment_only: noDifference() },
+      },
+      { buffer_m: 1000, ...atOneKm },
+    ],
+    adoption: {
+      rule: "시험용 채택 기준 문장입니다.",
+      models: (["random_forest", "xgboost", "ensemble"] as const).map((key) => ({
+        key,
+        met: false,
+        reasons: ["시험용 채택 이유 문장입니다."],
+      })),
+    },
+    findings: ["시험용 비교 해석 문장입니다."],
+    caveats: ["시험용 비교 주의 문장입니다."],
+  };
 }
 
 export function makeMeta(overrides: Partial<Meta> = {}): Meta {
@@ -107,6 +195,11 @@ export function makeMeta(overrides: Partial<Meta> = {}): Meta {
       { dataset_id: "test_dem", title: "시험용 표고", attribution: ["시험용 출처 표기"], retrieved_at: "2026-12-20T07:00:00Z" },
       { dataset_id: "test_other", title: "시험용 자료", attribution: [], retrieved_at: null },
     ],
+    missing_inputs: [
+      { key: "geology", name: "지질", reason: "시험용 지질 자료가 없는 이유입니다." },
+      { key: "soil", name: "토양", reason: "시험용 토양 자료가 없는 이유입니다." },
+    ],
+    model_comparison: modelComparison(),
     ...overrides,
   };
 }
@@ -304,4 +397,90 @@ export function makeZoneAnalysis(overrides: Partial<ZoneAnalysis> = {}): ZoneAna
     source_ids: ["test_dem", "test_other"],
     ...overrides,
   };
+}
+
+export function makeQualityCheck(overrides: Partial<QualityCheck> = {}): QualityCheck {
+  return {
+    check_id: "not_empty",
+    status: "pass",
+    value: 12,
+    expected: "1건 이상",
+    message: "시험용 통과 검사 문장입니다.",
+    items: [],
+    ...overrides,
+  };
+}
+
+/** 검사 결과별 건수는 적은 검사에서 센다. */
+export function qualityOf(checks: readonly QualityCheck[]): NonNullable<Dataset["quality"]> {
+  const count = (status: QualityCheck["status"]) => checks.filter((check) => check.status === status).length;
+  return { checks, summary: { pass: count("pass"), warn: count("warn"), fail: count("fail") } };
+}
+
+export function makeDataset(overrides: Partial<Dataset> = {}): Dataset {
+  return {
+    dataset_id: "test_dem",
+    title: "시험용 표고",
+    source_org: "시험 제공 기관",
+    source_url: "https://example.test/dem",
+    license: "시험용 이용 조건 원문입니다.",
+    license_status: "confirmed",
+    attribution: ["시험용 출처 표기"],
+    valid_time: "2021",
+    crs: "EPSG:4326",
+    geometry_type: "Raster",
+    record_unit: "화소",
+    spatial_resolution: "10m",
+    data_status: "simulated",
+    sensitive_level: "public",
+    notes: "시험용 주의 사항입니다.",
+    fetched: true,
+    retrieved_at: "2026-12-20T07:00:00Z",
+    record_count: 1_234_567,
+    quality: qualityOf([makeQualityCheck()]),
+    problem: null,
+    ...overrides,
+  };
+}
+
+/** `makeMeta()`의 분석에 쓴 자료 둘(`test_dem`, `test_other`)과 쓰지 않은 자료 하나 */
+export function makeDatasets(): Dataset[] {
+  return [
+    makeDataset(),
+    makeDataset({
+      dataset_id: "test_other",
+      title: "시험용 자료",
+      license: null,
+      license_status: "unconfirmed",
+      attribution: null,
+      valid_time: null,
+      crs: null,
+      geometry_type: null,
+      record_unit: "건",
+      spatial_resolution: null,
+      notes: null,
+      record_count: 42,
+      quality: qualityOf([
+        makeQualityCheck(),
+        makeQualityCheck({
+          check_id: "area_consistency",
+          status: "warn",
+          value: 12,
+          expected: "차이 10% 이하",
+          message: "시험용 확인 필요 검사 문장입니다.",
+          items: Array.from({ length: 12 }, (_, index) => `시험 항목 ${index + 1}`),
+        }),
+      ]),
+    }),
+    makeDataset({
+      dataset_id: "test_unused",
+      title: "시험용 겹쳐 보기 자료",
+      record_unit: "장",
+      notes: "시험용으로 겹쳐 보는 자료입니다.",
+      fetched: false,
+      retrieved_at: null,
+      record_count: null,
+      quality: null,
+    }),
+  ];
 }

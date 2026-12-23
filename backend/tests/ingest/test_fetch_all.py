@@ -158,7 +158,10 @@ def test_the_listing_shows_all_five_as_fetched_without_quality_failures(world: W
     assert main(["fetch"]) == 0
 
     statuses = dataset_statuses(world.data_dir)
-    assert [status.dataset_id for status in statuses] == DATASETS
-    assert {status.fetched for status in statuses} == {True}
-    assert [status.problem for status in statuses] == [None] * 5
-    assert all(status.quality and status.quality.summary["fail"] == 0 for status in statuses)
+    # 과거 지도는 선택 항목이라 기본 수집에서 받지 않는다.
+    assert [status.dataset_id for status in statuses] == [*DATASETS, "stanford_topo50k_1936"]
+    fetched = [status for status in statuses if status.dataset_id in DATASETS]
+    assert {status.fetched for status in fetched} == {True}
+    assert [status.fetched for status in statuses if status not in fetched] == [False]
+    assert [status.problem for status in statuses] == [None] * 6
+    assert all(status.quality and status.quality.summary["fail"] == 0 for status in fetched)

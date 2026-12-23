@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Button } from "@/components/button";
+import { CompareZones } from "@/components/compare/compare-zones";
 import { ReportLink } from "@/components/report/report-link";
 import { Disclosure } from "@/components/ui";
 import { readMediaQuery } from "@/hooks/use-media-query";
@@ -23,6 +24,8 @@ import { ConditionsForm } from "./condition-form";
 import { CoordinateFields } from "./coordinate-form";
 import { ResultDetails } from "./result-details";
 import { ResultSummary } from "./result-summary";
+import { ZoneExportOne } from "./zone-export";
+import { ZoneImport } from "./zone-import";
 import { ZoneList } from "./zone-list";
 
 export type { DrawingKind };
@@ -142,6 +145,7 @@ export function ZonePanel({ meta, onShowOnMap, onOpenCell, getMapCenter, onStart
     [zone, result],
   );
   const full = zones.length >= MAX_ZONES;
+  const studyBounds = meta?.study_area.bounds ?? FALLBACK_STUDY_BOUNDS;
   // 결과가 없거나 오래됐으면 null이라 링크를 두지 않는다. 이름이나 결과가 바뀌면 이 패널이 다시 그려진다.
   const reportInput = zone ? reportInputOf(zone.id) : null;
 
@@ -160,9 +164,15 @@ export function ZonePanel({ meta, onShowOnMap, onOpenCell, getMapCenter, onStart
     focusSelected.current = true;
   }
 
+  // 파일에서 더한 뒤에는 고른 첫 구역으로 초점을 옮긴다. 더한 수는 가져오기 쪽이 알린다.
+  function onImported() {
+    focusSelected.current = true;
+  }
+
   return (
     <div>
       <ZoneList onShowOnMap={onShowOnMap} canDraw={onStartDrawing !== undefined} />
+      <CompareZones />
 
       <section className="mt-4 border-t-2 border-line pt-3">
         <h3 className="m-0 mb-1 text-[14px] font-semibold">{zoneMessages.drawing.heading}</h3>
@@ -182,13 +192,9 @@ export function ZonePanel({ meta, onShowOnMap, onOpenCell, getMapCenter, onStart
           open={coordinatesOpen}
           onToggle={setCoordinatesOpen}
         >
-          <CoordinateFields
-            bounds={meta?.study_area.bounds ?? FALLBACK_STUDY_BOUNDS}
-            getMapCenter={getMapCenter}
-            full={full}
-            onCreated={onCreated}
-          />
+          <CoordinateFields bounds={studyBounds} getMapCenter={getMapCenter} full={full} onCreated={onCreated} />
         </Disclosure>
+        <ZoneImport bounds={studyBounds} onImported={onImported} />
       </section>
 
       {zone ? (
@@ -198,11 +204,17 @@ export function ZonePanel({ meta, onShowOnMap, onOpenCell, getMapCenter, onStart
           </h3>
           <p className="m-0 mt-1 break-words font-medium">{zone.name}</p>
           <ShapeSizes zone={zone} result={result} />
-          {onEditShape ? (
-            <Button className="mt-2" onClick={() => onEditShape(zone.id)}>
-              {zoneMessages.shape.edit}
-            </Button>
-          ) : null}
+          <div className="mt-2 flex flex-wrap items-center gap-1">
+            {onEditShape ? (
+              zone.geometry.coordinates.length > 1 ? (
+                <p className="m-0 basis-full text-[13px] text-ink-2">{zoneMessages.shape.holes}</p>
+              ) : (
+                <Button onClick={() => onEditShape(zone.id)}>{zoneMessages.shape.edit}</Button>
+              )
+            ) : null}
+            {/* 구역이 바뀌면 새로 만들어, 앞 구역의 알림이 남지 않게 한다. */}
+            <ZoneExportOne key={zone.id} zone={zone} />
+          </div>
           <ConditionsForm key={zone.id} zone={zone} onAnalyze={() => void runAnalysis(zone.id)} />
         </div>
       ) : null}

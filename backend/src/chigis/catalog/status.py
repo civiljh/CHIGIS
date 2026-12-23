@@ -21,7 +21,9 @@ class DatasetStatus(DatasetRecord):
     retrieved_at: datetime | None = Field(
         description="가장 최근에 받은 시각(UTC). 받지 않았으면 null"
     )
-    record_count: int | None = Field(description="결과의 건수. 받지 않았으면 null")
+    record_count: int | None = Field(
+        description="결과의 수량(단위는 record_unit). 받지 않았으면 null"
+    )
     quality: QualityReport | None = Field(description="품질 검사 결과. 받지 않았으면 null")
     problem: str | None = Field(
         description="수집 기록을 쓸 수 없을 때의 설명(한국어). 정상이거나 아직 받지 않았으면 null"

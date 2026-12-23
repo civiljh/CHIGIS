@@ -31,12 +31,14 @@
 ## 3. 디렉터리
 
 ```text
-backend/            Python 패키지 chigis (api, catalog, ingest, geo, risk, mapdata, store, zone, cli)
+backend/            Python 패키지 chigis (api, catalog, compare, geo, histmap, ingest, mapdata, risk, store, zone, cli)
 frontend/           Next.js 앱 (src/app, src/components, src/lib)
 data/catalog/       데이터셋 메타데이터                         커밋함
 data/snapshots/     OpenStreetMap 경계·하천 스냅샷(ODbL)        커밋함
 data/raw/           내려받은 원본과 해시 목록                   커밋하지 않음
 data/build/         격자·점수·타일 등 파생 산출물               커밋하지 않음
+data/histmap/       과거 지도 타일(선택)                        커밋하지 않음
+data/updates/       자료 변경 확인이 새로 받은 파일과 결과     커밋하지 않음
 docs/               설계·데이터·모델·한계·시연 문서
 ```
 
@@ -50,7 +52,7 @@ docs/               설계·데이터·모델·한계·시연 문서
 | `components/ui` | 등급 표시, 막대, 접는 항목, 안내 상자 같은 표시 요소 |
 | `lib/map/overlays` | 지도에 그림을 더하는 곳. 배경지도를 바꾸면 레이어가 모두 지워지므로 등록한 그림을 다시 넣는다([ADR-0007](DECISIONS/0007-screen-structure-and-location-privacy.md)) |
 
-화면마다 계산과 문구는 `lib/`에, 표시는 `components/`에 같은 이름의 폴더로 둔다: `cell-evidence`(점수의 근거), `zone`(개발 구역), `report`(보고서). 그린 구역은 이 브라우저의 저장소(localStorage)에만 있고, 서버에는 분석을 요청할 때만 보낸다.
+화면마다 계산과 문구는 `lib/`에, 표시는 `components/`에 같은 이름의 폴더로 둔다: `cell-evidence`(점수의 근거), `zone`(개발 구역), `compare`(구역 비교. 백엔드의 `chigis.compare`는 모델 비교라 서로 다르다), `report`(보고서), `histmap`(과거 지도), `quality`(자료 품질과 이용 조건). 그린 구역은 이 브라우저의 저장소(localStorage)에만 있고, 서버에는 분석을 요청할 때만 보낸다. 구역 파일(GeoJSON)을 읽고 쓰는 일도 화면이 하며(`lib/zone/geojson/`) 서버를 거치지 않는다.
 
 `data/build/`의 격자 파일은 `chigis.geo.build`가 세 개를 함께 만든다.
 
@@ -69,15 +71,20 @@ docs/               설계·데이터·모델·한계·시연 문서
 | `risk.parquet` | `chigis.risk` | 격자별 세 지표, 유형별 점수, 요소와 감점, 가까운 유산 |
 | `risk_model.json` | `chigis.risk` | 매개변수, 등급 정의, 유산 목록, 한계, 입력 파일의 SHA-256 |
 | `validation.json` | `chigis.risk` | 공간 블록 검증 결과. 검증을 건너뛰면 없다 |
+| `model_comparison.json` | `chigis.compare` | 기계학습 모델과의 비교. `chigis compare-models`를 따로 실행할 때만 생기고, `chigis build`는 만들지도 지우지도 않는다. manifest에 없다 |
 | `tiles/grid.pmtiles`, `tiles/*.geojson` | `chigis.mapdata` | 격자 벡터 타일과 참고 레이어 5개([API 2장](API.md)) |
 | `context.gpkg` | `chigis.mapdata` | 서버가 계산에 쓰는 시 경계와 지정·보호구역(EPSG:5179, 원본 정밀도) |
 | `manifest.json` | 마지막 단계 | 모든 파일의 SHA-256. 산출물을 바꾸기 전에 지우고 모두 끝난 뒤에 쓴다 |
 
 **분석 ID**(`R1-`와 10자리)는 결과를 정하는 것만으로 만든다. 격자 표 두 개의 SHA-256, 지정유산과 시 경계에서 읽은 내용, 모든 매개변수, 모델 버전이다. GeoPackage는 다시 저장하기만 해도 파일이 달라지므로 파일이 아니라 읽은 내용을 쓴다. 그래서 자료를 다시 받아도 내용이 같으면 ID, `risk.parquet`, `validation.json`이 같다. 원본 파일의 SHA-256과 수집일은 출처를 확인할 수 있게 `manifest.json`과 `risk_model.json`에 따로 남긴다.
 
-[모델 카드](MODEL_CARD.md)는 `chigis model-card`가 분석 결과로 만든다. 손으로 고치지 않는다. `chigis model-card --check`는 문서가 지금 결과와 같은지 확인한다.
+[모델 카드](MODEL_CARD.md)는 `chigis model-card`가 분석 결과로 만든다. 손으로 고치지 않는다. `chigis model-card --check`는 문서가 지금 결과와 같은지 확인한다. 점수가 같아도 결과를 다른 날 다시 만들었으면 실행 날짜가 적힌 줄이 다르다고 알린다.
 
-서버는 `data/build`와 `data/catalog`만 읽는다. manifest가 없거나 파일의 해시가 다르면 섞인 결과를 보여 주지 않고 "분석 데이터가 아직 없습니다"(503)로 답한다. 결과를 다시 만들면 서버를 다시 켜지 않아도 새 결과로 바뀐다. 분석은 그대로 두고 지도 자료만 다시 만들 때는 `backend`에서 `uv run python -m chigis.mapdata`를 쓴다.
+[모델 비교](MODEL_COMPARISON.md)는 `chigis compare-models`가 만든다. 비교를 시작하기 전에 지금 방식의 값이 `validation.json`과 모든 자리에서 같은지 확인하고, 다르면 멈춘다. `scikit-learn`과 `xgboost-cpu`는 `models` 의존성 묶음에 있고 이 명령에서만 가져오므로 서버와 `chigis build`에는 필요 없다.
+
+서버는 분석 결과를 `data/build`와 `data/catalog`에서만 읽는다. manifest가 없거나 파일의 해시가 다르면 섞인 결과를 보여 주지 않고 "분석 데이터가 아직 없습니다"(503)로 답한다. 결과를 다시 만들면 서버를 다시 켜지 않아도 새 결과로 바뀐다. 분석은 그대로 두고 지도 자료만 다시 만들 때는 `backend`에서 `uv run python -m chigis.mapdata`를 쓴다.
+
+과거 지도(`data/histmap/`)는 `chigis.histmap`이 따로 만드는 보기 전용 그림이다. 분석의 입력이 아니어서 분석 ID와 manifest에 들어가지 않고, 없어도 나머지는 그대로 동작한다. 서버는 `history.json`에 적힌 크기와 SHA-256이 타일 파일과 같을 때만 내준다.
 
 ## 4. 좌표계
 
@@ -86,6 +93,7 @@ docs/               설계·데이터·모델·한계·시연 문서
 | 분석·격자·거리·면적 | EPSG:5179 (KGD2002 / Unified CS, 미터) | 국가유산청 공식 경계와 동일. 경주시 면적이 측지 계산과 0.02% 차이 |
 | API·GeoJSON 교환 | EPSG:4326 | 경도, 위도 순서 |
 | 지도 표시 | EPSG:3857 | MapLibre와 타일이 처리 |
+| 옛 지형도의 원본 | EPSG:4301(도쿄 측지계) | `chigis.histmap`이 타일을 만들 때 EPSG:3857로 바꾼다. 분석에는 쓰지 않는다 |
 
 ## 5. API 개요 (v1)
 
@@ -101,6 +109,7 @@ docs/               설계·데이터·모델·한계·시연 문서
 | `POST /api/v1/zones/analyze` | 개발 구역과 조건을 받아 면적·내부·주변 요약 ([ADR-0006](DECISIONS/0006-zone-analysis.md)) | 계산 ZONE-001A, 제공 API-001B |
 | `GET /tiles/grid.pmtiles` | 격자 벡터 타일(범위 요청 지원) | 생성 API-001A, 제공 API-001B |
 | `GET /tiles/{경계·하천·지정유산}.geojson` | 지도에 겹쳐 보는 참고 레이어 | 생성 API-001A, 제공 API-001B |
+| `GET /api/v1/history-map`, `GET /tiles/history.pmtiles` | 옛 지형도의 정보와 타일(보기 전용) | HIST-001 |
 
 오류 응답은 모든 경로에서 같은 형식이다. `message`는 한국어이며, 실패를 빈 성공 응답으로 돌려주지 않는다.
 

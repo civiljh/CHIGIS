@@ -22,8 +22,11 @@ export interface ReleasableOverlay extends MapOverlay {
   release(): void;
 }
 
-/** base: 이 화면의 분석 결과와 참고 레이어. top: 그 위에 그리는 것(예: 사용자가 그리는 구역) */
-export type OverlayLevel = "base" | "top";
+/**
+ * backdrop: 분석 결과 아래에 까는 그림(과거 지도). base: 이 화면의 분석 결과와 참고 레이어.
+ * top: 그 위에 그리는 것(예: 사용자가 그리는 구역)
+ */
+export type OverlayLevel = "backdrop" | "base" | "top";
 
 /** 각 층의 그림을 끼워 넣을 자리: 이 id의 레이어 바로 아래. undefined면 맨 위 */
 export type OverlayAnchors = Readonly<Record<OverlayLevel, string | undefined>>;
@@ -32,7 +35,7 @@ interface Entry {
   level: OverlayLevel;
 }
 
-const LEVELS: readonly OverlayLevel[] = ["base", "top"];
+const LEVELS: readonly OverlayLevel[] = ["backdrop", "base", "top"];
 
 const isReleasable = (overlay: MapOverlay): overlay is ReleasableOverlay =>
   typeof (overlay as Partial<ReleasableOverlay>).release === "function";
@@ -71,7 +74,7 @@ export class OverlayRegistry {
     this.releaseAll();
   }
 
-  /** 새 스타일이 준비됐다. 바탕 그림부터 넣는다. */
+  /** 새 스타일이 준비됐다. 아래 층부터 넣는다. */
   styleReady(map: MapLibreMap, anchors: OverlayAnchors): void {
     this.map = map;
     this.anchors = anchors;
@@ -124,4 +127,9 @@ export function registerMapOverlay(overlay: MapOverlay): () => void {
 /** 분석 결과와 참고 레이어처럼 다른 그림보다 아래에 두는 것 */
 export function registerBaseOverlay(overlay: MapOverlay): () => void {
   return mapOverlays.register(overlay, "base");
+}
+
+/** 분석 결과보다도 아래, 배경지도 바로 위에 까는 것. 늦게 등록해도 그 자리에 들어간다. */
+export function registerBackdropOverlay(overlay: MapOverlay): () => void {
+  return mapOverlays.register(overlay, "backdrop");
 }

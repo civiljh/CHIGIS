@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Api from "@/lib/api";
 import { ApiError, analyzeZone, type ApiErrorKind, type ZoneAnalysis } from "@/lib/api";
+import { emptyConditionForm } from "@/lib/zone/conditions";
 import { STORAGE_KEY } from "@/lib/zone/storage";
 import { useZoneStore } from "@/lib/zone/store";
 import { OTHER_SQUARE, SQUARE, deferred, memoryStorage } from "@/lib/zone/testing";
@@ -450,5 +451,76 @@ describe("좌표 입력", () => {
 
     expect(state().coordinates.lon).toBe("129.2");
     expect(state().coordinatesOpen).toBe(true);
+  });
+});
+
+describe("여러 구역을 한 번에 더하기", () => {
+  const item = (name: string | null, geometry = SQUARE, form: ReturnType<typeof emptyConditionForm> | null = null) => ({
+    name,
+    geometry,
+    form,
+  });
+
+  it("남은 자리만큼 앞에서부터 더하고, 첫 번째를 고르고, 한 번 저장한다", () => {
+    const storage = load();
+    for (let index = 0; index < 8; index += 1) state().addZone(SQUARE);
+    const setItem = vi.spyOn(storage, "setItem");
+
+    const ids = state().addZones([item("가"), item("나", OTHER_SQUARE), item("다")]);
+
+    expect(ids).toHaveLength(2);
+    expect(state().zones.map((zone) => zone.name).slice(8)).toEqual(["가", "나"]);
+    expect(state().selectedId).toBe(ids[0]);
+    expect(state().zones[9]).toMatchObject({ geometry: OTHER_SQUARE, form: emptyConditionForm() });
+    expect(setItem).toHaveBeenCalledOnce();
+    expect(saved(storage).zones).toHaveLength(10);
+  });
+
+  it("자리가 없으면 아무것도 바꾸지 않는다", () => {
+    load();
+    for (let index = 0; index < 10; index += 1) state().addZone(SQUARE);
+    const before = state().zones;
+    const selected = state().selectedId;
+
+    expect(state().addZones([item("가")])).toEqual([]);
+
+    expect(state().zones).toBe(before);
+    expect(state().selectedId).toBe(selected);
+  });
+
+  it("이름이 없으면 지금 있는 이름과 함께 들어오는 이름을 피해 자동으로 붙인다", () => {
+    load();
+    state().addZone(SQUARE);
+
+    state().addZones([item(null), item("구역 5"), item(null), item("  "), item("가".repeat(51))]);
+
+    expect(state().zones.map((zone) => zone.name)).toEqual(["구역 1", "구역 6", "구역 5", "구역 7", "구역 8", "구역 9"]);
+  });
+
+  it("조건은 새 객체로 넣고, 저장해 두었다 다시 읽을 수 있다", () => {
+    const storage = load();
+    const form = { ...emptyConditionForm(), developmentType: "road" as const, buffer: "700" };
+
+    state().addZones([item("가", SQUARE, form)]);
+    form.buffer = "900";
+
+    expect(state().zones[0]!.form).toEqual({ ...emptyConditionForm(), developmentType: "road", buffer: "700" });
+    state().reset();
+    state().load(storage);
+    expect(state().zones.map((zone) => [zone.name, zone.form.buffer])).toEqual([["가", "700"]]);
+  });
+
+  it("보내던 분석은 취소하고 이름 바꾸기를 끝낸다", async () => {
+    load();
+    const id = addZone();
+    pendingResponses();
+    void state().analyze(id);
+    state().startRename(id);
+
+    state().addZones([item("가")]);
+
+    expect(signals()[0]?.aborted).toBe(true);
+    expect(state().pendingId).toBeNull();
+    expect(state().renaming).toBeNull();
   });
 });

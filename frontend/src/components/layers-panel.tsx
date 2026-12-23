@@ -1,4 +1,5 @@
 import { AnalysisControls } from "@/components/analysis-controls";
+import { HistoryControls } from "@/components/histmap/history-controls";
 import { ReferenceControls } from "@/components/reference-controls";
 import { SidePanel } from "@/components/side-panel";
 import { messages } from "@/lib/messages.ko";
@@ -34,6 +35,7 @@ export function LayersPanel({ open, explicit, onClose }: LayersPanelProps) {
     >
       <AnalysisControls />
       <ReferenceControls />
+      <HistoryControls />
       <fieldset className="m-0 min-w-0 border-0 p-0">
         <legend className="mb-2 p-0 text-[14px] font-semibold">{messages.layers.basemapLegend}</legend>
         <div className="flex flex-col gap-2">

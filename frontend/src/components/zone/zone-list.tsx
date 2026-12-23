@@ -9,6 +9,7 @@ import { zoneMessages } from "@/lib/zone/messages.ko";
 import { MAX_ZONES, isValidName, type ZoneRecord } from "@/lib/zone/record";
 import { useZoneStore } from "@/lib/zone/store";
 import { TextField } from "./field";
+import { ZoneExportAll } from "./zone-export";
 
 const messages = zoneMessages.list;
 
@@ -178,6 +179,7 @@ export function ZoneList({
           })}
         </ul>
       )}
+      {zones.length > 0 ? <ZoneExportAll /> : null}
     </section>
   );
 }

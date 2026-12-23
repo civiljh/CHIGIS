@@ -3,9 +3,10 @@
 형식이 어긋나면 읽을 때 오류가 나서 조회 중에 실패하지 않고 `data_not_ready`가 된다.
 """
 
+from datetime import date
 from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
 
 from chigis.zone.context import MetricKey
 from chigis.zone.models import ClassDefinition, DataStatus, HeritageTypeKey
@@ -38,6 +39,20 @@ class ManifestDocument(_Document):
     cell_count: int = Field(ge=1)
     inputs: dict[str, InputRecord]
     outputs: dict[str, OutputRecord]
+
+
+# --- features.json -------------------------------------------------------------------------------
+# 격자 피처 단계의 기록. API는 분석에 넣지 못한 입력의 이유(`description`)만 쓴다.
+
+
+class FeatureEntry(_Document):
+    name: str
+    status: Literal["available", "missing"]
+    description: str = Field(min_length=1)
+
+
+class FeaturesDocument(_Document):
+    features: list[FeatureEntry]
 
 
 # --- risk_model.json -----------------------------------------------------------------------------
@@ -216,5 +231,82 @@ class ValidationDocument(_Document):
     comparisons: list[Comparison]
     by_distance: list[DistanceResult]
     by_year: list[YearResult]
+    findings: list[str]
+    caveats: list[str]
+
+
+# --- model_comparison.json -----------------------------------------------------------------------
+# `chigis compare-models`의 결과. manifest에 없는 파일이다. 응답에 싣지 않는 `sensitivity`와
+# `package_versions`는 버린다.
+
+ComparisonModelKey = Literal["current", "random_forest", "xgboost", "ensemble"]
+ComparedModelKey = Literal["random_forest", "xgboost", "ensemble"]
+
+
+class Difference(_Document):
+    area_percent: int
+    difference: float
+    low: float
+    high: float
+
+
+class CapturedByModel(_Document):
+    current: list[Captured]
+    random_forest: list[Captured]
+    xgboost: list[Captured]
+    ensemble: list[Captured]
+
+
+class DifferencesByModel(_Document):
+    random_forest: list[Difference]
+    xgboost: list[Difference]
+    ensemble: list[Difference]
+
+
+class ComparisonDifferences(_Document):
+    full: DifferencesByModel
+    environment_only: DifferencesByModel
+
+
+class ComparisonByBuffer(_Document):
+    buffer_m: int
+    full: CapturedByModel
+    environment_only: CapturedByModel
+    differences: ComparisonDifferences
+
+
+class ComparisonModel(_Document):
+    key: ComparisonModelKey
+    name: str
+    settings: dict[str, JsonValue]
+
+
+class AdoptionResult(_Document):
+    key: ComparedModelKey
+    met: bool
+    reasons: list[str]
+
+
+class Adoption(_Document):
+    rule: str
+    models: list[AdoptionResult]
+
+
+class ComparisonHeader(_Document):
+    """어느 분석의 비교인지만 읽는다. 다른 분석의 비교는 형식을 따지지 않는다."""
+
+    analysis_id: str = Field(min_length=1)
+
+
+class ModelComparisonDocument(ComparisonHeader):
+    created_at: date
+    site_count: int
+    block_count: int
+    interval_percent: int
+    bootstrap_runs: int
+    seed: int
+    models: list[ComparisonModel]
+    by_buffer: list[ComparisonByBuffer]
+    adoption: Adoption
     findings: list[str]
     caveats: list[str]

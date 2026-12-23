@@ -119,6 +119,59 @@ export interface Validation {
   caveats: readonly string[];
 }
 
+/* 모델 비교(`chigis compare-models`)의 결과. 여기의 모델은 위험도에 쓰지 않는다. */
+
+export type ComparisonModelKey = "current" | "random_forest" | "xgboost" | "ensemble";
+/** 지금 방식(`current`)과 견주는 모델 */
+export type ComparedModelKey = Exclude<ComparisonModelKey, "current">;
+
+export interface ComparisonModel {
+  key: ComparisonModelKey;
+  name: string;
+  /** 모델마다 항목이 다르다. 화면에서는 읽지 않는다. */
+  settings: Readonly<Record<string, unknown>>;
+}
+
+/** 모델에서 지금 방식을 뺀 값(%p)과 그 범위 */
+export interface ModelDifference {
+  area_percent: number;
+  difference: number;
+  low: number;
+  high: number;
+}
+
+export type CapturedByModel = Readonly<Record<ComparisonModelKey, readonly Captured[]>>;
+export type DifferencesByModel = Readonly<Record<ComparedModelKey, readonly ModelDifference[]>>;
+
+export interface ComparisonByBuffer {
+  buffer_m: number;
+  /** 환경 유사도만 모델로 바꾼 전체 지수 */
+  full: CapturedByModel;
+  environment_only: CapturedByModel;
+  differences: { full: DifferencesByModel; environment_only: DifferencesByModel };
+}
+
+export interface AdoptionResult {
+  key: ComparedModelKey;
+  met: boolean;
+  reasons: readonly string[];
+}
+
+export interface ModelComparison {
+  analysis_id: string;
+  created_at: string;
+  site_count: number;
+  block_count: number;
+  interval_percent: number;
+  bootstrap_runs: number;
+  seed: number;
+  models: readonly ComparisonModel[];
+  by_buffer: readonly ComparisonByBuffer[];
+  adoption: { rule: string; models: readonly AdoptionResult[] };
+  findings: readonly string[];
+  caveats: readonly string[];
+}
+
 export interface SourceInfo {
   dataset_id: string;
   title: string;
@@ -136,6 +189,10 @@ export interface Meta {
   validation: Validation | null;
   limitations: readonly string[];
   sources: readonly SourceInfo[];
+  /** 분석에 넣지 못한 입력과 그 이유. 값을 지어내지 않고 비워 둔 입력이다. */
+  missing_inputs: readonly MissingInputReason[];
+  /** 모델 비교를 하지 않았거나 다른 분석의 것이면 `null` */
+  model_comparison: ModelComparison | null;
 }
 
 /* ---------------------------------------------------------------- 격자 상세 (4장) */
@@ -221,6 +278,10 @@ export interface TerrainValue {
 export interface MissingInput {
   key: string;
   name: string;
+}
+
+export interface MissingInputReason extends MissingInput {
+  reason: string;
 }
 
 export interface HeritageRef {

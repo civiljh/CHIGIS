@@ -54,25 +54,15 @@ def _etag_matches(header: str, etag: str) -> bool:
     return "*" in candidates or etag in (value.removeprefix("W/") for value in candidates)
 
 
-router = APIRouter(include_in_schema=False)
-
-
-@router.get("/tiles/{name:path}")
-def get_tile(
-    name: str,
-    request: Request,
-    store: Annotated[AnalysisStore, Depends(get_analysis_store)],
-    v: str | None = None,
+def file_response(
+    request: Request, *, content: bytes, sha256: str, version: str, media_type: str, v: str | None
 ) -> Response:
-    if name not in TILE_MEDIA_TYPES:
-        raise AppError("not_found", FILE_NOT_FOUND_MESSAGE, 404)
-    snapshot = require_snapshot(store)
-    tile = snapshot.tile(name)
-    size = len(tile.content)
-    etag = f'"{tile.sha256}"'
+    """해시를 확인한 바이트를 ETag·범위 요청 규칙으로 보낸다. `v`는 주소에 붙은 판이다."""
+    size = len(content)
+    etag = f'"{sha256}"'
     headers = {
         "ETag": etag,
-        "Cache-Control": IMMUTABLE if v == tile.version else REVALIDATE,
+        "Cache-Control": IMMUTABLE if v == version else REVALIDATE,
         "Accept-Ranges": "bytes",
     }
     if_none_match = request.headers.get("if-none-match")
@@ -95,9 +85,32 @@ def get_tile(
             start, end = chosen
             headers["Content-Range"] = f"bytes {start}-{end}/{size}"
             return Response(
-                content=tile.content[start : end + 1],
+                content=content[start : end + 1],
                 status_code=206,
                 headers=headers,
-                media_type=tile.media_type,
+                media_type=media_type,
             )
-    return Response(content=tile.content, headers=headers, media_type=tile.media_type)
+    return Response(content=content, headers=headers, media_type=media_type)
+
+
+router = APIRouter(include_in_schema=False)
+
+
+@router.get("/tiles/{name:path}")
+def get_tile(
+    name: str,
+    request: Request,
+    store: Annotated[AnalysisStore, Depends(get_analysis_store)],
+    v: str | None = None,
+) -> Response:
+    if name not in TILE_MEDIA_TYPES:
+        raise AppError("not_found", FILE_NOT_FOUND_MESSAGE, 404)
+    tile = require_snapshot(store).tile(name)
+    return file_response(
+        request,
+        content=tile.content,
+        sha256=tile.sha256,
+        version=tile.version,
+        media_type=tile.media_type,
+        v=v,
+    )

@@ -9,7 +9,7 @@ import {
   settledScale,
   type MapState,
 } from "../e2e/helpers";
-import { decodePng, type Rgb } from "../e2e/png";
+import { decodePng, type Image, type Rgb } from "../e2e/png";
 
 export interface ScreenPoint {
   x: number;
@@ -113,8 +113,8 @@ export async function zoomTo(page: Page, lon: number, lat: number, scaleLimit: n
   throw new Error(`축척 1:${scaleLimit}까지 확대하지 못했습니다.`);
 }
 
-/** 지도 가운데 240×240 화소의 평균색. 마우스를 지도 밖(도구 막대)에 두어 표시가 섞이지 않게 한다. */
-export async function meanMapColor(page: Page): Promise<Rgb> {
+/** 지도 가운데 240×240 화소. 마우스를 지도 밖(도구 막대)에 두어 표시가 섞이지 않게 한다. */
+export async function centerImage(page: Page): Promise<Image> {
   const box = await canvas(page).boundingBox();
   if (!box) throw new Error("지도 캔버스가 보이지 않습니다.");
   await page.mouse.move(box.x + box.width / 2, 20);
@@ -125,7 +125,52 @@ export async function meanMapColor(page: Page): Promise<Rgb> {
     width: size,
     height: size,
   };
-  const image = decodePng(await page.screenshot({ clip, type: "png" }));
+  return decodePng(await page.screenshot({ clip, type: "png" }));
+}
+
+/** 크기가 같은 두 그림에서, 빨강·초록·파랑 가운데 하나라도 `tolerance`보다 크게 다른 화소의 비율(0–1) */
+export function differentShare(a: Image, b: Image, tolerance: number): number {
+  if (a.width !== b.width || a.height !== b.height) throw new Error("그림의 크기가 다릅니다.");
+  let different = 0;
+  for (let y = 0; y < a.height; y += 1) {
+    for (let x = 0; x < a.width; x += 1) {
+      const first = a.pixel(x, y);
+      const second = b.pixel(x, y);
+      const gap = Math.max(Math.abs(first.r - second.r), Math.abs(first.g - second.g), Math.abs(first.b - second.b));
+      if (gap > tolerance) different += 1;
+    }
+  }
+  return different / (a.width * a.height);
+}
+
+/**
+ * 지도 가운데 그림이 세 번 이어 같고 `accept`를 만족할 때까지 기다려 돌려준다. 겹치는 그림은 차츰 나타나고
+ * 타일은 늦게 올 수 있어, 한 번 찍은 그림으로는 비교하지 않는다.
+ */
+export async function settledCenter(
+  page: Page,
+  message: string,
+  accept: (image: Image) => boolean = () => true,
+): Promise<Image> {
+  let latest: Image | undefined;
+  let repeats = 0;
+  await expect
+    .poll(
+      async () => {
+        const image = await centerImage(page);
+        repeats = latest && differentShare(latest, image, 0) === 0 ? repeats + 1 : 0;
+        latest = image;
+        return repeats >= 2 && accept(image);
+      },
+      { message, intervals: [500], timeout: 30_000 },
+    )
+    .toBe(true);
+  return latest!;
+}
+
+/** 지도 가운데 240×240 화소의 평균색 */
+export async function meanMapColor(page: Page): Promise<Rgb> {
+  const image = await centerImage(page);
   const sum = { r: 0, g: 0, b: 0 };
   for (let y = 0; y < image.height; y += 1) {
     for (let x = 0; x < image.width; x += 1) {

@@ -5,6 +5,8 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import type { MapState } from "../e2e/helpers";
 import type { Meta } from "../src/lib/api";
+import { compareZones } from "./compare-steps";
+import { overlayHistoryMap, watchHistoryTiles } from "./history-steps";
 import { checkDemoReport } from "./report-steps";
 import { getJson, inspectHighCell, inspectWeakCell, openCity, showValidation, switchMetrics } from "./steps";
 import { analyzeDemoZone, checkDemoResult, compareWithHeritage, drawDemoZone, editAndReanalyze } from "./zone-steps";
@@ -54,6 +56,7 @@ async function expectShellInPlace(page: Page): Promise<void> {
 async function runDemo(page: Page, request: APIRequestContext, baseURL: string, basemap: Basemap): Promise<void> {
   const origin = new URL(baseURL).origin;
   const errors = watchErrors(page, basemap, origin);
+  const historyTiles = watchHistoryTiles(page);
   if (basemap === "blocked") {
     // 보고서가 열리는 새 탭도 막는다.
     await page.context().route((url) => url.origin !== origin, (route) => route.abort("internetdisconnected"));
@@ -75,13 +78,15 @@ async function runDemo(page: Page, request: APIRequestContext, baseURL: string, 
   await step("3-1. 첨성대 부근 격자의 점수와 근거", () => inspectHighCell(page, request, meta));
   await step("3-2. 감포 쪽 격자: 위험도는 낮지만 근거가 약한 곳", () => inspectWeakCell(page, request, meta));
   await step("3-3. 얼마나 맞는지 확인한 방법과 결과", () => showValidation(page, meta));
+  await step("4. 과거 지도 겹쳐 보기", () => overlayHistoryMap(page, request, historyTiles));
   await step("5. 가상의 개발 구역을 지도에 그린다", () => drawDemoZone(page));
   const first = await step("6. 개발 조건을 넣고 분석한다", () => analyzeDemoZone(page));
   await step("7. 구역 안과 주변의 결과", () => checkDemoResult(page, first, meta));
   const second = await step("7-1. 모양을 고치면 이전 결과라고 알리고 다시 분석한다", () => editAndReanalyze(page, first, meta));
   await step("8. 보고서를 열어 확인하고 PDF로 저장한다", () => checkDemoReport(page, second, meta, reportOptions));
   if (basemap === "online") {
-    await step("덧붙임(시간이 남으면): 지정유산과 겹치는 곳과 견준다", () => compareWithHeritage(page, first, meta));
+    const compared = await step("덧붙임(시간이 남으면): 지정유산과 겹치는 곳과 견준다", () => compareWithHeritage(page, first, meta));
+    await step("덧붙임(시간이 남으면): 두 구역을 나란히 보기", () => compareZones(page, second.analysis, compared.analysis));
   }
 
   expect(errors).toEqual([]);

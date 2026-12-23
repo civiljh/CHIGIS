@@ -143,6 +143,8 @@ def meta() -> dict[str, object]:
         "validation": None,
         "limitations": ["시험용 한계 문장입니다."],
         "sources": [{"dataset_id": "e2e_fixture", "title": "시험용 자료", "attribution": ["시험용 출처 표기"], "retrieved_at": None}],
+        "missing_inputs": [{"key": "geology", "name": "지질", "reason": "시험용 지질 자료가 없는 이유입니다."}],
+        "model_comparison": None,
     }
 
 

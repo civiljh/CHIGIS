@@ -95,6 +95,23 @@
 | 조건 | 무료, API 키 없음, 상업 이용 가능. 표기: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" |
 | 주의 | [약관](https://openfreemap.org/tos/)(2026-12-17 개정)은 서비스를 웹사이트에 넣는 사람이 **만 18세 이상**일 것을 요구하고, 정해진 범위를 넘는 자동 수집을 금지한다. 가용성은 보장하지 않으므로 로컬 대체 배경을 둔다 |
 
+### 1.7 `stanford_topo50k_1936` — 1:50,000 옛 지형도 (화면 표시 전용, 선택)
+
+| 항목 | 내용 |
+|---|---|
+| 제공 | 스탠퍼드대학교 도서관(원자료: 朝鮮總督府·陸地測量部, 朝鮮 五万分一地形圖) |
+| 출처 | 묶음 <https://purl.stanford.edu/ng525ny5879>의 네 도엽: `jx966fj0824`(慶州), `sg357gh7396`(毛良里), `yc341pg5979`(朝陽), `pn384zy5026`(延日) |
+| 라이선스 | Public Domain Mark 1.0. 제공 기관의 표기: "This item is in the public domain. There are no restrictions on use." |
+| 시점 | 1914–1915년 측도, 1936–1937년 2차 수정. 도엽마다의 해는 [API 9장](API.md#9-get-apiv1history-map)의 `sheets`에 있다 |
+| CRS | 여백에 인쇄된 경위도(도쿄 측지계, EPSG:4301). WGS84로는 "Tokyo to WGS 84 (5)"(베셀 타원체, dx=−147m, dy=506m, dz=687m, 정확도 4m)로 바꾼다 |
+| 위치 맞춤 | 도엽마다 네 모서리의 화소와 인쇄된 경위도를 쌍선형으로 잇는다. 朝陽은 동해안이 그려진 도곽선 밖도 최대 480화소까지 쓰되, 여백의 테두리선과 도엽 번호는 피한다. 도곽선에서 100화소 안은 선과 여백을 읽지 않도록 읽는 자리를 안쪽으로 최대 10화소(약 32m) 당긴다. 원본 1화소는 약 3.2m다 |
+| 위치 확인 | 산봉우리 11곳에서 잰 차이가 중앙값 32m, 최대 68m다. 표고 자료(약 30m 해상도)의 오차도 들어 있다 |
+| 덮는 범위 | 분석한 육지 격자의 91.1%. 시의 북쪽(위도 36.003° 위), 남쪽(35.670° 아래), 서쪽(경도 129.001° 왼쪽) 끝에는 없다 |
+| 저장 | 원본 `data/raw/stanford_topo50k_1936/<도엽>.jpg`(4장, 약 46MB, 받은 그대로) → `data/histmap/history.pmtiles`, `history.json` |
+| 수집 | `uv run chigis fetch --only stanford_topo50k_1936`일 때만 받는다. 요청은 네 번이고 사이에 2초 이상 쉰다 |
+| 상태·민감도 | `real` · 공개 |
+| 주의 | 겹쳐 보는 그림이며 위험도·신뢰도·불확실성 계산에 쓰지 않는다. 땅과 유산의 이름은 당시의 것이다(예: 지금의 원성왕릉 자리에 "文武王陵"이라고 적혀 있다). 일제강점기에 군사 목적으로 만든 지도다. 옛 지도에서 유산이나 유적의 위치를 뽑아 자료로 만들지 않는다 |
+
 ## 2. 확인했지만 P0에서 쓰지 않는 데이터
 
 | 데이터 | 확인한 내용 | 판단 |
@@ -105,20 +122,22 @@
 
 ## 3. 아직 확보하지 못한 데이터
 
-지질·토양, 과거 지도, 옛 도로와 옛 취락, 조사 이력 벡터. 해당 피처는 `missing`으로 기록하고 값을 채우지 않는다.
+지질·토양, 옛 물길·도로·취락의 벡터 자료, 조사 이력 벡터. 해당 피처는 `missing`으로 기록하고 값을 채우지 않는다. 옛 지형도는 그림으로만 있어([1.7](#17-stanford_topo50k_1936--150000-옛-지형도-화면-표시-전용-선택)) 피처로 쓰지 않는다.
 
 ## 4. 수집과 기록
 
-- 명령: `uv run chigis fetch [--only <dataset_id>...] [--force]` (backend 폴더). `--only` 없이 실행하면 1.1–1.5의 다섯 데이터셋을 순서대로 준비한다(속성은 유산 코드를, 표고·토지피복은 OSM 경계의 범위를 앞 결과에서 가져온다). 국가유산청 서버에는 한 번에 하나씩 1.5초 이상 간격으로만 요청하고, 거부하면 즉시 멈춘다. 이미 받은 파일은 다시 요청하지 않으므로 중단된 뒤 같은 명령을 다시 실행하면 이어서 받는다.
+- 명령: `uv run chigis fetch [--only <dataset_id>...] [--force]` (backend 폴더). `--only` 없이 실행하면 1.1–1.5의 다섯 데이터셋을 순서대로 준비한다(속성은 유산 코드를, 표고·토지피복은 OSM 경계의 범위를 앞 결과에서 가져온다). 옛 지형도(1.7)는 `--only`로 지정할 때만 받는다. 국가유산청 서버에는 한 번에 하나씩 1.5초 이상 간격으로만 요청하고, 거부하면 즉시 멈춘다. 이미 받은 파일은 다시 요청하지 않으므로 중단된 뒤 같은 명령을 다시 실행하면 이어서 받는다.
+- 바뀐 자료 확인: `uv run chigis check-updates [--again]`. 경계 ZIP과 국가유산 목록만 `data/updates/<UTC 시각>/`에 새로 받아(요청 2건) 수집할 때와 같은 품질 검사를 거친 뒤 받아 둔 자료와 견준다. 경계는 유산 코드와 구역 종류별로 새로 생김, 없어짐, 모양(겹치지 않는 면적이 1㎡를 넘음), 이름과 지정 종류를 본다. 목록은 쓰는 유산의 갱신 시각과 존재 여부, 새로 나타난 경주시 항목을 본다. 결과(`data/updates/latest.json`)에는 이름·코드·면적·건수만 적고 좌표는 적지 않는다. 마지막 확인에서 20시간이 지나지 않았으면 요청하지 않고 지난 결과를 보인다. `data/raw`와 분석은 바꾸지 않는다.
+- 갱신 시각이 달라진 유산은 `chigis fetch --force`만으로는 상세 정보를 다시 받지 않는다(보관한 상세 응답을 그대로 쓴다). `check-updates`가 알려 주는 `detail/<유산 코드>.xml`의 이름을 바꾼 뒤 `uv run chigis fetch --only khs_heritage_attributes --force`를 실행하면 목록과 그 유산만 다시 요청한다.
 - OSM(`osm_gyeongju`)은 저장소의 스냅샷(`data/snapshots/osm_gyeongju/`)으로 만들며 서버에 요청하지 않는다. `--force`일 때만 Overpass API에 두 번(경계, 하천) 질의하고, 품질 검사를 통과한 자료만 스냅샷을 바꾼다. 서버가 실패하거나 자료가 검사에 걸리면 기존 스냅샷을 쓰고 경고와 기록(`details.fallback_reason`)을 남긴다. 거부(403·429)하면 대신하지 않고 즉시 멈춘다. 요청 간격은 10초 이상이다.
 - 표고·토지피복은 공개 S3의 COG 타일에서 필요한 범위만 GDAL(`/vsicurl/`)로 읽는다. 이 요청은 명령 출력의 `요청 N건`에 들어가지 않는다. 타일 화소 격자를 그대로 잘라 옮기며(다시 표본화하지 않음), 요청 범위(경계의 경위도 범위 ±0.05°)가 바뀌거나 결과 파일이 달라졌을 때, 또는 `--force`일 때만 다시 읽는다.
-- 사람이 관리하는 설명: `data/catalog/datasets.json`(커밋). 필드는 `dataset_id`, `title`, `source_org`, `source_url`, `license`, `license_status`(`confirmed`/`unconfirmed`), `attribution`, `valid_time`, `crs`, `geometry_type`, `spatial_resolution`, `data_status`, `sensitive_level`, `notes`이며 값이 없으면 키를 빼지 않고 `null`로 둔다.
+- 사람이 관리하는 설명: `data/catalog/datasets.json`(커밋). 필드는 `dataset_id`, `title`, `source_org`, `source_url`, `license`, `license_status`(`confirmed`/`unconfirmed`), `attribution`, `valid_time`, `crs`, `geometry_type`, `record_unit`(수량의 단위. 건·화소·장), `spatial_resolution`, `data_status`, `sensitive_level`, `notes`이며 값이 없으면 키를 빼지 않고 `null`로 둔다.
 - 수집 기록: `data/raw/<dataset_id>/manifest.json`(커밋하지 않음). 받은 시각, 파일별 SHA-256·크기·주소·`origin`(`downloaded`/`inherited`), 건수, 품질 검사 결과, 도구 버전을 담고 수집이 끝났을 때 마지막에 한 번 쓴다.
 - 품질 검사(국가유산): `not_empty`, `required_fields`, `unique_code`, `code_format`, `crs`, `geometry_valid`, `bounds`, `area_consistency`, `count_change`, `attribute_join`.
 - 품질 검사(OSM): `boundary_geometry`(유효한 MultiPolygon), `boundary_area`(1,350–1,450㎢), `heritage_inside_boundary`(지정·보호구역이 경계와 겹치지 않으면 경고와 목록), `waterway_count`(1,000건 이상), `waterway_names`(형산강·남천·북천), `waterway_length_inside`(경계 안 총 길이 기록), `count_change`.
 - 품질 검사(표고): `coverage`(요청 범위를 모두 덮음), `margin_3km`(격자 계산이 읽는 범위에 값이 있음), `empty_values`, `value_range`(−50–1,500m), `cheomseongdae`(첨성대 둘레 30–60m). 토지피복: `coverage`, `known_codes`(WorldCover 코드와 0만), `nodata_ratio`(비율 기록).
 - 각 검사는 `pass`/`warn`/`fail`이며 종합 점수는 만들지 않는다. `fail`이면 새 결과를 저장하지 않고 명령이 실패한다. `warn`은 저장하되 `GET /api/v1/datasets`와 명령 출력에 보인다.
-- 화면과 보고서의 출처란은 `GET /api/v1/meta`의 `sources`(이름, 필수 고지, 수집일)를 그대로 보여 준다. 이용 조건을 확인했는지(`license_status`)와 품질 검사 결과(`quality`)는 `GET /api/v1/datasets`에 있으며, 이 값을 보여 주는 화면은 QUALITY-001(P1)에서 만든다. 이용 조건을 확인하지 못한 데이터(`unconfirmed`)와 `warn`이 있는 데이터를 확인된 것처럼 표시하지 않는다.
+- 화면과 보고서의 출처란은 `GET /api/v1/meta`의 `sources`(이름, 필수 고지, 수집일)를 그대로 보여 준다. 이용 조건을 확인했는지(`license_status`)와 품질 검사 결과(`quality`)는 `GET /api/v1/datasets`에 있으며, 화면의 "자료 품질과 이용 조건"(`/quality/`)이 그대로 보여 준다. 이용 조건을 확인하지 못한 데이터(`unconfirmed`)와 `warn`이 있는 데이터를 확인된 것처럼 표시하지 않는다.
 
 ## 5. 파생 데이터 (수집하지 않고 만드는 것)
 
@@ -144,3 +163,12 @@
 | 내용 | 경계 안이지만 수면이 절반 이상이라 분석에서 뺀 격자: `cell_id`, `easting`, `northing`, `reason`(`water`), `water_fraction` |
 | 뜻 | 분석하지 않았다는 뜻이며 유적이 없다는 뜻이 아니다 |
 | 라이선스·상태 | 입력을 따른다 · `real`(파생) |
+
+### 5.3 `chigis_model_comparison` — 모델 비교 결과
+
+| 항목 | 내용 |
+|---|---|
+| 파일 | `data/build/model_comparison.json` (`chigis compare-models`) |
+| 입력 | `data/raw`의 자료와 `data/build`의 분석 결과. 분석 ID가 같을 때만 서버가 제공한다 |
+| 내용 | 지금 방식, 랜덤 포레스트, XGBoost, 두 모델 평균의 공간 블록 검증 비율과 차이, 채택 기준의 결과. 집계 수치만 있고 좌표와 유산 이름은 없다 |
+| 라이선스·상태 | 입력을 따른다 · `experimental`(실제 자료로 해 본 비교이며 위험도에는 쓰지 않는다) |

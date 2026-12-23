@@ -136,4 +136,33 @@ export const evidenceMessages = {
       environment: "환경 유사도만 쓴 경우",
     },
   },
+
+  /** 환경 유사도를 기계학습 모델로 바꿔 확인한 결과. 위험도에는 쓰지 않는다. */
+  comparison: {
+    heading: "기계학습 모델로 바꿔 본 결과",
+    /** 접혀 있을 때도 보이는 짧은 말 */
+    summary: "위험도에 쓰지 않음",
+    /** `models`는 조사까지 붙인 모델 이름들 */
+    replaced: (models: string) => `환경 유사도를 ${models} 바꿔 같은 방법으로 확인했습니다.`,
+    notUsed: "지금 보이는 위험도에는 이 모델들을 쓰지 않았습니다.",
+    scope: (buffer: string) => `아래 두 표는 숨긴 유산에서 ${buffer} 안에 있는 유산까지 빼고 계산한 전체 지수의 결과입니다.`,
+    noTables: (buffer: string) => `숨긴 유산에서 ${buffer} 안에 있는 유산까지 빼고 계산한 결과가 없어 표를 보일 수 없습니다.`,
+    tableHeading: (area: string) => `상위 ${area} 면적에 들어온 유산의 비율`,
+    columns: {
+      model: "모델",
+      captured: (interval: string) => `비율과 ${interval}% 범위`,
+      difference: (interval: string) => `지금 방식과의 차이(%p)와 ${interval}% 범위`,
+    },
+    baseline: "기준",
+    noDifference: "차이가 있다고 말할 수 없음",
+    spread:
+      "범위가 0을 벗어나도, 난수 시작값만 바꿨을 때 달라지는 폭보다 작은 차이는 모델의 차이로 읽지 않습니다. 폭은 아래 해석에 있습니다.",
+    adoption: {
+      heading: "채택 기준",
+      result: (name: string, verdict: string) => `${name}: ${verdict}`,
+      met: "충족함",
+      unmet: "충족하지 않음",
+      notApplied: "충족해도 이번 분석에는 적용하지 않았습니다.",
+    },
+  },
 } as const;

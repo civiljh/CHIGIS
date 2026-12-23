@@ -8,6 +8,7 @@ import {
   CHECK_STATUS_TEXT,
   STATUS_TEXT,
   ZONE_TEXT,
+  areaRangeText,
   areaText,
   dateText,
   dateTimeText,
@@ -199,9 +200,7 @@ async function expectImpact(result: Locator, analysis: ZoneAnalysis): Promise<vo
   await expect(value(scope, "굴착 예상 면적")).toHaveText(areaText(impact.excavation_area_m2));
   await expect(value(scope, "굴착 예상 부피")).toHaveText(volumeText(impact.excavation_volume_m3 ?? Number.NaN));
   await expect(value(scope, "‘높음’ 이상 구간")).toHaveText(areaText(impact.high_risk_area_m2));
-  await expect(value(scope, "겹쳐 굴착될 수 있는 범위")).toHaveText(
-    min === max ? areaText(max) : `${areaText(min)}–${areaText(max)}`,
-  );
+  await expect(value(scope, "겹쳐 굴착될 수 있는 범위")).toHaveText(areaRangeText(min, max));
   const sentence = impact.avoidable_by_layout
     ? "배치를 조정하면 ‘높음’ 이상 구간을 피할 수 있습니다(면적만 비교)."
     : "‘높음’ 이상 구간을 모두 피하기는 어렵습니다(면적만 비교).";

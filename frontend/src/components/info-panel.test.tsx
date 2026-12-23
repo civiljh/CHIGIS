@@ -80,7 +80,27 @@ describe("안내 패널", () => {
       "href",
       "https://openfreemap.org",
     );
-    expect(screen.getAllByRole("link")).toHaveLength(3);
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "https://openfreemap.org",
+      "https://openmaptiles.org",
+      "https://www.openstreetmap.org/copyright",
+      "/quality/",
+    ]);
+  });
+
+  it.each([
+    ["분석 정보를 받기 전", undefined],
+    ["분석 정보를 받은 뒤", makeMeta()],
+  ])("데이터와 출처 묶음 끝에 자료 품질 화면을 새 탭에서 여는 링크가 있다(%s)", (_, meta) => {
+    if (meta) useMapStore.setState({ metaState: { status: "ready", meta } });
+    renderPanel();
+
+    const link = screen.getByRole("link", { name: "자료 품질과 이용 조건 자세히 보기" });
+    expect(link).toHaveAttribute("href", "/quality/");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    const section = screen.getByRole("heading", { level: 3, name: "사용 데이터와 출처" }).closest("section") as HTMLElement;
+    expect(section.lastElementChild).toContainElement(link);
   });
 
   it("배경지도 스타일 주소를 바꿔 쓰면 제공처를 단정하지 않는다", () => {
@@ -88,7 +108,7 @@ describe("안내 패널", () => {
 
     expect(screen.getByText("설정에서 지정한 배경지도 스타일")).toBeInTheDocument();
     expect(screen.getByText("지도 오른쪽 아래에 표시됩니다.")).toBeInTheDocument();
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/quality/"]);
     expect(screen.queryByText(/OpenFreeMap/)).not.toBeInTheDocument();
   });
 
@@ -146,6 +166,7 @@ describe("분석 정보를 받은 안내", () => {
       "세 가지 지표",
       "분석 결과의 한계",
       "얼마나 맞는지 확인한 방법",
+      "기계학습 모델로 바꿔 본 결과 위험도에 쓰지 않음",
       "사용 데이터와 출처",
     ]);
     expect(screen.getByText("시험용 한계 문장입니다.")).toBeInTheDocument();
@@ -197,6 +218,38 @@ describe("분석 정보를 받은 안내", () => {
     expect(screen.getByRole("heading", { level: 3, name: "얼마나 맞는지 확인한 방법" })).toBeInTheDocument();
     expect(screen.getByText("이 분석은 검증을 하지 않고 만들었습니다.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("검증 결과 바로 아래에 모델 비교 묶음이 접힌 채로 있다", async () => {
+    ready();
+    renderPanel();
+
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((node) => node.textContent);
+    const validation = headings.indexOf("얼마나 맞는지 확인한 방법");
+    expect(validation).toBeGreaterThanOrEqual(0);
+    expect(headings[validation + 1]).toMatch(/^기계학습 모델로 바꿔 본 결과/);
+    const toggle = screen.getByRole("button", { name: /기계학습 모델로 바꿔 본 결과/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("table", { name: "상위 15% 면적에 들어온 유산의 비율" })).not.toBeInTheDocument();
+
+    await userEvent.click(toggle);
+
+    expect(screen.getByRole("table", { name: "상위 15% 면적에 들어온 유산의 비율" })).toBeInTheDocument();
+    const levels = within(screen.getByRole("complementary", { name: "안내" }))
+      .getAllByRole("heading")
+      .map((node) => Number(node.tagName.slice(1)));
+    levels.reduce((previous, level) => {
+      expect(level).toBeLessThanOrEqual(previous + 1);
+      return level;
+    });
+  });
+
+  it("모델 비교가 없는 분석이면 묶음을 그리지 않는다", () => {
+    useMapStore.setState({ metaState: { status: "ready", meta: makeMeta({ model_comparison: null }) } });
+    renderPanel();
+
+    expect(screen.getByRole("heading", { level: 3, name: "얼마나 맞는지 확인한 방법" })).toBeInTheDocument();
+    expect(screen.queryByText(/기계학습 모델로/)).not.toBeInTheDocument();
   });
 
   it("패널의 제목 단계가 건너뛰지 않는다", () => {

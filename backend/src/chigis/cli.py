@@ -9,11 +9,21 @@ from pydantic import ValidationError
 
 from chigis import __version__
 from chigis.catalog.quality import QualityCheck
+from chigis.compare.command import check_document, compare_models
+from chigis.compare.params import DOCUMENT_NAME
 from chigis.config import PORT_MAX, PORT_MIN, REPO_ROOT, Settings
 from chigis.geo.errors import GeoError
 from chigis.ingest.context import ConsoleReporter, DatasetOutcome, FetchContext
-from chigis.ingest.errors import QualityFailedError, SourceRefusedError
+from chigis.ingest.errors import (
+    IngestError,
+    InvalidDownloadError,
+    PrerequisiteError,
+    QualityFailedError,
+    SourceRefusedError,
+)
 from chigis.ingest.http import PoliteClient
+from chigis.ingest.refresh import check_updates
+from chigis.ingest.refresh_report import describe
 from chigis.ingest.runner import RunReport, UnknownDatasetError, run_fetch, select_specs
 from chigis.pipeline import run_build
 from chigis.risk.analysis import RiskOptions
@@ -26,7 +36,7 @@ from chigis.risk.model_card import (
     render_model_card,
 )
 from chigis.risk.outputs import write_files
-from chigis.risk.params import UNCERTAINTY_RUNS
+from chigis.risk.params import MAX_JOBS, UNCERTAINTY_RUNS
 
 APP_FACTORY: Final = "chigis.api.app:create_app"
 PACKAGE_DIR: Final = Path(__file__).resolve().parent
@@ -168,6 +178,46 @@ def _fetch(args: argparse.Namespace) -> int:
     return _finish_fetch(report)
 
 
+# `check-updates`의 끝내는 코드. 2는 서버가 거부했다는 뜻이라 설정 오류도 1로 끝낸다.
+_CHECK_FAILED: Final = 1
+_CHECK_REFUSED: Final = 2
+_CHECK_CHANGED: Final = 3
+
+
+def _check_updates(args: argparse.Namespace) -> int:
+    try:
+        settings = Settings()
+    except ValidationError as exc:
+        _report_invalid_settings(exc)
+        return _CHECK_FAILED
+    with CLIENT_FACTORY() as client:
+        try:
+            outcome = check_updates(
+                settings.data_dir, client, ConsoleReporter(), __version__, again=args.again
+            )
+        except SourceRefusedError as error:
+            print(
+                f"{error.label} 서버가 요청을 거부해 멈췄습니다(사유: {error.reason}). 다시 "
+                "요청하지 않았고 저장해 둔 자료는 그대로입니다. 30분 이상 지난 뒤 `chigis "
+                "check-updates --again`으로 다시 확인하세요.",
+                file=sys.stderr,
+            )
+            return _CHECK_REFUSED
+        except PrerequisiteError as error:
+            print(f"오류: 먼저 chigis fetch를 실행하세요. {error}", file=sys.stderr)
+            return _CHECK_FAILED
+        except (InvalidDownloadError, QualityFailedError) as error:
+            print(f"받은 자료를 믿을 수 없어 비교하지 않았습니다. {error}", file=sys.stderr)
+            if isinstance(error, QualityFailedError):
+                print("\n".join(_describe_failed_checks(error.checks)), file=sys.stderr)
+            return _CHECK_FAILED
+        except (IngestError, OSError) as error:
+            print(f"오류: 확인하지 못했습니다. {error}", file=sys.stderr)
+            return _CHECK_FAILED
+    print("\n".join(describe(outcome, settings.data_dir)))
+    return _CHECK_CHANGED if outcome.record.changed else 0
+
+
 def _build(args: argparse.Namespace) -> int:
     try:
         settings = Settings()
@@ -192,18 +242,25 @@ def _build(args: argparse.Namespace) -> int:
     return 0
 
 
+def _docs_dir_missing() -> bool:
+    """문서를 쓰는 폴더가 없으면 알리고 True."""
+    if DOCS_DIR.is_dir():
+        return False
+    print(
+        f"오류: docs 폴더가 없습니다: {DOCS_DIR}. 저장소를 내려받은 곳의 backend 폴더에서 "
+        "실행하세요.",
+        file=sys.stderr,
+    )
+    return True
+
+
 def _model_card(args: argparse.Namespace) -> int:
     try:
         settings = Settings()
     except ValidationError as exc:
         _report_invalid_settings(exc)
         return 2
-    if not DOCS_DIR.is_dir():
-        print(
-            f"오류: docs 폴더가 없습니다: {DOCS_DIR}. 저장소를 내려받은 곳의 backend 폴더에서 "
-            "실행하세요.",
-            file=sys.stderr,
-        )
+    if _docs_dir_missing():
         return 1
     path = DOCS_DIR / CARD_NAME
     try:
@@ -228,11 +285,40 @@ def _model_card(args: argparse.Namespace) -> int:
     return 0
 
 
+def _compare_models(args: argparse.Namespace) -> int:
+    try:
+        settings = Settings()
+    except ValidationError as exc:
+        _report_invalid_settings(exc)
+        return 2
+    if _docs_dir_missing():
+        return 1
+    path = DOCS_DIR / DOCUMENT_NAME
+    try:
+        if not args.check:
+            document = compare_models(
+                settings.data_dir, DOCS_DIR, args.jobs, lambda line: print(line, flush=True)
+            )
+            print(f"모델 비교를 마쳤습니다(분석 ID {document['analysis_id']}): {path}")
+            return 0
+        difference = check_document(settings.data_dir, DOCS_DIR)
+    except (RiskError, GeoError, OSError, UnicodeDecodeError) as error:
+        print(f"오류: {error}", file=sys.stderr)
+        return 1
+    if difference is not None:
+        print(f"{path}이 비교 결과 파일과 다릅니다. {difference}", file=sys.stderr)
+        return 1
+    print(f"{path}이 비교 결과 파일과 같습니다.")
+    return 0
+
+
 COMMANDS: Final[dict[str, Callable[[argparse.Namespace], int]]] = {
     "serve": _serve,
     "fetch": _fetch,
+    "check-updates": _check_updates,
     "build": _build,
     "model-card": _model_card,
+    "compare-models": _compare_models,
 }
 
 
@@ -277,7 +363,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--only",
         nargs="+",
         metavar="DATASET_ID",
-        help="지정한 데이터셋만 받습니다. (기본: 수집 가능한 전체)",
+        help="지정한 데이터셋만 받습니다. (기본: 선택 자료를 뺀 전체)",
     )
     fetch.add_argument(
         "--force",
@@ -286,6 +372,25 @@ def build_parser() -> argparse.ArgumentParser:
             "이미 받은 국가유산 경계·목록, OSM(Overpass API), 표고·토지피복도 서버에서 다시 "
             "받습니다. 국가유산 상세 응답 파일은 유지합니다."
         ),
+    )
+
+    updates = subparsers.add_parser(
+        "check-updates",
+        help="국가유산 공공 자료가 바뀌었는지 확인합니다.",
+        description=(
+            "지정·보호구역 경계 ZIP과 국가유산 목록을 data/updates에 새로 받아 data/raw에 받아 "
+            "둔 자료와 견주고 무엇이 달라졌는지 알립니다. 저장해 둔 자료와 분석은 바꾸지 "
+            "않습니다. 마지막 확인에서 20시간이 지나지 않았으면 요청하지 않고 지난 결과를 "
+            "보입니다. 끝내는 코드: 0 바뀐 것 없음, 3 바뀐 것 있음, 2 서버가 거부함, "
+            "1 그 밖의 오류."
+        ),
+        add_help=False,
+    )
+    updates.add_argument("-h", "--help", action="help", help="도움말을 표시하고 종료합니다.")
+    updates.add_argument(
+        "--again",
+        action="store_true",
+        help="20시간이 지나지 않았어도 서버에 다시 확인합니다.",
     )
 
     build = subparsers.add_parser(
@@ -327,9 +432,41 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="파일을 바꾸지 않고, 지금 문서가 분석 결과와 다르면 처음 다른 줄을 알리고 끝냅니다.",
     )
+
+    compare = subparsers.add_parser(
+        "compare-models",
+        help="지금 위험도와 기계학습 모델을 같은 검증으로 견줍니다.",
+        description=(
+            "data/build의 결과와 data/raw를 읽어, 환경 유사도를 랜덤 포레스트·XGBoost·두 모델의 "
+            "평균으로 바꾼 값을 지금 위험도와 같은 공간 블록 검증으로 견주고 "
+            "data/build/model_comparison.json과 docs/MODEL_COMPARISON.md를 만듭니다. 위험도와 "
+            "build의 결과는 바꾸지 않습니다. 몇 분 걸립니다."
+        ),
+        add_help=False,
+    )
+    compare.add_argument("-h", "--help", action="help", help="도움말을 표시하고 종료합니다.")
+    compare.add_argument(
+        "--jobs",
+        type=_positive,
+        default=MAX_JOBS,
+        metavar="N",
+        help=f"작업 프로세스 수 (기본: {MAX_JOBS}). 결과에는 영향이 없습니다.",
+    )
+    compare.add_argument(
+        "--check",
+        action="store_true",
+        help="다시 계산하지 않고, 지금 문서가 결과 파일과 다르면 처음 다른 줄을 알리고 끝냅니다.",
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    arguments = sys.argv[1:] if argv is None else list(argv)
+    try:
+        args = build_parser().parse_args(arguments)
+    except SystemExit as exit_request:
+        # check-updates의 2는 "서버가 거부함"이다. 잘못 적은 선택 항목은 그 밖의 오류로 끝낸다.
+        if exit_request.code == 2 and arguments[:1] == ["check-updates"]:
+            return _CHECK_FAILED
+        raise
     return COMMANDS[args.command](args)

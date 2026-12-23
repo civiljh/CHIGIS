@@ -312,4 +312,40 @@ test.describe("점수의 근거", () => {
 
     await expect(panel.getByRole("status")).toHaveText(/격자 ID를 복사하지 못했습니다\./);
   });
+
+  test("6. 안내의 모델 비교를 펼치면 표 두 개가 보이고 360px에서 넘치지 않는다", async ({ page }) => {
+    const errors = collectErrors(page);
+    // 공용 시험 자료는 비교가 없는 분석이라 이 시험에서만 이 항목을 바꾼다. 나중에 등록한 응답이 먼저 답한다.
+    const meta: Meta = { ...META, model_comparison: makeMeta().model_comparison };
+    await page.route((url) => url.pathname === "/api/v1/meta", (route) => route.fulfill({ json: meta }));
+    await page.setViewportSize({ width: 360, height: 800 });
+    await openMap(page);
+    await page.getByRole("button", { name: "안내" }).click();
+    const info = infoPanel(page);
+    const toggle = info.getByRole("button", { name: /기계학습 모델로 바꿔 본 결과/ });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(info.getByRole("table")).toHaveCount(2);
+
+    await toggle.click();
+
+    await expect(info).toContainText("지금 보이는 위험도에는 이 모델들을 쓰지 않았습니다.");
+    await expect(info.getByRole("table")).toHaveCount(4);
+    for (const area of ["15%", "65%"]) {
+      const table = info.getByRole("table", { name: `상위 ${area} 면적에 들어온 유산의 비율`, exact: true });
+      await expect(table.getByRole("rowheader")).toHaveText([
+        "지금 방식(구간별 비율)",
+        "랜덤 포레스트",
+        "XGBoost",
+        "두 모델의 평균",
+      ]);
+    }
+    await expect(info).toContainText("−20.0~−5.0%p");
+    await expectNoOverflow(info);
+    // 표의 칸 밖으로 글자가 넘쳐 옆 칸과 겹치지 않는다.
+    const spilled = await info
+      .locator("table th, table td")
+      .evaluateAll((cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth).map((cell) => cell.textContent));
+    expect(spilled).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
 });

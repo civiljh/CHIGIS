@@ -4,6 +4,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
+from chigis.histmap.fetch import fetch_history
+from chigis.histmap.texts import DATASET_ID as HISTORY_ID
 from chigis.ingest.context import DatasetOutcome, FetchContext
 from chigis.ingest.khs_attributes import ATTRIBUTES_ID, fetch_attributes
 from chigis.ingest.khs_boundary import BOUNDARY_ID, fetch_boundary
@@ -16,14 +18,18 @@ from chigis.ingest.raster_datasets import DEM_ID, LANDCOVER_ID, fetch_dem, fetch
 class IngestSpec:
     dataset_id: str
     fetch: Callable[[FetchContext], DatasetOutcome]
+    optional: bool = False
+    """`--only`로 이름을 지정할 때만 받는다(분석에 쓰지 않는 자료)."""
 
 
 # 앞 데이터셋의 결과를 뒤 데이터셋이 쓰므로 이 순서대로 실행한다. 속성은 경계의 유산 코드를,
-# OSM의 겹침 검사는 국가유산 경계를, 표고·토지피복은 OSM 경계의 범위를 쓴다.
+# OSM의 겹침 검사는 국가유산 경계를, 표고·토지피복은 OSM 경계의 범위를 쓴다. 과거 지도는 화면에
+# 겹쳐 보는 용도라 선택 항목이다.
 REGISTRY: Final[tuple[IngestSpec, ...]] = (
     IngestSpec(BOUNDARY_ID, fetch_boundary),
     IngestSpec(ATTRIBUTES_ID, fetch_attributes),
     IngestSpec(OSM_ID, fetch_osm),
     IngestSpec(DEM_ID, fetch_dem),
     IngestSpec(LANDCOVER_ID, fetch_landcover),
+    IngestSpec(HISTORY_ID, fetch_history, optional=True),
 )

@@ -2,7 +2,7 @@
 
 - manifest에 적힌 크기와 SHA-256이 같은 바이트만 파싱한다.
 - 하나라도 없거나 다르거나 서로 맞지 않으면 아무것도 내주지 않고 `DataNotReadyError`를 낸다.
-- `data/raw`와 `features.json`은 읽지 않는다.
+- `data/raw`는 읽지 않는다.
 """
 
 import hashlib
@@ -20,6 +20,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from numpy.typing import NDArray
 
+from chigis.compare.params import COMPARISON_FILE
 from chigis.geo.grid import GridSpec
 from chigis.store.cells import (
     CellColumns,
@@ -28,10 +29,17 @@ from chigis.store.cells import (
     nearest_column,
     score_column,
 )
-from chigis.store.documents import ManifestDocument, ModelDocument, ValidationDocument
+from chigis.store.documents import (
+    ComparisonHeader,
+    FeaturesDocument,
+    ManifestDocument,
+    ModelComparisonDocument,
+    ModelDocument,
+    ValidationDocument,
+)
 from chigis.store.errors import DataNotReadyError
 from chigis.store.heritage import HeritageIndex
-from chigis.store.snapshot import TILE_MEDIA_TYPES, AnalysisSnapshot, Tile
+from chigis.store.snapshot import TILE_MEDIA_TYPES, AnalysisSnapshot, MissingInputReason, Tile
 from chigis.zone.context import CELL_COLUMNS, EXCLUDED_COLUMNS, METRIC_KEYS, ZoneContext
 from chigis.zone.models import HERITAGE_TYPE_KEYS, AnalysisInfo
 from chigis.zone.texts import ZONE_LIMITATIONS
@@ -42,8 +50,17 @@ _RISK: Final = "risk.parquet"
 _MODEL: Final = "risk_model.json"
 _CONTEXT: Final = "context.gpkg"
 _VALIDATION: Final = "validation.json"
+_FEATURE_RECORD: Final = "features.json"
 _TILES: Final = {name: f"tiles/{name}" for name in TILE_MEDIA_TYPES}
-REQUIRED_OUTPUTS: Final = (_FEATURES, _EXCLUDED, _RISK, _MODEL, _CONTEXT, *_TILES.values())
+REQUIRED_OUTPUTS: Final = (
+    _FEATURES,
+    _EXCLUDED,
+    _RISK,
+    _MODEL,
+    _CONTEXT,
+    _FEATURE_RECORD,
+    *_TILES.values(),
+)
 OPTIONAL_OUTPUTS: Final = (_VALIDATION,)
 
 _ZONE_TERRAIN: Final = ("elevation_m", "slope_deg", "dist_water_m")
@@ -102,6 +119,26 @@ def _read_output(build_dir: Path, manifest: ManifestDocument, name: str) -> byte
     return data
 
 
+def load_model_comparison(build_dir: Path, analysis_id: str) -> ModelComparisonDocument | None:
+    """`model_comparison.json`. 없거나 다른 분석의 비교면 None.
+
+    `chigis build` 뒤에 따로 만드는 파일이라 manifest에 없다. 읽을 수 없거나 형식이 어긋나면
+    `DataNotReadyError`다.
+    """
+    try:
+        data = (build_dir / COMPARISON_FILE).read_bytes()
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        raise DataNotReadyError(
+            f"{COMPARISON_FILE}을 읽지 못했습니다: {error}", transient=True
+        ) from error
+    header = _parse(COMPARISON_FILE, lambda: ComparisonHeader.model_validate_json(data))
+    if header.analysis_id != analysis_id:
+        return None
+    return _parse(COMPARISON_FILE, lambda: ModelComparisonDocument.model_validate_json(data))
+
+
 def _read_table(name: str, data: bytes, columns: Sequence[str]) -> pa.Table:
     present = pq.read_schema(pa.BufferReader(data)).names
     missing = [column for column in columns if column not in present]
@@ -142,6 +179,24 @@ def _check_model(manifest: ManifestDocument, model: ModelDocument) -> None:
             raise DataNotReadyError(f"{_MODEL}의 {item.key} 구간 수가 경계와 맞지 않습니다.")
     if any(len(rule.grades) != len(rule.edges) + 1 for rule in model.rule.features):
         raise DataNotReadyError(f"{_MODEL}의 입지 규칙 등급 수가 경계와 맞지 않습니다.")
+
+
+def _missing_inputs(
+    model: ModelDocument, record: FeaturesDocument
+) -> tuple[MissingInputReason, ...]:
+    """분석에 넣지 못한 입력. 키·이름·순서는 risk_model.json, 이유는 features.json의 설명이다."""
+    reasons = [
+        (item.name, item.description) for item in record.features if item.status == "missing"
+    ]
+    if sorted(key for key, _ in reasons) != sorted(item.key for item in model.missing_inputs):
+        raise DataNotReadyError(
+            f"{_FEATURE_RECORD}의 missing 항목이 {_MODEL}의 missing_inputs와 다릅니다."
+        )
+    reason_of = dict(reasons)
+    return tuple(
+        MissingInputReason(item.key, item.name, reason_of[item.key])
+        for item in model.missing_inputs
+    )
 
 
 def _feature_names(model: ModelDocument) -> tuple[str, ...]:
@@ -266,6 +321,11 @@ def load_snapshot(build_dir: Path, manifest_bytes: bytes) -> AnalysisSnapshot:
 
     model = _parse(_MODEL, lambda: ModelDocument.model_validate_json(files[_MODEL]))
     _check_model(manifest, model)
+    feature_record = _parse(
+        _FEATURE_RECORD,
+        lambda: FeaturesDocument.model_validate_json(files[_FEATURE_RECORD]),
+    )
+    missing_inputs = _missing_inputs(model, feature_record)
     validation = None
     if _VALIDATION in files:
         validation = _parse(
@@ -300,6 +360,7 @@ def load_snapshot(build_dir: Path, manifest_bytes: bytes) -> AnalysisSnapshot:
         analysis=analysis,
         model=model,
         validation=validation,
+        missing_inputs=missing_inputs,
         inputs=MappingProxyType(inputs),
         cells=cells,
         heritage=HeritageIndex(context.heritage),

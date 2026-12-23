@@ -30,6 +30,7 @@ RECORD_KEYS = [
     "valid_time",
     "crs",
     "geometry_type",
+    "record_unit",
     "spatial_resolution",
     "data_status",
     "sensitive_level",
@@ -50,6 +51,7 @@ def catalog_entry(dataset_id: str, **changes: Any) -> dict[str, Any]:
         "valid_time": None,
         "crs": None,
         "geometry_type": None,
+        "record_unit": "건",
         "spatial_resolution": None,
         "data_status": "simulated",
         "sensitive_level": "public",
@@ -100,6 +102,8 @@ def test_not_yet_fetched_datasets_are_listed_and_are_not_an_error(
         assert item["fetched"] is False
         assert (item["retrieved_at"], item["record_count"], item["quality"]) == (None, None, None)
         assert item["problem"] is None
+        # 단위는 카탈로그의 값이라 받기 전에도 있다.
+        assert item["record_unit"] == "건"
 
 
 def test_fetched_dataset_shows_when_how_many_and_quality(
@@ -220,9 +224,11 @@ def test_the_committed_catalog_is_served_as_is(client: TestClient, data_dir: Pat
         "osm_gyeongju",
         "cop_dem_glo30",
         "esa_worldcover_2021",
+        "stanford_topo50k_1936",
     ]
     assert {item["fetched"] for item in items} == {False}
     assert items[1]["license_status"] == "unconfirmed"
+    assert [item["record_unit"] for item in items] == ["건", "건", "건", "화소", "화소", "장"]
 
 
 def test_a_real_fetch_result_appears_in_the_listing(

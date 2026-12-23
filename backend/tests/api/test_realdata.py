@@ -18,6 +18,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from chigis.api.cell_detail import build_cell_response, deduction_items, type_order
+from chigis.compare.params import COMPARISON_FILE
 from chigis.display import display_measure, display_score
 from chigis.geo.crs import lonlat_to_analysis
 from chigis.geo.grid import GridSpec
@@ -99,12 +100,28 @@ def test_meta_matches_the_document_and_the_manifest(client: TestClient) -> None:
     assert [s["dataset_id"] for s in body["sources"]] == list(manifest["inputs"])
     assert (body["validation"] is None) == ("validation.json" not in manifest["outputs"])
     assert [t["key"] for t in body["heritage_types"]] == list(support.TYPES)
+    # 비교 결과는 `chigis compare-models`를 실행했는지에 따라 있거나 null이다. 모양 검사는 예시의
+    # null 자리에 어떤 값이든 받으므로, 있고 없음은 여기서 따로 확인한다.
+    comparison = BUILD / COMPARISON_FILE
+    current = comparison.is_file() and (
+        json.loads(comparison.read_bytes())["analysis_id"] == manifest["analysis_id"]
+    )
+    assert (body["model_comparison"] is not None) == current
+    # 분석에 넣지 못한 입력: 키·이름·순서는 risk_model.json, 이유는 features.json의 설명 그대로다.
+    model = json.loads((BUILD / "risk_model.json").read_bytes())
+    record = json.loads((BUILD / "features.json").read_bytes())
+    reasons = {f["name"]: f["description"] for f in record["features"] if f["status"] == "missing"}
+    assert body["missing_inputs"] == [
+        {**item, "reason": reasons[item["key"]]} for item in model["missing_inputs"]
+    ]
+    assert len(reasons) == len(model["missing_inputs"])
     example = api_json_blocks(3)[0]
     for comparison in example["validation"]["comparisons"]:
         for captured in comparison["captured"]:
             captured["low"] = captured["high"] = None
     example["sources"][0]["attribution"] = []
     example["sources"][0]["retrieved_at"] = None
+    example["model_comparison"] = None  # 내용은 test_model_comparison.py가 시험한다
     assert_same_shape(example, body)
 
 
@@ -272,6 +289,11 @@ def test_the_synthetic_world_has_the_real_formats(tmp_path: Path) -> None:
         made_layer = gpd.read_file(fake / "context.gpkg", layer=layer, rows=1)
         assert list(made_layer.columns) == list(real_layer.columns)
         assert made_layer.crs == real_layer.crs
+
+    real_record = json.loads((BUILD / "features.json").read_bytes())
+    made_record = json.loads((fake / "features.json").read_bytes())
+    assert set(made_record) <= set(real_record)
+    assert set(made_record["features"][0]) <= set(real_record["features"][0])
 
     real_model = json.loads((BUILD / "risk_model.json").read_bytes())
     made_model = json.loads((fake / "risk_model.json").read_bytes())

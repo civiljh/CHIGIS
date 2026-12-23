@@ -22,7 +22,7 @@
 | 404 | `not_found` | 없는 지도 파일 |
 | 416 | `range_not_satisfiable` | 지도 파일 밖을 가리키거나 형식이 틀린 범위 요청 |
 | 422 | `validation_error` | 요청 형식 오류(경도 ±180, 위도 ±90 밖의 값 포함) |
-| 503 | `data_not_ready` | 분석 결과를 아직 만들지 않음 |
+| 503 | `data_not_ready` | 분석 결과를 아직 만들지 않음. `meta`는 모델 비교 결과(`model_comparison.json`)를 읽을 수 없을 때도, `history-map`은 과거 지도 파일이 깨졌을 때도 이 코드를 쓰며, 안내 문구가 다르다 |
 
 ### `null`이 될 수 있는 항목
 
@@ -33,6 +33,8 @@
 | `meta` | `validation` | 검증을 건너뛰고 만든 분석 |
 | `meta` | `validation` 안의 모든 `site_percent`, `low`, `high` | 셀 유산이 없으면 셋 다, `comparisons`의 `random`은 `low`와 `high` |
 | `meta` | `sources[].retrieved_at` | 수집 기록이 없음 |
+| `meta` | `model_comparison` | 모델 비교(`chigis compare-models`)를 실행하지 않았거나, 비교 결과가 지금 분석의 것이 아님 |
+| `meta` | `model_comparison` 안의 `site_percent`, `low`, `high` | 셀 유산이 없음 |
 | `cells` | `types[].components[].factors[]`의 `range_min`, `range_max` | 첫 구간은 아래 끝이, 마지막 구간은 위 끝이 없음 |
 | `cells` | `types[].components[].factors[]`의 `site_percent`, `area_percent` | 비율을 셀 유산이나 면적이 없음 |
 | `cells`, `zones` | `heritage.nearest` | 지정·보호구역 자료가 하나도 없음 |
@@ -74,6 +76,10 @@ HTTP 범위 요청(206)을 지원한다.
 | `heritage_points.geojson` | 점 | 위와 같음. 유산마다 1개. 절반이 900㎡보다 작아 넓은 축척에서 면이 보이지 않으므로 점으로 표시할 때 쓴다 |
 
 지정·보호구역만 담는다. 비지정 유적의 위치는 넣지 않는다.
+
+### `history.pmtiles` · 과거 지도 · 래스터 타일 · 줌 9–14
+
+`GET /tiles/history.pmtiles`. 분석 결과가 아니라 따로 만드는 배경 그림이며, 주소는 [9장](#9-get-apiv1history-map)의 `tiles.url`에서 얻는다. 한 장이 512px인 회색 WebP이고 시 경계 밖과 바다는 투명하다. 범위 요청, ETag, `?v=`의 규칙은 다른 지도 자료와 같다. 만들지 않았으면 404 `not_found`, 파일이 깨졌거나 기록과 다르면 503 `data_not_ready`다.
 
 ## 3. `GET /api/v1/meta`
 
@@ -136,13 +142,37 @@ HTTP 범위 요청(206)을 지원한다.
   "limitations": ["위험도는 유적 발견 확률이 아니다."],
   "sources": [
     { "dataset_id": "cop_dem_glo30", "title": "표고", "attribution": ["…"], "retrieved_at": "2026-12-20T07:03:49Z" }
-  ]
+  ],
+  "missing_inputs": [
+    { "key": "geology", "name": "지질", "reason": "지질 자료를 확보하지 못했다. 값을 만들지 않는다." }
+  ],
+  "model_comparison": {
+    "analysis_id": "R1-0a1b2c3d4e",
+    "created_at": "2026-12-23",
+    "site_count": 232, "block_count": 36, "interval_percent": 90, "bootstrap_runs": 2000, "seed": 20261218,
+    "models": [{ "key": "current", "name": "지금 방식(구간별 비율)", "settings": { "model_version": "risk-1.0", "alpha": 5.0 } }],
+    "by_buffer": [
+      {
+        "buffer_m": 1000,
+        "full": { "current": [{ "area_percent": 15, "site_percent": 51.0, "low": 31.1, "high": 64.3 }], "random_forest": [], "xgboost": [], "ensemble": [] },
+        "environment_only": { "current": [], "random_forest": [], "xgboost": [], "ensemble": [] },
+        "differences": {
+          "full": { "random_forest": [{ "area_percent": 15, "difference": 1.0, "low": -2.0, "high": 4.0 }], "xgboost": [], "ensemble": [] },
+          "environment_only": { "random_forest": [], "xgboost": [], "ensemble": [] }
+        }
+      }
+    ],
+    "adoption": { "rule": "1km 완충에서 …", "models": [{ "key": "random_forest", "met": false, "reasons": ["…"] }] },
+    "findings": ["…"],
+    "caveats": ["…"]
+  }
 }
 ```
 
 - `metrics`는 `risk`, `confidence`, `uncertainty` 세 개이고 `classes`는 각각 5개다. 마지막 등급의 `max`는 100이다.
 - 색은 화면이 정한다. 서버는 등급 이름과 경계만 준다.
 - `sources`는 분석에 쓴 데이터셋이다. `retrieved_at`은 5장과 같은 형식(UTC)이고, 수집 기록이 없으면 `null`이다. 카탈로그에 없는 데이터셋도 빼지 않고 `title`에 `dataset_id`를, `attribution`에 빈 목록을 준다.
+- `missing_inputs`는 분석에 넣지 못한 입력과 그 이유다. `key`·`name`·순서는 격자 상세(4장)의 `missing_inputs`와 같고, `reason`은 분석 결과의 `features.json`에 적힌 설명 그대로다. 넣지 못한 입력이 없으면 빈 목록이다. 두 파일의 목록이 서로 다르면 섞인 결과로 보고, 다른 산출물이 어긋날 때처럼 분석 결과를 쓰는 주소가 모두 503 `data_not_ready`로 답한다.
 - `validation`은 검증을 건너뛰고 만든 분석(`chigis build --skip-validation`)이면 `null`이다.
 - `validation.block_count`는 유산이 있는 블록의 수다. 유산이 없는 블록은 뺄 것이 없어 세지 않는다.
 - `validation.captured`는 상위 5·15·35·65% 면적 순서이고 항상 4개다. `low`–`high`는 블록을 복원 추출해 구한 90% 범위다. 수치를 보여 줄 때는 범위를 함께 보여 준다.
@@ -150,6 +180,7 @@ HTTP 범위 요청(206)을 지원한다.
 - `validation.by_distance`는 빠진 유산에서 `buffer_m` 안에 있는 유산까지 뺐을 때의 결과다. 0·1,000·2,000·3,000·5,000m 순서로 항상 5개이고, 세 결과에는 각각 네 면적 비율이 모두 있다. 알려진 유산이 가까이 없는 곳에서 위험도가 얼마나 덜 맞는지 보여 준다.
 - `validation.by_year`는 어느 해까지 지정된 유산만으로 계산했을 때 그 뒤에 지정된 유산이 들어온 비율이다. 1975·1985·1995·2005년 순서로 항상 4개다. `later`는 그 뒤에 지정된 전체, `later_apart`는 그 가운데 계산에 쓴 유산에서 1km 넘게 떨어진 것이다. 비율 목록의 형식은 `captured`와 같다.
 - `validation.findings`는 위 수치로 만든 해석 문장이다. 화면의 검증 안내는 그대로 보여 주고, 보고서에는 방법과 대표 수치의 요약만 싣는다.
+- `model_comparison`은 환경 유사도를 기계학습 모델로 바꿔 같은 방법으로 확인한 결과다([모델 비교](MODEL_COMPARISON.md)). `chigis compare-models`가 만든 `model_comparison.json`에서 민감도(`sensitivity`)와 패키지 버전만 뺀 것이다. **위험도에는 쓰지 않으며**, 채택 기준을 충족한 모델이 있어도 위험도는 바뀌지 않는다. `full`은 환경 유사도만 바꾼 전체 지수, `environment_only`는 환경 요소만 쓴 점수다. `current`의 값은 `validation.by_distance`와 같다. `differences`는 모델에서 지금 방식을 뺀 값(%p)과 그 90% 범위다. 파일을 읽을 수 없으면 `null`로 숨기지 않고 503 `data_not_ready`로 알리며, 안내 문구는 `chigis compare-models`를 다시 실행하거나 이 파일을 지우라고 한다.
 
 ## 4. 격자 상세
 
@@ -235,7 +266,7 @@ HTTP 범위 요청(206)을 지원한다.
       "license": "…", "license_status": "confirmed",
       "attribution": ["출처: 국가유산청"],
       "valid_time": null, "crs": "EPSG:5179",
-      "geometry_type": "Polygon, MultiPolygon", "spatial_resolution": null,
+      "geometry_type": "Polygon, MultiPolygon", "record_unit": "건", "spatial_resolution": null,
       "data_status": "real", "sensitive_level": "public", "notes": "…",
       "fetched": true, "retrieved_at": "2026-12-20T07:03:49Z", "record_count": 309,
       "quality": {
@@ -251,7 +282,8 @@ HTTP 범위 요청(206)을 지원한다.
 - `license_status`: `confirmed`(이용 조건 확인), `unconfirmed`(확인하지 못함). 확인하지 못한 자료는 화면에도 그렇게 표시한다.
 - `data_status`: `real`, `simulated`, `experimental`, `unknown`. `sensitive_level`: `public`, `restricted`.
 - `fetched`가 `false`이면 `retrieved_at`, `record_count`, `quality`는 `null`이다.
-- `quality.summary`는 검사 결과별 건수이며 점수가 아니다. `items`는 문제가 된 항목이고 50개까지만 준다.
+- `record_unit`은 `record_count`의 단위다. 경계·속성·하천은 `건`, 표고와 토지피복은 `화소`, 과거 지도는 `장`이다. 카탈로그에 적은 값이라 받기 전에도 있다.
+- `quality.summary`는 검사 결과별 건수이며 점수가 아니다. `items`는 문제가 된 항목이고 50개까지만 준다. 더 있으면 마지막에 "… 외 N건" 한 줄을 덧붙인다. `value`와 `expected`는 검사마다 문장, 숫자, 객체, `null` 가운데 하나다.
 - `problem`은 수집 기록을 읽을 수 없거나 결과 파일이 없을 때의 설명이다. 정상이거나 아직 받지 않았으면 `null`이다.
 - 카탈로그 파일을 읽을 수 없으면 500 `catalog_unavailable`이다.
 
@@ -381,3 +413,56 @@ HTTP 범위 요청(206)을 지원한다.
 
 - `data_ready`는 `data/build/manifest.json`에 분석 ID가 있을 때만 `true`다. 다른 결과 파일까지 확인하지는 않으므로, 분석 결과를 읽을 수 있는지는 [3장](#3-get-apiv1meta)의 응답으로 판단한다.
 - `time`은 서버 시각(UTC)이다.
+
+## 8. 구역 파일 (GeoJSON)
+
+서버의 주소가 아니라 화면이 만들고 읽는 파일의 형식이다. "이 구역 내보내기"와 "모든 구역 내보내기"가 `chigis-zones-<날짜>.geojson`을 만든다. RFC 7946을 따르는 `FeatureCollection`이고, 구역마다 `Polygon` 하나다. 좌표는 경위도(소수 8자리)이며 `crs`를 적지 않는다. 속성은 QGIS의 속성표에서 바로 읽히도록 한 단계로만 둔다.
+
+| 속성 | 뜻 |
+|---|---|
+| `name` | 구역 이름 |
+| `source` | 언제나 `CHIGIS`. 이 값이 있는 파일을 다시 가져오면 개발 조건도 되살린다 |
+| `development_type` | 개발 유형([6장](#6-post-apiv1zonesanalyze)의 요청과 같은 값). 고르지 않았으면 `null` |
+| `building_area_m2`, `infrastructure_area_m2`, `floors_above`, `floors_below`, `excavation_depth_m` | 입력한 개발 조건. 비웠거나 올바르지 않은 값이면 `null` |
+| `buffer_m` | 주변 거리(m) |
+
+아래 속성은 지금 모양과 조건으로 분석한 결과가 있을 때만 들어간다. 값은 서버의 응답 그대로이고, 세 지표를 합친 값은 없다.
+
+| 속성 | 뜻 |
+|---|---|
+| `analysis_id`, `model_version`, `data_status`, `analyzed_at` | 어느 분석의 결과이고 언제 계산했는지 |
+| `area_m2`, `analyzed_area_m2` | 구역의 면적과 그 가운데 분석한 육지의 면적 |
+| `risk_mean`, `risk_max` | 위험도(경주시 안의 상대 지수)의 평균과 최고 |
+| `confidence_mean`, `confidence_min` | 데이터 신뢰도의 평균과 가장 낮은 값 |
+| `uncertainty_mean`, `uncertainty_max` | 예측 불확실성의 평균과 가장 높은 값 |
+| `high_risk_area_m2` | 위험도가 '높음' 이상인 면적 |
+| `overlapping_heritage_count` | 구역과 겹치는 지정유산의 수. 한 유산의 지정구역과 보호구역이 함께 겹쳐도 하나로 센다 |
+| `limitations`, `notice` | 분석의 한계와 참고 자료라는 안내 |
+
+가져올 때는 `name`, `NAME`, `이름`, `명칭`, `title` 순서로 처음 있는 글자 값을 구역 이름으로 쓴다. 분석 수치는 읽지 않는다. 읽지 않는 파일의 종류는 [알려진 제약](KNOWN_LIMITATIONS.md#구역-파일geojson)에 있다.
+
+## 9. `GET /api/v1/history-map`
+
+지금 지도 위에 겹쳐 보는 옛 1:50,000 지형도의 정보다. **위험도·신뢰도·불확실성 계산에는 쓰지 않는다.** 분석 결과(`data/build`)가 없어도 응답한다.
+
+```json
+{
+  "available": true,
+  "map": {
+    "title": "1:50,000 지형도 (1914–1915년 측도, 1936–1937년 수정)",
+    "tiles": { "url": "/tiles/history.pmtiles?v=0123456789ab", "min_zoom": 9, "max_zoom": 14, "tile_size": 512, "bounds": [129.0, 35.67, 129.51, 36.0] },
+    "sheets": [{ "id": "jx966fj0824", "name": "慶州", "name_ko": "경주", "surveyed": 1915, "revised": 1936, "source_url": "https://purl.stanford.edu/jx966fj0824" }],
+    "position_check": { "points": 11, "median_m": 32, "max_m": 68 },
+    "land_covered_percent": 91.1,
+    "attribution": ["스탠퍼드대학교 도서관 (원자료: 조선총독부·육지측량부)"],
+    "license": "Public Domain Mark 1.0",
+    "retrieved_at": "2026-12-23T00:00:00Z",
+    "notes": ["위치 차이는 산봉우리 11곳에서 잰 값입니다. 옛 지도의 위치는 수십 m 어긋날 수 있습니다."]
+  }
+}
+```
+
+- 과거 지도를 만들지 않았으면 오류가 아니라 `{ "available": false, "map": null }`이다(200). 화면은 이때 과거 지도 항목을 보이지 않는다.
+- 파일이 깨졌거나 `history.json`의 기록과 다르면 503 `data_not_ready`다. `uv run python -m chigis.histmap`으로 다시 만든다.
+- `position_check`는 옛 지도의 삼각점·표고점 11곳과 표고 자료(약 30m 해상도)에서 찾은 같은 봉우리 꼭대기 사이의 거리(m)다. 표고 자료의 오차도 들어 있다.
+- `land_covered_percent`는 분석한 육지 격자 가운데 중심에 옛 지도가 그려진 격자의 비율이다.

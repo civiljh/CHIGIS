@@ -3,7 +3,7 @@
  * 흰 테두리 레이어의 자리와 굵기, 치웠을 때 남는 것이 없는지를 본다.
  */
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { loadTerraDrawEngine, type DrawEngine, type DrawEngineFactory } from "@/lib/zone/draw-engine";
 import { ZoneLayers } from "@/lib/zone/map-layers";
 import { SQUARE } from "@/lib/zone/testing";
@@ -134,4 +134,60 @@ it("도구를 켠 뒤에 편집할 도형을 읽지 못해도, 치우면 남지 
 
   expect(drawLayerIds(map)).toEqual([]);
   expect(drawSourceIds(map)).toEqual([]);
+});
+
+describe("손가락으로 끝낸 누름", () => {
+  /** 취소할 수 있는 touchend를 그림판에 보내고, 취소됐는지 돌려준다. */
+  function touchend(map: AdapterMap): boolean {
+    const event = new Event("touchend", { bubbles: true, cancelable: true });
+    map.canvas.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  /** 실제처럼 그림판이 문서에 있어야 window가 다음 누름을 본다. */
+  function drawing(): { map: AdapterMap; engine: DrawEngine } {
+    events.onFinish.mockClear();
+    const mounted = mount();
+    document.body.appendChild(mounted.map.canvas);
+    onTestFinished(() => mounted.map.canvas.remove());
+    mounted.engine.draw("polygon");
+    press(mounted.map, 10, 10);
+    press(mounted.map, 110, 10);
+    press(mounted.map, 110, 90);
+    return mounted;
+  }
+
+  it("첫 점을 다시 눌러 끝낸 누름의 touchend는 한 번 취소한다. 도구를 바로 치워도 그렇다", async () => {
+    const { map, engine } = drawing();
+    press(map, 10, 10);
+    // 끝났다는 알림은 마이크로태스크로 온다. 받는 쪽은 바로 도구를 치우고 패널을 연다.
+    await Promise.resolve();
+    expect(events.onFinish).toHaveBeenCalledTimes(1);
+    engine.destroy();
+
+    expect(touchend(map)).toBe(true);
+    expect(touchend(map)).toBe(false);
+  });
+
+  it("점을 더하는 누름의 touchend는 취소하지 않는다", () => {
+    const { map, engine } = drawing();
+
+    expect(touchend(map)).toBe(false);
+    press(map, 60, 120);
+    expect(touchend(map)).toBe(false);
+    expect(events.onFinish).not.toHaveBeenCalled();
+    engine.destroy();
+  });
+
+  it("touchend가 없는 마우스로 끝낸 뒤, 다음 누름의 touchend는 취소하지 않는다", async () => {
+    const { map, engine } = drawing();
+    press(map, 10, 10);
+    await Promise.resolve();
+    expect(events.onFinish).toHaveBeenCalledTimes(1);
+    engine.destroy();
+
+    press(map, 200, 200);
+
+    expect(touchend(map)).toBe(false);
+  });
 });

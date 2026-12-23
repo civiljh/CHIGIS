@@ -1,6 +1,13 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { OverlayRegistry, mapOverlays, registerBaseOverlay, registerMapOverlay, type MapOverlay } from "@/lib/map/overlays";
+import {
+  OverlayRegistry,
+  mapOverlays,
+  registerBackdropOverlay,
+  registerBaseOverlay,
+  registerMapOverlay,
+  type MapOverlay,
+} from "@/lib/map/overlays";
 
 const map = { name: "지도" } as unknown as MapLibreMap;
 const other = { name: "다른 지도" } as unknown as MapLibreMap;
@@ -12,7 +19,7 @@ function fakeOverlay(calls: string[] = [], name = "가"): MapOverlay & { attach:
   };
 }
 
-const ANCHORS = { base: "anchor", top: "label" };
+const ANCHORS = { backdrop: "backdrop-anchor", base: "anchor", top: "label" };
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -51,20 +58,21 @@ describe("OverlayRegistry", () => {
     registry.register(second);
     expect(second.attach).not.toHaveBeenCalled();
 
-    registry.styleReady(map, { base: "anchor", top: undefined });
+    registry.styleReady(map, { backdrop: "backdrop-anchor", base: "anchor", top: undefined });
     expect(first.attach).toHaveBeenCalledTimes(2);
     expect(first.attach).toHaveBeenLastCalledWith(map, undefined);
     expect(second.attach).toHaveBeenCalledExactlyOnceWith(map, undefined);
   });
 
-  it("바탕 그림은 먼저, 그 위의 그림은 나중에 넣는다. 등록 순서와 상관없다", () => {
+  it("뒤에 까는 것, 바탕 그림, 그 위의 그림 순서로 넣는다. 등록 순서와 상관없다", () => {
     const calls: string[] = [];
     const registry = new OverlayRegistry();
     registry.register(fakeOverlay(calls, "위1"), "top");
     registry.register(fakeOverlay(calls, "바탕"), "base");
+    registry.register(fakeOverlay(calls, "뒤"), "backdrop");
     registry.register(fakeOverlay(calls, "위2"), "top");
     registry.styleReady(map, ANCHORS);
-    expect(calls).toEqual(["바탕:anchor", "위1:label", "위2:label"]);
+    expect(calls).toEqual(["뒤:backdrop-anchor", "바탕:anchor", "위1:label", "위2:label"]);
   });
 
   it("등록을 풀면 detach를 한 번만 부르고, 그 뒤에는 attach하지 않는다", () => {
@@ -156,10 +164,12 @@ describe("registerMapOverlay", () => {
     const calls: string[] = [];
     const unregisterTop = registerMapOverlay(fakeOverlay(calls, "위"));
     const unregisterBase = registerBaseOverlay(fakeOverlay(calls, "바탕"));
+    const unregisterBackdrop = registerBackdropOverlay(fakeOverlay(calls, "뒤"));
     mapOverlays.styleReady(map, ANCHORS);
-    expect(calls).toEqual(["바탕:anchor", "위:label"]);
+    expect(calls).toEqual(["뒤:backdrop-anchor", "바탕:anchor", "위:label"]);
     unregisterTop();
     unregisterBase();
+    unregisterBackdrop();
     mapOverlays.mapRemoved(map);
   });
 });

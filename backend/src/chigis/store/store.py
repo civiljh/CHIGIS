@@ -1,7 +1,7 @@
 """분석 결과 저장소. 지금은 `data/build`의 파일을 읽는다.
 
-API는 이 모듈의 좁은 인터페이스(`current`, `sources`)와 스냅샷만 쓰므로, 저장소를 PostGIS로
-바꿔도 API는 그대로다 (ADR-0006).
+API는 이 모듈의 좁은 인터페이스(`current`, `sources`, `model_comparison`)와 스냅샷만 쓰므로,
+저장소를 PostGIS로 바꿔도 API는 그대로다 (ADR-0006).
 
 - 처음 필요할 때 한 번 읽는다. 서버 기동과 health는 분석 결과가 없어도 된다.
 - 요청마다 manifest 바이트를 비교해 바뀌었으면 다시 읽는다. 동시에 온 요청은 한 번만 읽는다.
@@ -17,6 +17,7 @@ from typing import Final
 
 from chigis.catalog.store import catalog_path, load_catalog
 from chigis.store import loader
+from chigis.store.documents import ModelComparisonDocument
 from chigis.store.errors import DataNotReadyError
 from chigis.store.snapshot import AnalysisSnapshot, Source
 
@@ -118,6 +119,18 @@ class AnalysisStore:
                 )
             )
         return tuple(result)
+
+    def model_comparison(self, snapshot: AnalysisSnapshot) -> ModelComparisonDocument | None:
+        """`chigis compare-models`의 결과. 없거나 다른 분석의 비교면 None, 깨졌으면
+        `DataNotReadyError`.
+
+        manifest에 없는 파일이라 분석 결과와 따로, 부를 때마다 읽는다.
+        """
+        try:
+            return loader.load_model_comparison(self._build_dir, snapshot.analysis.analysis_id)
+        except DataNotReadyError as error:
+            logger.error("모델 비교 결과를 사용할 수 없습니다: %s", error)
+            raise
 
     def _warn_missing(self, analysis_id: str, dataset_id: str) -> None:
         with self._warned_lock:

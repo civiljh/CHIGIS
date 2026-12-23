@@ -25,6 +25,15 @@ export interface ZoneResult {
   analysis: ZoneAnalysis;
 }
 
+/** 파일에서 가져온 구역처럼 여러 개를 한 번에 더할 때의 하나 */
+export interface NewZone {
+  /** null이면 자동 이름을 붙인다. */
+  name: string | null;
+  geometry: PolygonGeometry;
+  /** null이면 빈 조건 */
+  form: ConditionForm | null;
+}
+
 export interface ZoneFailure {
   kind: ApiErrorKind | "unknown";
   /** 서버가 준 문장이나 통신 오류 문장 */
@@ -60,6 +69,8 @@ export interface ZoneActions {
   load: (storage?: ZoneStorage | null) => void;
   /** 새 구역을 만들고 고른다. 10개가 차 있으면 null */
   addZone: (geometry: PolygonGeometry) => string | null;
+  /** 남은 자리만큼 더하고 첫 번째를 고른다. 더한 것의 ID를 준다. */
+  addZones: (items: readonly NewZone[]) => string[];
   selectZone: (id: string) => void;
   startRename: (id: string) => void;
   setRenameDraft: (draft: string) => void;
@@ -160,6 +171,27 @@ export const useZoneStore = create<ZoneState & ZoneActions>()((set, get) => {
       set({ zones: [...zones, zone], selectedId: zone.id, renaming: null });
       persist();
       return zone.id;
+    },
+
+    addZones: (items) => {
+      ensureLoaded();
+      const { zones } = get();
+      const taken = items.slice(0, Math.max(0, MAX_ZONES - zones.length));
+      if (taken.length === 0) return [];
+      // 자동 이름은 지금 있는 이름과 이번에 함께 들어오는 이름을 모두 피한다.
+      const named: { name: string }[] = [...zones, ...taken.flatMap(({ name }) => (name === null ? [] : [{ name }]))];
+      const added = taken.map(({ name, geometry, form }): ZoneRecord => {
+        let label = name !== null && isValidName(name) ? name : null;
+        if (label === null) {
+          label = nextZoneName(named);
+          named.push({ name: label });
+        }
+        return { id: newZoneId(), name: label, geometry, form: form ? { ...form } : emptyConditionForm() };
+      });
+      cancel();
+      set({ zones: [...zones, ...added], selectedId: added[0]!.id, renaming: null });
+      persist();
+      return added.map((zone) => zone.id);
     },
 
     selectZone: (id) => {

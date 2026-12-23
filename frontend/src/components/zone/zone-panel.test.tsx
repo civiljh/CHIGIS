@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Api from "@/lib/api";
-import { ApiError, analyzeZone, type ZoneAnalysis } from "@/lib/api";
+import { ApiError, analyzeZone, type PolygonGeometry, type ZoneAnalysis } from "@/lib/api";
 import { ZoneDock } from "@/components/zone/zone-dock";
 import { ZonePanel } from "@/components/zone/zone-panel";
 import { readReport, reportIdFromHash } from "@/lib/report/handoff";
@@ -65,7 +65,7 @@ describe("개발 구역 패널: 빈 상태", () => {
   it("구역이 없으면 만드는 방법과 저장 위치를 알리고 조건 입력은 두지 않는다", () => {
     renderPanel();
 
-    expect(screen.getByText("아직 만든 구역이 없습니다. 좌표를 넣어 만들어 주세요.")).toBeVisible();
+    expect(screen.getByText("아직 만든 구역이 없습니다. 좌표를 넣거나 파일에서 가져와 만들어 주세요.")).toBeVisible();
     expect(screen.getByText("이 브라우저에만 저장되며 서버에는 저장되지 않습니다.")).toBeVisible();
     expect(screen.queryByRole("button", { name: /^분석/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /그리기/ })).not.toBeInTheDocument();
@@ -76,7 +76,7 @@ describe("개발 구역 패널: 빈 상태", () => {
     const onStartDrawing = vi.fn();
     const { user } = renderPanel({ onStartDrawing });
 
-    expect(screen.getByText("아직 만든 구역이 없습니다. 지도에 그리거나 좌표를 넣어 만들어 주세요.")).toBeVisible();
+    expect(screen.getByText("아직 만든 구역이 없습니다. 지도에 그리거나, 좌표를 넣거나, 파일에서 가져와 만들어 주세요.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "다각형 그리기" }));
     await user.click(screen.getByRole("button", { name: "원형 그리기" }));
     await user.click(screen.getByRole("button", { name: "자유형 그리기" }));
@@ -94,6 +94,27 @@ describe("개발 구역 패널: 빈 상태", () => {
 
     rerender(<ZonePanel meta={null} onShowOnMap={vi.fn()} onOpenCell={vi.fn()} getMapCenter={() => null} />);
     expect(screen.queryByRole("button", { name: "모양 고치기" })).not.toBeInTheDocument();
+  });
+
+  it("구멍이 있는 구역은 모양 고치기 대신 고칠 수 없다고 적고, 분석은 할 수 있다", async () => {
+    const holed: PolygonGeometry = {
+      type: "Polygon",
+      coordinates: [
+        SQUARE.coordinates[0]!,
+        [[129.301, 35.9005], [129.301, 35.9015], [129.302, 35.9015], [129.302, 35.9005], [129.301, 35.9005]],
+      ],
+    };
+    seedZone(holed);
+    const onEditShape = vi.fn();
+    const { user } = renderPanel({ onEditShape });
+
+    expect(screen.getByText("구멍이 있는 구역은 지도에서 모양을 고칠 수 없습니다.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "모양 고치기" })).not.toBeInTheDocument();
+
+    await user.click(analyzeButton());
+
+    expect(await screen.findByRole("region", { name: "분석 결과" })).toBeVisible();
+    expect(analyze.mock.calls[0]![0].geometry.coordinates).toEqual(holed.coordinates);
   });
 });
 
@@ -427,6 +448,30 @@ describe("개발 구역 패널: 보고서 링크", () => {
     // 패널을 잠그는 `inert`는 jsdom이 따르지 않으므로 그 안에 있는지만 본다.
     expect(reportLink().closest("[inert]")).not.toBeNull();
     act(() => useDrawStore.setState(initialDrawState()));
+  });
+});
+
+describe("개발 구역 패널: 구역 비교 버튼", () => {
+  it("구역 목록 아래에 두고, 오래되지 않은 결과가 둘일 때만 누를 수 있다", async () => {
+    const first = seedZone(SQUARE);
+    const second = seedZone(OTHER_SQUARE);
+    renderPanel();
+    const compare = () => screen.getByRole("button", { name: "구역 비교" });
+    const list = screen.getByRole("heading", { name: "만든 구역" }).closest("section")!;
+    const drawing = screen.getByRole("heading", { name: "새 구역" });
+
+    expect(list.compareDocumentPosition(compare()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(compare().compareDocumentPosition(drawing) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(compare()).toBeDisabled();
+    expect(compare()).toHaveAccessibleDescription("분석한 구역이 둘 이상이면 비교할 수 있습니다");
+
+    await act(() => state().analyze(first));
+    expect(compare()).toBeDisabled();
+    await act(() => state().analyze(second));
+    expect(compare()).toBeEnabled();
+
+    act(() => state().setCondition(second, "developmentType", "road"));
+    expect(compare()).toBeDisabled();
   });
 });
 

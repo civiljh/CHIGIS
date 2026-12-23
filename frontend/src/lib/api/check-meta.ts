@@ -1,6 +1,6 @@
 /** `GET /api/v1/meta`의 형식(docs/API.md 3장) */
 import { HERITAGE_TYPE_KEYS, analysisInfo, bounds, heritageTypeKey } from "./check-common";
-import type { LevelClass, Meta, Validation } from "./types";
+import type { LevelClass, Meta, ModelComparison, Validation } from "./types";
 import {
   dateText,
   fail,
@@ -76,6 +76,51 @@ const validation: Check<Validation> = object({
   caveats: list(text),
 });
 
+const COMPARED_MODEL_KEYS = ["random_forest", "xgboost", "ensemble"] as const;
+const COMPARISON_MODEL_KEYS = ["current", ...COMPARED_MODEL_KEYS] as const;
+
+const capturedByModel = object({
+  current: list(captured),
+  random_forest: list(captured),
+  xgboost: list(captured),
+  ensemble: list(captured),
+});
+const difference = object({ area_percent: num, difference: num, low: num, high: num });
+const differencesByModel = object({
+  random_forest: list(difference),
+  xgboost: list(difference),
+  ensemble: list(difference),
+});
+
+const modelComparison: Check<ModelComparison> = object({
+  analysis_id: text,
+  created_at: dateText,
+  site_count: num,
+  block_count: num,
+  interval_percent: num,
+  bootstrap_runs: num,
+  seed: num,
+  // 모델 설정은 화면에서 읽지 않으므로 객체인지만 본다.
+  models: oneEach(
+    COMPARISON_MODEL_KEYS,
+    object({ key: oneOf(...COMPARISON_MODEL_KEYS), name: text, settings: object({}) }),
+  ),
+  by_buffer: list(
+    object({
+      buffer_m: num,
+      full: capturedByModel,
+      environment_only: capturedByModel,
+      differences: object({ full: differencesByModel, environment_only: differencesByModel }),
+    }),
+  ),
+  adoption: object({
+    rule: text,
+    models: oneEach(COMPARED_MODEL_KEYS, object({ key: oneOf(...COMPARED_MODEL_KEYS), met: flag, reasons: list(text) })),
+  }),
+  findings: list(text),
+  caveats: list(text),
+});
+
 const layer = object({ url: text });
 
 export const checkMeta: Check<Meta> = object({
@@ -95,4 +140,6 @@ export const checkMeta: Check<Meta> = object({
   validation: nullable(validation),
   limitations: list(text),
   sources: list(object({ dataset_id: text, title: text, attribution: list(text), retrieved_at: nullable(dateText) })),
+  missing_inputs: list(object({ key: text, name: text, reason: text })),
+  model_comparison: nullable(modelComparison),
 });

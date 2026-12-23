@@ -54,10 +54,20 @@ class Source:
 
 
 @dataclass(frozen=True)
+class MissingInputReason:
+    """분석에 넣지 못한 입력 하나."""
+
+    key: str
+    name: str
+    reason: str
+
+
+@dataclass(frozen=True)
 class AnalysisSnapshot:
     analysis: AnalysisInfo
     model: ModelDocument
     validation: ValidationDocument | None  # 검증을 건너뛰고 만든 결과면 None
+    missing_inputs: tuple[MissingInputReason, ...]  # 순서는 model.missing_inputs와 같다
     inputs: Mapping[str, datetime | None]  # 데이터셋 ID → 수집 시각, manifest 순서
     cells: CellLookup
     heritage: HeritageIndex

@@ -86,6 +86,10 @@ export function areaText(squareMeters: number): string {
   return `${meters.toLocaleString("en-US")}㎡`;
 }
 
+/** 겹쳐 굴착될 수 있는 범위: "0㎡–27,000㎡". 처음과 끝이 같으면 하나만 */
+export const areaRangeText = (min: number, max: number): string =>
+  min === max ? areaText(max) : `${areaText(min)}–${areaText(max)}`;
+
 /** 굴착 부피: 버린 정수 */
 export const volumeText = (cubicMeters: number): string => `${Math.floor(clean(cubicMeters)).toLocaleString("en-US")}㎥`;
 

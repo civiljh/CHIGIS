@@ -30,6 +30,9 @@ const NULLABLE: Record<keyof typeof ENDPOINTS, RegExp[]> = {
     /^validation$/,
     /^validation\.(captured|comparisons\[\]\.captured|by_distance\[\]\.(full|proximity_only|environment_only)|by_year\[\]\.(later|later_apart)\.(full|proximity_only|environment_only))\[\]\.(site_percent|low|high)$/,
     /^sources\[\]\.retrieved_at$/,
+    /^model_comparison$/,
+    // 서버의 형식(api/meta.py의 `CapturedOut`)은 검증 결과와 같아 셀 유산이 없으면 `null`일 수 있다.
+    /^model_comparison\.by_buffer\[\]\.(full|environment_only)\.(current|random_forest|xgboost|ensemble)\[\]\.(site_percent|low|high)$/,
   ],
   cells: [
     /^types\[\]\.components\[\]\.factors\[\]\.(range_min|range_max|site_percent|area_percent)$/,
@@ -162,6 +165,12 @@ describe("문서에 없는 항목", () => {
 });
 
 describe("표의 null이 함께 오는 정상 응답", () => {
+  it("모델 비교를 하지 않은 분석", async () => {
+    await expect(ENDPOINTS.meta.read(makeMeta({ model_comparison: null }))).resolves.toMatchObject({
+      model_comparison: null,
+    });
+  });
+
   it("검증을 건너뛰고 만든 분석", async () => {
     await expect(ENDPOINTS.meta.read(makeMeta({ validation: null }))).resolves.toMatchObject({ validation: null });
   });
@@ -213,6 +222,8 @@ const swapped = <T>(list: readonly T[], a: number, b: number): T[] =>
 describe("개수와 순서가 정해진 것 (meta)", () => {
   const meta = makeMeta();
   const validation = meta.validation as NonNullable<typeof meta.validation>;
+  const comparison = meta.model_comparison as NonNullable<typeof meta.model_comparison>;
+  const adopted = comparison.adoption.models;
   const risk = meta.metrics[0] as (typeof meta.metrics)[number];
   it.each<Case>([
     ["지표가 2개", ["metrics"], without(meta.metrics, 2)],
@@ -231,6 +242,8 @@ describe("개수와 순서가 정해진 것 (meta)", () => {
     ["거리별 검증의 비율이 3개", ["validation", "by_distance", 0, "full"], without(validation.captured, 0)],
     ["연도별 검증이 3개", ["validation", "by_year"], without(validation.by_year, 0)],
     ["범위의 값이 3개", ["study_area", "bounds"], [1, 2, 3]],
+    ["비교한 모델이 3개", ["model_comparison", "models"], without(comparison.models, 3)],
+    ["채택 결과가 겹침", ["model_comparison", "adoption", "models"], [adopted[0], adopted[0], adopted[2]]],
   ])("%s", async (...row) => {
     await expectRejected("meta", row);
   });

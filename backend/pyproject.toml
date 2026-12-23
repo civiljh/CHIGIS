@@ -31,7 +31,14 @@ build-backend = "uv_build"
 exclude-newer = "2026-12-11T00:00:00Z"
 
 [dependency-groups]
+# `chigis compare-models`만 쓴다. 서버와 `chigis build`는 이 묶음 없이 동작한다. 리눅스용 일반
+# xgboost는 NVIDIA 라이브러리를 함께 받으므로 xgboost-cpu를 쓴다.
+models = [
+    "scikit-learn>=1.10.0",
+    "xgboost-cpu>=3.4.1",
+]
 dev = [
+    {include-group = "models"},
     "mypy>=2.4.1",
     "pandas-stubs>=3.1.2.261202",
     "pytest>=9.2.0",
@@ -76,6 +83,10 @@ module = [
     "rasterio.*",
     "scipy",
     "scipy.*",
+    "sklearn",
+    "sklearn.*",
+    "xgboost",
+    "xgboost.*",
 ]
 ignore_missing_imports = true
 

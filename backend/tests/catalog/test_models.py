@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from chigis.catalog.models import CatalogFile, DatasetRecord
 from chigis.catalog.store import CatalogError, catalog_path, load_catalog, raw_dir
 from chigis.config import REPO_ROOT
+from chigis.histmap import texts as history_texts
 from chigis.ingest import osm_overpass, osm_snapshot, raster_datasets
 
 FIELDS = [
@@ -21,6 +22,7 @@ FIELDS = [
     "valid_time",
     "crs",
     "geometry_type",
+    "record_unit",
     "spatial_resolution",
     "data_status",
     "sensitive_level",
@@ -50,6 +52,7 @@ def record(**changes: Any) -> dict[str, Any]:
         "valid_time": None,
         "crs": "EPSG:5179",
         "geometry_type": "Polygon",
+        "record_unit": "건",
         "spatial_resolution": None,
         "data_status": "simulated",
         "sensitive_level": "public",
@@ -80,7 +83,9 @@ def test_unknown_values_are_written_as_null(field: str) -> None:
     assert parsed.model_dump()[field] is None
 
 
-@pytest.mark.parametrize("field", ["dataset_id", "title", "source_org", "license_status"])
+@pytest.mark.parametrize(
+    "field", ["dataset_id", "title", "source_org", "license_status", "record_unit"]
+)
 def test_required_fields_reject_null(field: str) -> None:
     with pytest.raises(ValidationError):
         DatasetRecord.model_validate(record(**{field: None}))
@@ -99,6 +104,7 @@ def test_required_fields_reject_null(field: str) -> None:
         {"dataset_id": ""},
         {"dataset_id": "a" * 65},
         {"title": ""},
+        {"record_unit": ""},
         {"source_url": "ftp://example.invalid/x"},
         {"source_url": "example.invalid/x"},
         {"extra_field": 1},
@@ -153,15 +159,28 @@ def committed() -> list[DatasetRecord]:
 
 KHS = ("khs_designated_boundary", "khs_heritage_attributes")
 OPEN_DATA = ("osm_gyeongju", "cop_dem_glo30", "esa_worldcover_2021")
+HISTORY = "stanford_topo50k_1936"
 
 
-def test_the_committed_catalog_is_valid_and_lists_the_five_datasets() -> None:
+def test_the_committed_catalog_is_valid_and_lists_the_six_datasets() -> None:
     records = {entry.dataset_id: entry for entry in committed()}
 
-    assert set(records) == {*KHS, *OPEN_DATA}
+    assert set(records) == {*KHS, *OPEN_DATA, HISTORY}
     raw = json.loads((REPO_ROOT / "data" / "catalog" / "datasets.json").read_text("utf-8"))
     for item in raw["datasets"]:
         assert list(item) == FIELDS
+
+
+def test_the_committed_catalog_names_the_unit_of_each_count() -> None:
+    # 건수가 표고·토지피복에서는 화소 수, 과거 지도에서는 장수다. 단위 없이는 틀리게 읽힌다.
+    assert {entry.dataset_id: entry.record_unit for entry in committed()} == {
+        "khs_designated_boundary": "건",
+        "khs_heritage_attributes": "건",
+        "osm_gyeongju": "건",
+        "cop_dem_glo30": "화소",
+        "esa_worldcover_2021": "화소",
+        "stanford_topo50k_1936": "장",
+    }
 
 
 def test_the_committed_catalog_does_not_claim_an_unverified_license() -> None:
@@ -209,6 +228,17 @@ def test_the_attribution_texts_are_the_ones_in_the_data_catalog_document() -> No
         attribution = records[dataset_id].attribution
         assert attribution
         assert all(text in document for text in attribution)
+
+
+def test_the_history_map_is_a_public_domain_picture_that_is_not_analysed() -> None:
+    record = {entry.dataset_id: entry for entry in committed()}[HISTORY]
+
+    assert record.license_status == "confirmed"
+    assert "Public Domain Mark 1.0" in (record.license or "")
+    assert record.attribution == list(history_texts.ATTRIBUTION)
+    assert record.crs == "EPSG:4301(도엽 여백에 인쇄된 경위도)"
+    assert record.data_status == "real"
+    assert "계산에는 쓰지 않는다" in (record.notes or "")
 
 
 def test_the_collectors_record_the_same_attribution_as_the_catalog() -> None:

@@ -8,9 +8,13 @@
 
 - **지도**: 경주시를 이동·확대하며 배경지도를 고르고, 좌표와 축척을 봅니다. 배경지도 서버가 끊기면 단색 배경으로 바꾸고 계속 동작합니다.
 - **분석 결과**: 종합·유형별 위험도, 환경 유사도, 데이터 신뢰도, 예측 불확실성을 하나씩 골라 5단계나 연속 색으로 보고, 지정구역·하천·시 경계를 겹쳐 봅니다. 지도를 누르면 그 격자(100m)의 세 지표를 따로 보여 줍니다.
-- **점수의 근거**: 유형별 점수에 쓰인 조건과 그 조건에 유산이 얼마나 있는지, 신뢰도가 깎인 이유, 계산에 쓰지 못한 자료, 한계와 출처를 선택한 격자 패널에서 펼쳐 봅니다. 검증 방법과 결과는 "안내"에 있습니다.
+- **점수의 근거**: 유형별 점수에 쓰인 조건과 그 조건에 유산이 얼마나 있는지, 신뢰도가 깎인 이유, 계산에 쓰지 못한 자료, 한계와 출처를 선택한 격자 패널에서 펼쳐 봅니다. 검증 방법과 결과, 기계학습 모델로 바꿔 본 결과는 "안내"에 있습니다.
 - **개발 구역**: 지도에 다각형·원·자유형으로 그리거나 좌표로 만들고, 모양을 고치고, 개발 조건을 넣어 분석합니다. 구역 안과 주변의 세 지표, 굴착될 수 있는 면적, 겹치는 지정유산, 법령에서 확인할 사항을 따로 보입니다. 구역은 **이 브라우저에만** 저장됩니다.
+- **구역 파일**: QGIS 등에서 경위도(EPSG:4326) GeoJSON으로 저장한 면을 개발 구역으로 가져오고, 만든 구역의 모양·개발 조건·분석 요약을 GeoJSON으로 내보냅니다. 가져온 파일은 서버로 보내지 않고 브라우저 안에서만 읽습니다. 속성의 뜻은 [구역 파일 형식](docs/API.md#8-구역-파일-geojson)에 있습니다.
+- **과거 지도(선택)**: 1936–1937년에 고친 1:50,000 지형도를 지금 지도 위에 불투명도를 바꿔 가며 겹쳐 봅니다. 보기만 하며 위험도 계산에는 쓰지 않습니다. 따로 [만들어야](#과거-지도-겹쳐-보기선택) 보입니다.
+- **구역 비교**: 분석한 구역 2–3개의 세 지표, 지정유산, 개발 영향, 확인할 사항을 표 하나에 나란히 놓습니다. 순위나 추천은 만들지 않습니다.
 - **보고서**: 분석한 구역의 사전 검토 보고서를 새 탭에서 열어 작성자 의견을 적고, 브라우저의 인쇄에서 PDF로 저장합니다.
+- **자료 품질과 이용 조건**: 분석에 쓴 자료의 출처, 받은 날짜, 이용 조건, 검사 결과와 분석에 넣지 못한 자료를 한 화면(`/quality/`)에서 봅니다. "안내"에서 엽니다. 합친 품질 점수는 만들지 않습니다.
 
 위험도, 데이터 신뢰도, 예측 불확실성은 **서로 다른 값**이며 합치지 않습니다. 계산 방법과 검증 결과는 [모델 카드](docs/MODEL_CARD.md)에 있습니다.
 
@@ -36,7 +40,7 @@
 - [uv](https://docs.astral.sh/uv/): 백엔드의 Python 3.13 환경과 패키지를 관리합니다. Python은 따로 설치하지 않아도 uv가 받아 씁니다.
 - Node.js 22.22.2, 24.15 또는 26 이상(npm 포함): 화면을 빌드할 때 씁니다.
 - 인터넷: 설치와 자료 받기에 필요합니다. 배경지도는 외부 서비스입니다.
-- 디스크: 약 1.6GB(백엔드 패키지 0.8GB, 화면 패키지 0.7GB, 자료와 결과 0.1GB). uv·npm의 내려받기 캐시와 시험용 Chromium(약 0.7GB)은 따로 듭니다.
+- 디스크: 약 1.7GB(백엔드 패키지 0.9GB, 화면 패키지 0.7GB, 자료와 결과 0.1GB). uv·npm의 내려받기 캐시와 시험용 Chromium(약 0.7GB)은 따로 듭니다.
 
 **확인한 환경**은 Windows의 WSL2 Ubuntu 26.04.1(12코어, WSL 메모리 12GB), uv 0.13.10, Node.js 26.13.1, npm 11.20.0입니다. 이 PC에는 uv, Node.js, 시험용 Chromium이 이미 설치돼 있었습니다. **확인하지 않은 환경**: Windows에서 바로 실행(PowerShell), macOS, 다른 리눅스 배포판, Firefox·Safari, 실제 휴대전화.
 
@@ -88,7 +92,36 @@ uv run chigis fetch --help                       # 모든 옵션
 - 처음에는 유산 242건의 상세 정보를 한 건씩 요청합니다. 국가유산청 서버에 부담을 주지 않으려고 요청 사이에 1.5초 이상 쉽니다. 요청 한 건에 약 1.9초로 재어 전체는 약 8분으로 계산됩니다. 받은 응답은 보관하므로 다시 실행하면 없는 것만 요청합니다.
 - 서버가 거부하면 바로 멈춥니다. 받은 자료는 남아 있으니 30분 이상 지난 뒤 같은 명령을 다시 실행하면 이어서 받습니다.
 - 행정경계와 하천은 저장소에 담은 OpenStreetMap 스냅샷(`data/snapshots/`)으로 만들고, 표고와 토지피복은 공개 저장소에서 경주시 범위만 읽습니다(약 19MB).
-- 이용 조건과 품질 검사 결과는 [데이터 카탈로그](docs/DATA_CATALOG.md)와 `GET /api/v1/datasets`에서 봅니다.
+- 이용 조건과 품질 검사 결과는 [데이터 카탈로그](docs/DATA_CATALOG.md)와 화면의 "자료 품질과 이용 조건"(`/quality/`), `GET /api/v1/datasets`에서 봅니다.
+
+### 자료가 바뀌었는지 확인하기
+
+```bash
+uv run chigis check-updates                      # 국가유산청의 경계와 목록이 받아 둔 것과 달라졌는지 확인
+uv run chigis check-updates --again              # 마지막 확인에서 20시간이 지나지 않았어도 다시 확인
+```
+
+- `chigis fetch`로 받은 자료와 견줍니다. 국가유산청 서버에 두 번만 요청합니다(경계 약 400KB, 목록 약 1.6MB).
+- 달라진 유산의 이름과 코드, 다음에 할 일을 알려 줍니다. **받아 둔 자료와 분석은 바꾸지 않습니다.** 새 자료로 다시 분석하면 분석 ID와 점수가 바뀔 수 있어, 반영할지는 사람이 정합니다.
+- 끝내는 코드는 0(바뀐 것 없음), 3(바뀐 것 있음), 2(서버가 거부함), 1(그 밖의 오류)입니다.
+- 받은 파일과 결과는 `data/updates/`에 남습니다(한 번에 약 2MB). 필요 없으면 지워도 됩니다.
+- 표고·토지피복은 판이 정해진 파일이고 행정경계·하천은 저장소에 담은 사본을 쓰므로 확인하지 않습니다.
+
+매일 확인하려면 예약 실행에 등록합니다. `<저장소>`는 실제 위치로 바꿉니다. 아래 두 예는 예약으로 등록해 돌려 보지는 않았습니다.
+
+리눅스와 WSL의 cron(`crontab -e`에 한 줄):
+
+```
+0 9 * * * cd <저장소>/backend && $HOME/.local/bin/uv run chigis check-updates >> $HOME/chigis-check-updates.log 2>&1
+```
+
+Windows 작업 스케줄러로 WSL의 명령을 실행(PowerShell에서 한 번):
+
+```powershell
+$action = New-ScheduledTaskAction -Execute 'wsl.exe' -Argument '-e bash -lc "cd <저장소>/backend && uv run chigis check-updates >> ~/chigis-check-updates.log 2>&1"'
+$trigger = New-ScheduledTaskTrigger -Daily -At 09:00
+Register-ScheduledTask -TaskName 'CHIGIS check-updates' -Action $action -Trigger $trigger
+```
 
 ## 분석
 
@@ -98,11 +131,26 @@ uv run chigis fetch --help                       # 모든 옵션
 uv run chigis build                              # 격자, 위험도, 검증 결과, 지도 자료를 data/build/에 만들기
 uv run chigis build --help                       # 모든 옵션
 uv run chigis model-card                         # 결과의 수치로 모델 카드(docs/MODEL_CARD.md)를 다시 만들기
+uv run chigis compare-models                     # 선택: 랜덤 포레스트·XGBoost와 같은 조건으로 비교해 docs/MODEL_COMPARISON.md 만들기
 ```
 
 - 확인한 PC에서 3분 5초가 걸렸습니다. 진행 상황은 다섯 단계로 표시됩니다.
 - `chigis fetch`로 받은 다섯 가지 자료가 모두 필요합니다. 빠진 파일이 있으면 이름을 알리고 멈추며, 이때 이전 결과는 그대로 남습니다.
 - 같은 자료와 설정으로 다시 만들면 분석 ID와 점수가 같습니다. 2026-12-23 기준 분석 ID는 `R1-cae9fed240`이며, 원본 자료가 바뀌면 달라질 수 있습니다.
+- `chigis compare-models`는 실행하지 않아도 됩니다. 위험도를 바꾸지 않고, 비교 결과를 [모델 비교](docs/MODEL_COMPARISON.md) 문서와 화면의 "안내"에 보입니다(실행하지 않았으면 화면에 나오지 않습니다). 확인한 PC에서 다른 작업과 함께 돌렸을 때 약 8분이 걸렸고, 메모리는 최대 약 2.5GB(모든 프로세스의 합)였습니다.
+
+### 과거 지도 겹쳐 보기(선택)
+
+1914–1915년에 측량하고 1936–1937년에 고친 1:50,000 지형도를 지금 지도 위에 겹쳐 볼 수 있습니다. 위험도 계산에는 쓰지 않으며, 만들지 않아도 나머지는 그대로 동작합니다. `chigis build`를 한 뒤 `backend` 폴더에서 실행합니다.
+
+```bash
+uv run chigis fetch --only stanford_topo50k_1936 # 스탠퍼드대학교 도서관에서 도엽 네 장 받기(약 46MB)
+uv run python -m chigis.histmap                  # data/histmap/에 지도 타일 만들기(13MB)
+```
+
+- 확인한 PC에서 받는 데 약 40초(요청 네 번), 만드는 데 2분 23초가 걸렸고 메모리는 최대 약 1.4GB였습니다.
+- 화면을 새로 고치면 "레이어" 패널에 "과거 지도"가 생깁니다. 서버를 다시 시작하지 않아도 됩니다.
+- 옛 지도의 위치는 수십 m 어긋날 수 있습니다(산봉우리 11곳에서 잰 차이의 중앙값 32m, 최대 68m). 시의 북쪽·남쪽·서쪽 끝에는 없습니다.
 
 ## 화면 빌드
 
@@ -147,7 +195,7 @@ npm run e2e:demo                                 # 시연 순서를 실제 서�
 ```
 
 - 화면 빌드(`npm run build`)와 분석 결과(`data/build`)가 있어야 합니다. 없으면 무엇을 실행해야 하는지 알리고 멈춥니다.
-- 시험이 8132번 포트에 서버를 따로 띄우고, 화면의 수치를 API 응답과 견줍니다. 두 시험에 약 1분 45초가 걸립니다.
+- 시험이 8132번 포트에 서버를 따로 띄우고, 화면의 수치를 API 응답과 견줍니다. 두 시험에 약 2분 20초가 걸립니다.
 - 첫째 시험은 실제 배경지도를 쓰므로 인터넷이 필요합니다. 인터넷이 없으면 `npm run e2e:demo -- -g 끊겨도`로 둘째만 실행합니다.
 - 리눅스에서 Chromium이 시스템 라이브러리 부족으로 뜨지 않으면 `npx playwright install-deps chromium`(관리자 권한)을 씁니다. 확인한 PC에는 이미 갖춰져 있어 이 명령은 확인하지 못했습니다.
 
@@ -165,7 +213,8 @@ uv run chigis serve                              # http://127.0.0.1:8000
 
 - 세 폴더는 같은 버전(커밋)의 코드로 만든 것을 씁니다.
 - 2026-12-23에 세 폴더만 복사한 새 폴더에서 네트워크를 완전히 끊고 서버를 띄워, 위의 시연 시험(둘째)이 통과하는 것을 확인했습니다. 같은 PC 안에서 옮긴 것이며, 다른 PC로 옮겨 보지는 않았습니다.
-- `data/raw`가 없어도 지도와 분석은 되지만 `GET /api/v1/datasets`의 수집 상태가 '받지 않음'으로 나옵니다.
+- 과거 지도를 만들었다면 `data/histmap`도 함께 복사합니다.
+- `data/raw`가 없어도 지도와 분석은 되지만 "자료 품질과 이용 조건" 화면에 "아직 받지 않음"으로 나옵니다.
 - 시연만 하면 Node.js가 필요 없습니다. 새 PC에서 `npm run e2e:demo`까지 하려면 `frontend`에서 `npm ci`와 `npx playwright install chromium`(인터넷 필요)을 먼저 합니다.
 
 ## 설정
@@ -208,7 +257,7 @@ npm run build && npm run e2e                     # 브라우저 시험(가짜 �
 npm run e2e:demo                                 # 시연 순서(실제 분석 결과, 8132번 포트)
 ```
 
-확인한 PC에서 백엔드 검사는 약 3분 40초, 화면 검사는 약 22초, 브라우저 시험은 약 1분 40초, 시연 시험은 약 1분 45초가 걸렸습니다(2026-12-23).
+확인한 PC에서 CPU를 4개만 쓰게 하고 실행했을 때 백엔드 검사는 약 4분 20초, 화면 검사는 약 40초, 브라우저 시험은 약 3분 10초, 시연 시험은 약 2분 20초가 걸렸습니다(2026-12-24). 결과와 확인하지 못한 것은 [시험 결과](docs/TEST_RESULTS.md)에 있습니다.
 
 ## 문서
 
@@ -217,6 +266,8 @@ npm run e2e:demo                                 # 시연 순서(실제 분석 �
 - [설계 결정(ADR)](docs/DECISIONS/): 글 속의 "기획서"와 "개발 규칙"은 개발에만 쓴 내부 문서라 `main` 브랜치에는 없습니다.
 - [데이터 카탈로그](docs/DATA_CATALOG.md)
 - [모델 카드](docs/MODEL_CARD.md)
+- [모델 비교](docs/MODEL_COMPARISON.md): 랜덤 포레스트·XGBoost와 견준 결과
+- [시험 결과](docs/TEST_RESULTS.md): 새로 내려받아 설치하고 실행한 결과, 확인하지 못한 것
 - [API](docs/API.md)
 - [알려진 제약](docs/KNOWN_LIMITATIONS.md)
 
@@ -230,6 +281,7 @@ npm run e2e:demo                                 # 시연 순서(실제 분석 �
 | 표고 | Copernicus DEM GLO-30(유럽연합 코페르니쿠스 / ESA) | [Copernicus WorldDEM-30 이용 조건](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf) | 아래 두 문장 |
 | 토지피복 | ESA WorldCover 2021 | CC BY 4.0 | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium |
 | 배경지도(화면 표시 전용) | OpenFreeMap | 무료([약관](https://openfreemap.org/tos/)) | OpenFreeMap © OpenMapTiles Data from OpenStreetMap |
+| 과거 지도(화면 표시 전용, 선택) | 스탠퍼드대학교 도서관(원자료: 조선총독부·육지측량부) | [Public Domain Mark 1.0](https://creativecommons.org/publicdomain/mark/1.0/) | 의무는 없으며, 화면에 제공 기관을 표시합니다 |
 
 Copernicus DEM의 필수 고지(원문):
 

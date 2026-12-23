@@ -62,6 +62,21 @@ const toPolygon = (ring: readonly Position[]): PolygonGeometry => ({ type: "Poly
 /** 도구가 가진 도형의 바깥 고리. 좌표는 언제나 [경도, 위도]다. */
 const outerRing = (geometry: { coordinates: unknown }): Position[] => (geometry.coordinates as Position[][])[0]!;
 
+/**
+ * 누르는 중(pointerup)에 그리기가 끝나면 패널이 바로 열린다. 손가락이면 브라우저는 touchend 뒤에 같은 자리를 다시 찾아
+ * mousedown·click을 만들어 새로 열린 단추가 눌리므로, 그 누름의 touchend를 취소한다.
+ * 마우스처럼 touchend가 없으면 다음 누름을 막지 않게 그때 뗀다. 도구를 치운 뒤에도 남아 있어야 한다.
+ */
+function swallowClickAfterTouch(target: HTMLElement): void {
+  const cancel = (event: Event) => {
+    window.removeEventListener("pointerdown", release, true);
+    if (event.cancelable) event.preventDefault();
+  };
+  const release = () => target.removeEventListener("touchend", cancel);
+  target.addEventListener("touchend", cancel, { once: true, passive: false });
+  window.addEventListener("pointerdown", release, { once: true, capture: true });
+}
+
 function createTerraDrawEngine(
   terra: typeof Terra,
   Adapter: typeof TerraMapLibre.TerraDrawMapLibreGLAdapter,
@@ -175,6 +190,7 @@ function createTerraDrawEngine(
     }
     const feature = draw.getSnapshotFeature(id);
     if (feature?.geometry.type !== "Polygon") return;
+    swallowClickAfterTouch(map.getCanvas());
     const geometry = toPolygon(outerRing(feature.geometry));
     // 도구가 처리를 마친 뒤에 알린다. 처리하는 중에 도형을 지우거나 도구를 없애면 안 된다.
     queueMicrotask(() => {

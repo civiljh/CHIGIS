@@ -28,6 +28,10 @@ describe("근거 화면과 검증 안내 문구", () => {
     for (const [path, text] of strings) expect(text, path).not.toMatch(/확률|정확도|적중/);
   });
 
+  it("모델 비교를 성능이 좋아졌다는 말로 적지 않는다", () => {
+    for (const [path, text] of strings) expect(text, path).not.toMatch(/성능|향상/);
+  });
+
   it("유적이 있다거나 안전하다고 단정하는 말을 쓰지 않는다", () => {
     for (const [path, text] of strings) expect(text, path).not.toMatch(/유적 있음|유적 없음|안전|위험 지역/);
   });

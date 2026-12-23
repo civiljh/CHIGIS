@@ -3,15 +3,20 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LayersPanel } from "@/components/layers-panel";
 import { mapColor } from "@/components/ui/fill";
+import { initialHistoryState, useHistoryStore } from "@/lib/histmap/store";
+import { makeHistoryMap } from "@/lib/histmap/testing";
 import { loadMeta } from "@/lib/meta-loader";
+import { messages } from "@/lib/messages.ko";
 import { PALETTES } from "@/lib/metrics";
 import { initialMapState, useMapStore } from "@/lib/store";
 import { makeMeta } from "@/test-utils/api-fixtures";
 
 vi.mock("@/lib/meta-loader", () => ({ loadMeta: vi.fn(), cancelMetaLoad: vi.fn() }));
+vi.mock("@/lib/histmap/loader", () => ({ loadHistoryMap: vi.fn(), cancelHistoryMapLoad: vi.fn() }));
 
 beforeEach(() => {
   useMapStore.setState(initialMapState);
+  useHistoryStore.setState(initialHistoryState);
 });
 
 function renderPanel(props: Partial<React.ComponentProps<typeof LayersPanel>> = {}) {
@@ -302,5 +307,42 @@ describe("분석 정보를 받기 전과 오류", () => {
     renderPanel();
     act(() => useMapStore.setState({ metaState: { status: "ready", meta: makeMeta() } }));
     expect(screen.getByRole("radio", { name: "종합 위험도" })).toBeInTheDocument();
+  });
+});
+
+describe("과거 지도", () => {
+  const history = () => screen.getByRole("group", { name: "과거 지도" });
+  const follows = (first: Element, second: Element) =>
+    (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+  it("참고 레이어와 배경지도 사이에 있고, 분석 결과의 불투명도와 따로 조절한다", async () => {
+    const user = userEvent.setup();
+    useHistoryStore.setState({ load: { status: "ready", map: makeHistoryMap() } });
+    renderWithMeta();
+
+    expect(follows(screen.getByRole("group", { name: messages.references.baseLegend }), history())).toBe(true);
+    expect(follows(history(), screen.getByRole("group", { name: "배경지도" }))).toBe(true);
+    await user.click(within(history()).getByRole("checkbox"));
+    expect(screen.getByRole("slider", { name: "과거 지도 불투명도" })).toHaveValue("70");
+    expect(screen.getByRole("slider", { name: "불투명도" })).toHaveValue("72");
+  });
+
+  it("분석 결과가 없어도 쓸 수 있다", async () => {
+    const user = userEvent.setup();
+    useMapStore.setState({ metaState: { status: "error", kind: "not_ready", message: "분석 결과가 아직 없습니다." } });
+    useHistoryStore.setState({ load: { status: "ready", map: makeHistoryMap() } });
+    renderPanel();
+
+    await user.click(within(history()).getByRole("checkbox"));
+
+    expect(useHistoryStore.getState().shown).toBe(true);
+    expect(screen.getByRole("slider", { name: "과거 지도 불투명도" })).toBeInTheDocument();
+  });
+
+  it("만들지 않았으면 묶음이 없다", () => {
+    useHistoryStore.setState({ load: { status: "absent" } });
+    renderWithMeta();
+
+    expect(screen.queryByRole("group", { name: "과거 지도" })).not.toBeInTheDocument();
   });
 });

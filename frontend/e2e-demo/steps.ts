@@ -1,6 +1,6 @@
 /**
- * 시연 순서(기획서 11장)의 1–3단계. 시험 하나가 차례로 부른다. 구역 단계(5–7)는 `zone-steps.ts`, 보고서
- * 단계(8)는 `report-steps.ts`에 있다. 과거 지도 중첩(4)은 P0가 아니라 넣지 않는다.
+ * 시연 순서(기획서 11장)의 1–3단계. 시험 하나가 차례로 부른다. 과거 지도 중첩(4)은 `history-steps.ts`,
+ * 구역 단계(5–7)는 `zone-steps.ts`, 보고서 단계(8)는 `report-steps.ts`, 구역 비교는 `compare-steps.ts`에 있다.
  */
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { canvas, scaleDenominator, type MapState } from "../e2e/helpers";
@@ -90,7 +90,7 @@ const VIEWS: readonly { name: string; description: string; family: string; isFam
   },
 ];
 
-const layersPanel = (page: Page) => page.getByRole("complementary", { name: "레이어" });
+export const layersPanel = (page: Page) => page.getByRole("complementary", { name: "레이어" });
 
 /** 2. 세 지표를 바꾸면 범례 이름, 설명, 지도의 색이 함께 바뀐다. */
 export async function switchMetrics(page: Page): Promise<void> {

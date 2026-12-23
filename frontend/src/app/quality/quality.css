@@ -1,0 +1,23 @@
+/* 인쇄 모양. `/quality/` 화면이 불러온다. 접어 둔 내용은 인쇄하는 동안 화면이 편다. */
+@media print {
+  body {
+    background-color: var(--color-surface);
+  }
+
+  /* 제목이 쪽 끝에 혼자 남지 않고, 표의 줄과 목록 항목이 쪽 사이에서 잘리지 않게 한다. */
+  /* 묶음의 설명 줄과 접는 제목(단추)도 내용과 함께 넘어간다. */
+  .quality h1,
+  .quality h2,
+  .quality h3,
+  .quality h4,
+  .quality h3 + p,
+  .quality button[aria-expanded] {
+    break-after: avoid;
+  }
+
+  .quality tr,
+  .quality li,
+  .quality dl > div {
+    break-inside: avoid;
+  }
+}

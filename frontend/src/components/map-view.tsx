@@ -14,6 +14,7 @@ import { BasemapNotice } from "@/components/basemap-notice";
 import { DataStatusBadge } from "@/components/data-status";
 import { useAnalysisLayers } from "@/hooks/use-analysis-layers";
 import type { LngLat } from "@/lib/coords";
+import { useHistoryLayer } from "@/lib/histmap/use-history-layer";
 import { BASEMAP_STYLE_URL } from "@/lib/map/config";
 import { MapController, type MapLibreModule } from "@/lib/map/controller";
 import { registerPmtiles } from "@/lib/map/pmtiles";
@@ -71,6 +72,7 @@ export function MapView({ loadMaplibre = importMapLibre }: MapViewProps = {}) {
   const pointerPressed = useRef(false);
 
   useAnalysisLayers();
+  useHistoryLayer();
 
   useEffect(() => {
     const container = containerRef.current;
