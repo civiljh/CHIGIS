@@ -1,0 +1,45 @@
+/*
+ * 인쇄 모양: A4 세로, 여백 15mm. `/report/` 화면이 불러온다. 화면 안 이동으로 지도에 돌아가면 새로
+ * 열 때까지 남는다(그동안 지도를 인쇄하면 같은 용지와 여백이 된다).
+ */
+@page {
+  size: A4 portrait;
+  margin: 15mm;
+}
+
+@media print {
+  body {
+    background-color: var(--color-surface);
+  }
+
+  /*
+   * 제목이나 안내 줄만 쪽 끝에 남지 않고, 표의 줄·목록 항목·그림·묶은 조각이 쪽 사이에서 잘리지 않게 한다.
+   * 문서 전체를 담은 표의 줄에는 걸지 않는다. 걸면 첫 쪽이 비고 다음 쪽에서 시작한다.
+   */
+  .report h1,
+  .report h2,
+  .report h3,
+  .report .report-lead {
+    break-after: avoid;
+  }
+
+  .report li,
+  .report figure,
+  .report .report-keep {
+    break-inside: avoid;
+  }
+
+  .report p {
+    orphans: 3;
+    widows: 3;
+  }
+
+  /*
+   * 지도는 조금 줄여 싣는다. 가장 긴 구역 이름(한글 50자, 한 줄)에 이전 분석 안내와 모든 지도 기호(시 경계,
+   * 위치 점)가 붙어도 첫 쪽에 남는다. 축척 막대는 그림 너비에 대한 비율이므로 그 줄도 함께 줄인다.
+   */
+  .report .report-map-width {
+    width: 75%;
+    margin-inline: auto;
+  }
+}

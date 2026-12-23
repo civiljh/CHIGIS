@@ -1,0 +1,146 @@
+# 데이터 카탈로그
+
+> 2026-12-18에 직접 접속해 확인한 내용이며, 1.1과 1.2의 수집 결과는 2026-12-20에, 1.3–1.5의 수집 결과는 2026-12-22에 `uv run chigis fetch`로 받아 확인했다. 확인하지 못한 항목은 "미확인"으로 적는다.  
+> 기계가 읽는 메타데이터는 `data/catalog/datasets.json`에 두며, 이 문서와 항목 이름을 맞춘다. 수집할 때마다 달라지는 값(받은 시각, 해시, 건수, 품질 검사)은 `data/raw/<dataset_id>/manifest.json`에 있다(4절).
+
+## 1. P0에서 사용하는 데이터
+
+### 1.1 `khs_designated_boundary` — 국가유산 지정구역·보호구역 경계
+
+| 항목 | 내용 |
+|---|---|
+| 제공 기관 | 국가유산청 |
+| 출처 | <https://gis-heritage.go.kr/newMain/heritageDownload.do> (지정유산 다운로드, 경주시). 실제 요청은 `board/heritageDownload/downloadFilesAll2.do`에 지역 코드 `ADD1471300`을 넣어 보낸다 |
+| 라이선스 | 공공데이터포털 [15089320](https://www.data.go.kr/data/15089320/fileData.do)에 "이용허락범위 제한 없음"으로 표기. 공공누리 유형 표시는 **미확인**이므로 재배포 전에 다시 확인한다. 카탈로그에는 `license_status: confirmed`로 두되 이 단서를 `license`에 적었다 |
+| CRS | EPSG:5179 (사이트 안내와 파일의 좌표계 정의로 확인). 수집기는 좌표를 변환하지 않는다 |
+| 기하 | Polygon, MultiPolygon. 저장 결과는 MultiPolygon으로 통일했다(원본은 Polygon 279건, MultiPolygon 30건) |
+| 건수 | 지정구역 213건(국가지정 167, 시도지정 44, 국가등록 2, 시도등록 0), 보호구역 96건(국가지정 49, 시도지정 47). 유산 코드는 242개이며 보호구역은 지정구역과 같은 코드를 쓴다. 같은 구역 종류 안에서 코드는 중복되지 않는다 |
+| 품질 | 기하 오류 0건, 경주시 범위 밖 0건. 면적 속성이 계산값과 10% 넘게 다른 항목: 지정구역 40건, 보호구역 14건(속성 면적이 0인 9건 포함: 지정 4, 보호 5). 속성값을 기준으로 비교하며 값을 고치지 않는다. 자료 기준일과 위치 정확도는 제공 기관이 밝히지 않았다 |
+| 파일 | ZIP 안의 셰이프파일 6개 레이어(국가지정유산, 시도지정유산, 국가등록문화유산, 시도등록문화유산, 국가지정유산보호구역, 시도지정유산보호구역). 파일 이름과 속성은 **CP949**이며 `.cpg`가 없다. 지역 코드가 틀리면 서버는 오류 대신 0건짜리 정상 ZIP을 돌려주므로 0건이면 실패로 처리한다 |
+| 저장 | `data/raw/khs_designated_boundary/boundary.gpkg`(레이어 `boundary`, EPSG:5179, MultiPolygon, 열: `heritage_code`, `designation_code`, `designation_name`, `name`, `area_attr_m2`, `zone_kind`(`designated`/`protection`), `source_layer`)와 받은 원본 `source.zip` |
+| 수집 | 2026-12-20(UTC 07:03:49), 요청 1건, ZIP 397,055바이트. 품질 검사 9개 중 통과 8, 경고 1(면적), 실패 0 |
+| 상태·민감도 | `real` · 공개된 지정유산 |
+
+### 1.2 `khs_heritage_attributes` — 국가유산 목록·상세 속성
+
+| 항목 | 내용 |
+|---|---|
+| 제공 기관 | 국가유산청 |
+| 출처 | `https://www.khs.go.kr/cha/SearchKindOpenapiList.do`(목록), `SearchKindOpenapiDt.do`(유산별 상세) |
+| 라이선스 | **미확인.** 공공데이터포털 [3070426](https://www.data.go.kr/data/3070426/openapi.do)은 "제한 없음"이지만 이 주소를 가리키는지 확인하지 못했다. 카탈로그는 `license_status: unconfirmed`이며 재배포하지 않는다 |
+| CRS | 경도·위도(좌표계 표기 없음). 다보탑 좌표가 공식 경계 중심과 일치해 WGS84로 판단했을 뿐 선언된 값이 아니므로 카탈로그의 `crs`는 `null`이다. 좌표는 저장하지만 분석에 쓰지 않는다 |
+| 건수 | 목록: 경북 2,329건 중 경주시 365건(중복 없음). 이 가운데 경계에 있는 유산 코드 242개 전부(100%)에 상세 속성을 연결했고, 나머지 123건(소장 유물 등)은 경계가 없어 쓰지 않는다 |
+| 대분류 | 유적건조물 205, 유물 27, 자연유산 5, 기록유산 3, 등록문화유산 2 |
+| 중분류 | 종교신앙 75, 무덤 44, 주거생활 37, 불교조각 23, 교육문화 14, 정치국방 12, 인물사건 8, 유물산포지유적산포지 5, 천연기념물 5, 교통통신 4, 서각류 3, 산업생산 3, 일반조각 2, 기타 2, 과학기술 1, 기타종교조각 1, 비어 있음 3 |
+| 품질 | 빈 값: 중분류 3건, 주소 1건, **시대(`era`) 66건(27%)**(시도기념물·문화유산자료·시도유형문화유산에 많다). `relocated`(주소에 국립경주박물관)는 1건(경주 고선사지 삼층석탑)이며, 이 유산의 경계(46.6㎡)는 박물관 유물이 겹쳐 있는 지점에서 약 170m 거리에 있어, 원래 자리가 아니라 지금 보관된 위치로 보인다([ADR-0004](DECISIONS/0004-risk-index.md)는 `relocated`를 분석에서 뺀다). 품질 검사 6개 중 통과 5, 경고 1(빈 값), 실패 0 |
+| 좌표 | 목록의 경주시 365건 가운데 좌표가 없는(0) 항목 70건, 국립경주박물관 한 지점(경도 129.2279, 위도 35.8294)에 겹친 항목 30건, 서울 좌표 3건이다. 소장 유물의 좌표는 출토지가 아니라 보관 장소다. 경계가 있는 242건만 보면 좌표 없음 19건이며 `null`로 저장했다. **유형·시대만 쓰고 좌표는 쓰지 않는다**([ADR-0003](DECISIONS/0003-data-sourcing.md)) |
+| 저장 | `data/raw/khs_heritage_attributes/attributes.json`(유산 코드 → 속성: `name`, `designation_name`, `category_major`·`category_mid`·`category_minor`·`category_detail`, `era`, `address`, `designated_on`, `relocated`, `source_updated_at`, `api_lon`, `api_lat`)과 받은 원본(`list/page-001.xml`, `detail/<유산코드>.xml`). 경계에 있는 코드만 `attributes.json`에 담는다 |
+| 수집 | 2026-12-20(UTC 07:07:01). 목록 1건과 상세 104건을 요청했고, 2026-12-18에 받아 둔 상세 138건은 이어받았다(`origin: inherited`, 받은 시각은 파일 수정 시각이라 실제보다 늦을 수 있다). 경계에 없는 상세 66건은 디스크에 있지만 쓰지 않는다 |
+| 상태·민감도 | `real` · 공개 |
+
+### 1.3 `osm_gyeongju` — 행정경계·수계
+
+| 항목 | 내용 |
+|---|---|
+| 제공 기관 | OpenStreetMap 기여자 |
+| 출처 | Overpass API (`https://overpass-api.de/api/interpreter`), 경주시 경계는 relation 7740688 |
+| 라이선스 | ODbL 1.0. 표기: "© OpenStreetMap contributors" |
+| CRS | 원본 EPSG:4326. 저장 결과는 EPSG:5179 |
+| 기하·건수 | 경계 MultiPolygon 1건(**바다를 포함한다**, 1,400.31㎢). 하천 LineString 1,039건(river 85 · stream 929 · canal 25), 경계 안 총 길이 627.7km |
+| 품질 | 품질 검사 7개 통과: 경계 도형·면적, 지정·보호구역 309건이 모두 경계와 겹침, 하천 1,000건 이상, 형산강·남천·북천 존재, 경계 안 길이 기록, 이전 수집 대비. 기여자가 만든 자료라 수계의 누락 정도는 미확인. 공개 서버가 혼잡해 502·504가 자주 발생한다 |
+| 스냅샷 | `data/snapshots/osm_gyeongju/`(GeoJSON, 소수점 6자리, 하천은 gzip. 출처·ODbL·자료 시점·질의문은 그 폴더의 README). 자료 시점(`osm3s.timestamp_osm_base`): 경계 2026-12-22T00:43:49Z, 하천 2026-12-22T00:44:51Z |
+| 저장 | `data/raw/osm_gyeongju/boundary.gpkg`(레이어 `boundary`, 열 `name`, `osm_id`), `waterways.gpkg`(레이어 `waterways`, 열 `osm_id`, `kind`(`river`/`stream`/`canal`), `name`) |
+| 수집 | 2026-12-22(UTC 00:46), Overpass 요청 5번(실패 뒤 재시도 3번 포함). 유적·문화재 객체는 받지 않는다 |
+| 상태·민감도 | `real` · 공개 |
+
+### 1.4 `cop_dem_glo30` — 표고
+
+| 항목 | 내용 |
+|---|---|
+| 제공 기관 | 유럽연합 코페르니쿠스 / ESA |
+| 출처 | `https://copernicus-dem-30m.s3.amazonaws.com/` (N35·N36 × E128·E129, 4장) |
+| 라이선스 | [Copernicus WorldDEM-30 이용 조건](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf). 복제·배포·변형 가능, 아래 고지 필수 |
+| CRS·해상도 | EPSG:4326, 1초(약 30m). 화소 중심이 정수 초에 있어 화소 모서리(파일의 원점 포함)는 정수 초에서 반 화소(0.5초) 벗어난 곳에 놓인다. 4장에서 필요한 범위의 원본 화소를 다시 표본화하지 않고 그대로 이어 붙인다. 이 격자를 정수 초 경계에 맞춰 다시 만들면 값이 반 화소 어긋난다 |
+| 범위 | 경주시 경계의 경위도 범위 ±0.05°(동 129.60°까지), 2,463×1,966화소, 14MB. 타일 전체를 받지 않고 필요한 범위만 읽는다 |
+| 품질 | 품질 검사 5개 통과: 범위를 모두 덮음(경계 바깥 3km 포함), 빈 값 없음, −6.4–1,234.3m, 첨성대 둘레 44.1m. 지표면이 아니라 나무와 건물 높이를 포함한 표면 모형이다. 산림과 도심에서 실제 지면보다 높게 나온다 |
+| 저장 | `data/raw/cop_dem_glo30/dem.tif`(float32, EPSG:4326) |
+| 수집 | 2026-12-22(UTC 00:47), GDAL `/vsicurl/` 범위 읽기 |
+| 상태·민감도 | `real` · 공개 |
+
+필수 고지(원문 그대로 화면과 보고서의 출처란에 표시):
+
+> produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+
+> The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30
+
+### 1.5 `esa_worldcover_2021` — 토지피복
+
+| 항목 | 내용 |
+|---|---|
+| 제공 기관 | ESA WorldCover consortium |
+| 출처 | `https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/` (N33·N36 × E126·E129, 4장) |
+| 라이선스 | CC BY 4.0. 표기: "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium" |
+| CRS·해상도 | EPSG:4326, 1/12000°(약 10m). 원본 타일의 화소 격자를 그대로 잘라 옮겼다 |
+| 범위 | 표고와 같은 범위, 8,210×6,552화소, 2MB |
+| 품질 | 품질 검사 3개 통과: 범위를 모두 덮음, 알려진 코드만 있음(10·20·30·40·50·60·80·90), 값 없는 화소 0%. 2021년 기준이라 이후의 개발은 반영되지 않는다. 분류 정확도는 확인하지 않았다 |
+| 저장 | `data/raw/esa_worldcover_2021/landcover.tif`(uint8, EPSG:4326, nodata 0) |
+| 수집 | 2026-12-22(UTC 00:47). 표고와 함께 HTTP 요청 26번(HEAD 8, GET 18), 약 19MB를 읽었다 |
+| 상태·민감도 | `real` · 공개 |
+
+### 1.6 `openfreemap_basemap` — 배경지도 (화면 표시 전용)
+
+| 항목 | 내용 |
+|---|---|
+| 제공 | OpenFreeMap, <https://openfreemap.org> |
+| 조건 | 무료, API 키 없음, 상업 이용 가능. 표기: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" |
+| 주의 | [약관](https://openfreemap.org/tos/)(2026-12-17 개정)은 서비스를 웹사이트에 넣는 사람이 **만 18세 이상**일 것을 요구하고, 정해진 범위를 넘는 자동 수집을 금지한다. 가용성은 보장하지 않으므로 로컬 대체 배경을 둔다 |
+
+## 2. 확인했지만 P0에서 쓰지 않는 데이터
+
+| 데이터 | 확인한 내용 | 판단 |
+|---|---|---|
+| 문화유적분포지도 (WMS `TB_SHOV_MID`) | 확대 축척에서만 이미지로 표시된다. 다운로드 화면에서 벡터를 찾지 못했다 | 비지정 유적을 포함해 민감하다. 벡터 이용 가능 여부를 기관에 문의할 후보 |
+| 국가유산조사구역 (WMS `TB_ERHT_MID`) | 위와 같음. 지표·발굴·입회조사 구역이 보인다 | 조사 이력을 신뢰도에 반영할 **가장 중요한 후속 자료** |
+| geoBoundaries 경주시 경계 | CC BY 3.0, 꼭짓점 117개 | 해안과 시 경계가 눈에 띄게 어긋난다. OSM 경계를 쓴다 |
+
+## 3. 아직 확보하지 못한 데이터
+
+지질·토양, 과거 지도, 옛 도로와 옛 취락, 조사 이력 벡터. 해당 피처는 `missing`으로 기록하고 값을 채우지 않는다.
+
+## 4. 수집과 기록
+
+- 명령: `uv run chigis fetch [--only <dataset_id>...] [--force]` (backend 폴더). `--only` 없이 실행하면 1.1–1.5의 다섯 데이터셋을 순서대로 준비한다(속성은 유산 코드를, 표고·토지피복은 OSM 경계의 범위를 앞 결과에서 가져온다). 국가유산청 서버에는 한 번에 하나씩 1.5초 이상 간격으로만 요청하고, 거부하면 즉시 멈춘다. 이미 받은 파일은 다시 요청하지 않으므로 중단된 뒤 같은 명령을 다시 실행하면 이어서 받는다.
+- OSM(`osm_gyeongju`)은 저장소의 스냅샷(`data/snapshots/osm_gyeongju/`)으로 만들며 서버에 요청하지 않는다. `--force`일 때만 Overpass API에 두 번(경계, 하천) 질의하고, 품질 검사를 통과한 자료만 스냅샷을 바꾼다. 서버가 실패하거나 자료가 검사에 걸리면 기존 스냅샷을 쓰고 경고와 기록(`details.fallback_reason`)을 남긴다. 거부(403·429)하면 대신하지 않고 즉시 멈춘다. 요청 간격은 10초 이상이다.
+- 표고·토지피복은 공개 S3의 COG 타일에서 필요한 범위만 GDAL(`/vsicurl/`)로 읽는다. 이 요청은 명령 출력의 `요청 N건`에 들어가지 않는다. 타일 화소 격자를 그대로 잘라 옮기며(다시 표본화하지 않음), 요청 범위(경계의 경위도 범위 ±0.05°)가 바뀌거나 결과 파일이 달라졌을 때, 또는 `--force`일 때만 다시 읽는다.
+- 사람이 관리하는 설명: `data/catalog/datasets.json`(커밋). 필드는 `dataset_id`, `title`, `source_org`, `source_url`, `license`, `license_status`(`confirmed`/`unconfirmed`), `attribution`, `valid_time`, `crs`, `geometry_type`, `spatial_resolution`, `data_status`, `sensitive_level`, `notes`이며 값이 없으면 키를 빼지 않고 `null`로 둔다.
+- 수집 기록: `data/raw/<dataset_id>/manifest.json`(커밋하지 않음). 받은 시각, 파일별 SHA-256·크기·주소·`origin`(`downloaded`/`inherited`), 건수, 품질 검사 결과, 도구 버전을 담고 수집이 끝났을 때 마지막에 한 번 쓴다.
+- 품질 검사(국가유산): `not_empty`, `required_fields`, `unique_code`, `code_format`, `crs`, `geometry_valid`, `bounds`, `area_consistency`, `count_change`, `attribute_join`.
+- 품질 검사(OSM): `boundary_geometry`(유효한 MultiPolygon), `boundary_area`(1,350–1,450㎢), `heritage_inside_boundary`(지정·보호구역이 경계와 겹치지 않으면 경고와 목록), `waterway_count`(1,000건 이상), `waterway_names`(형산강·남천·북천), `waterway_length_inside`(경계 안 총 길이 기록), `count_change`.
+- 품질 검사(표고): `coverage`(요청 범위를 모두 덮음), `margin_3km`(격자 계산이 읽는 범위에 값이 있음), `empty_values`, `value_range`(−50–1,500m), `cheomseongdae`(첨성대 둘레 30–60m). 토지피복: `coverage`, `known_codes`(WorldCover 코드와 0만), `nodata_ratio`(비율 기록).
+- 각 검사는 `pass`/`warn`/`fail`이며 종합 점수는 만들지 않는다. `fail`이면 새 결과를 저장하지 않고 명령이 실패한다. `warn`은 저장하되 `GET /api/v1/datasets`와 명령 출력에 보인다.
+- 화면과 보고서의 출처란은 `GET /api/v1/meta`의 `sources`(이름, 필수 고지, 수집일)를 그대로 보여 준다. 이용 조건을 확인했는지(`license_status`)와 품질 검사 결과(`quality`)는 `GET /api/v1/datasets`에 있으며, 이 값을 보여 주는 화면은 QUALITY-001(P1)에서 만든다. 이용 조건을 확인하지 못한 데이터(`unconfirmed`)와 `warn`이 있는 데이터를 확인된 것처럼 표시하지 않는다.
+
+## 5. 파생 데이터 (수집하지 않고 만드는 것)
+
+`uv run python -m chigis.geo.build --data-dir <자료 폴더>`가 `data/raw`의 입력으로 `data/build/`에 만든다. `data/catalog/datasets.json`에는 넣지 않으며, 입력의 해시·결과의 해시·건수·피처 정의는 `data/build/features.json`에 있다.
+
+### 5.1 `chigis_features_100m` — 100m 격자 피처
+
+| 항목 | 내용 |
+|---|---|
+| 파일 | `data/build/features.parquet` (격자 하나가 한 행) |
+| 입력 | `osm_gyeongju`, `cop_dem_glo30`, `esa_worldcover_2021` |
+| 격자 | EPSG:5179의 100m 배수 격자. 중심이 경주시 경계 안이고 수면(WorldCover 80)이 절반 미만인 칸 |
+| 열 | `cell_id`, `easting`·`northing`(왼쪽 아래 모서리, EPSG:5179), `lon`·`lat`(중심, EPSG:4326), 피처 10개: `elevation_m`, `slope_deg`, `relief_500m`, `tpi_500m`, `dist_water_m`, `dist_river_m`, `tree_fraction`, `crop_fraction`, `built_fraction`, `water_fraction`. 지질·토양·과거 하천·옛길·고지도·조사 이력은 `missing`(`features.json`)이며 값을 채우지 않는다 |
+| 해상도 | 격자 100m. 표고에서 나온 값은 약 30m 표면 모형, 토지피복 비율은 10m 자료, 거리는 OSM 선에서 잰다. 격자 크기는 정확도를 보증하지 않는다 |
+| 라이선스 | 입력의 라이선스와 고지를 따른다(1.3–1.5) |
+| 상태·민감도 | `real`(실제 자료에서 계산한 파생값이며 관측값이 아니다) · 문화유산 좌표를 담지 않는다 |
+
+### 5.2 `chigis_excluded_cells_100m` — 분석에서 뺀 격자
+
+| 항목 | 내용 |
+|---|---|
+| 파일 | `data/build/excluded_cells.parquet` |
+| 내용 | 경계 안이지만 수면이 절반 이상이라 분석에서 뺀 격자: `cell_id`, `easting`, `northing`, `reason`(`water`), `water_fraction` |
+| 뜻 | 분석하지 않았다는 뜻이며 유적이 없다는 뜻이 아니다 |
+| 라이선스·상태 | 입력을 따른다 · `real`(파생) |

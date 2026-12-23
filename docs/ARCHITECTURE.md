@@ -1,0 +1,123 @@
+# CHIGIS 아키텍처
+
+> 최종 수정: 2026-12-23 · 근거가 되는 결정은 [`DECISIONS/`](DECISIONS/)에 있다.
+
+## 1. 한눈에 보기
+
+```text
+ 공개 데이터                       backend/ (Python)                                  frontend/ (Next.js)
+ ─────────────                     ──────────────────────────────────────────────     ────────────────────
+ 국가유산청 경계·속성 ─┐
+ OSM 경계·수계        ─┼─ fetch ─▶ data/raw ─ build ─▶ data/build ─ serve ─┬─ /api/v1/*  ─▶ 상세 패널·구역 분석·보고서
+ Copernicus DEM       ─┤   (저속·캐시·해시)   (격자·피처·점수)  (타일·표)  ├─ /tiles/*   ─▶ 지도 레이어(PMTiles)
+ ESA WorldCover       ─┘                                                  └─ /          ─▶ 정적 화면(frontend/out)
+
+ OpenFreeMap 배경지도 ────────────────────────────────────────────────────────────────▶ 화면에서만 사용, 실패 시 로컬 배경으로 대체
+```
+
+세 단계(`fetch` → `build` → `serve`)는 서로 독립적으로 실행한다. 외부 서비스는 `fetch`에서만 호출하며, 사용자 요청을 처리하는 중에는 호출하지 않는다.
+
+## 2. 구성 요소
+
+| 구성 | 기술 | 역할 |
+|---|---|---|
+| 화면 | Next.js 16(정적 내보내기), React 19, TypeScript 6.0, Tailwind 4 | QGIS 스타일 레이아웃, 레이어·상세·구역·보고서 화면 |
+| 지도 | MapLibre GL JS 6, PMTiles, Terra Draw | 13만 격자 벡터 타일 표시, 구역 그리기와 편집(그릴 때만 불러옴) |
+| 상태 | Zustand | 레이어 표시, 선택 격자, 개발 구역 |
+| API | Python 3.13, FastAPI, Pydantic | 조회·분석 API, 타일과 화면 제공 |
+| 공간 처리 | GeoPandas, Shapely, pyproj, Rasterio, NumPy, SciPy | 수집, 품질 검사, 격자, 피처, 점수 |
+| 저장 | 파일(원본 + 해시 목록, 격자 표, PMTiles) | PostGIS는 MVP 이후 ([ADR-0001](DECISIONS/0001-stack-and-runtime.md)) |
+
+## 3. 디렉터리
+
+```text
+backend/            Python 패키지 chigis (api, catalog, ingest, geo, risk, mapdata, store, zone, cli)
+frontend/           Next.js 앱 (src/app, src/components, src/lib)
+data/catalog/       데이터셋 메타데이터                         커밋함
+data/snapshots/     OpenStreetMap 경계·하천 스냅샷(ODbL)        커밋함
+data/raw/           내려받은 원본과 해시 목록                   커밋하지 않음
+data/build/         격자·점수·타일 등 파생 산출물               커밋하지 않음
+docs/               설계·데이터·모델·한계·시연 문서
+```
+
+화면의 공통 모듈은 다섯 가지다. 화면마다 따로 만들지 않고 함께 쓴다.
+
+| 모듈 (`frontend/src`) | 역할 |
+|---|---|
+| `lib/api` | 서버 요청, 응답의 형식 확인, 오류 구분(연결 실패, 시간 초과, 서버 오류, 형식 오류) |
+| `lib/metrics` | 세 지표의 색과 점무늬, 점수가 들어가는 등급, 범례 문구 |
+| `lib/format` | 점수, 면적, 거리, 날짜 표기 |
+| `components/ui` | 등급 표시, 막대, 접는 항목, 안내 상자 같은 표시 요소 |
+| `lib/map/overlays` | 지도에 그림을 더하는 곳. 배경지도를 바꾸면 레이어가 모두 지워지므로 등록한 그림을 다시 넣는다([ADR-0007](DECISIONS/0007-screen-structure-and-location-privacy.md)) |
+
+화면마다 계산과 문구는 `lib/`에, 표시는 `components/`에 같은 이름의 폴더로 둔다: `cell-evidence`(점수의 근거), `zone`(개발 구역), `report`(보고서). 그린 구역은 이 브라우저의 저장소(localStorage)에만 있고, 서버에는 분석을 요청할 때만 보낸다.
+
+`data/build/`의 격자 파일은 `chigis.geo.build`가 세 개를 함께 만든다.
+
+| 파일 | 내용 |
+|---|---|
+| `features.parquet` | 분석 격자 131,358개의 위치와 지형·하천·토지피복 피처 10개 |
+| `excluded_cells.parquet` | 수면이 절반 이상이라 분석에서 뺀 격자 8,668개 |
+| `features.json` | 피처 정의, 처리 방식, 입력 파일과 위 두 표의 SHA-256 |
+
+입력이 같으면 두 표는 바이트까지 같다. 다음 단계는 읽기 전에 `verify_outputs`로 세 파일이 한 번의 실행 결과인지 확인한다.
+
+나머지 파일은 다음 단계가 만든다.
+
+| 파일 | 만드는 곳 | 내용 |
+|---|---|---|
+| `risk.parquet` | `chigis.risk` | 격자별 세 지표, 유형별 점수, 요소와 감점, 가까운 유산 |
+| `risk_model.json` | `chigis.risk` | 매개변수, 등급 정의, 유산 목록, 한계, 입력 파일의 SHA-256 |
+| `validation.json` | `chigis.risk` | 공간 블록 검증 결과. 검증을 건너뛰면 없다 |
+| `tiles/grid.pmtiles`, `tiles/*.geojson` | `chigis.mapdata` | 격자 벡터 타일과 참고 레이어 5개([API 2장](API.md)) |
+| `context.gpkg` | `chigis.mapdata` | 서버가 계산에 쓰는 시 경계와 지정·보호구역(EPSG:5179, 원본 정밀도) |
+| `manifest.json` | 마지막 단계 | 모든 파일의 SHA-256. 산출물을 바꾸기 전에 지우고 모두 끝난 뒤에 쓴다 |
+
+**분석 ID**(`R1-`와 10자리)는 결과를 정하는 것만으로 만든다. 격자 표 두 개의 SHA-256, 지정유산과 시 경계에서 읽은 내용, 모든 매개변수, 모델 버전이다. GeoPackage는 다시 저장하기만 해도 파일이 달라지므로 파일이 아니라 읽은 내용을 쓴다. 그래서 자료를 다시 받아도 내용이 같으면 ID, `risk.parquet`, `validation.json`이 같다. 원본 파일의 SHA-256과 수집일은 출처를 확인할 수 있게 `manifest.json`과 `risk_model.json`에 따로 남긴다.
+
+[모델 카드](MODEL_CARD.md)는 `chigis model-card`가 분석 결과로 만든다. 손으로 고치지 않는다. `chigis model-card --check`는 문서가 지금 결과와 같은지 확인한다.
+
+서버는 `data/build`와 `data/catalog`만 읽는다. manifest가 없거나 파일의 해시가 다르면 섞인 결과를 보여 주지 않고 "분석 데이터가 아직 없습니다"(503)로 답한다. 결과를 다시 만들면 서버를 다시 켜지 않아도 새 결과로 바뀐다. 분석은 그대로 두고 지도 자료만 다시 만들 때는 `backend`에서 `uv run python -m chigis.mapdata`를 쓴다.
+
+## 4. 좌표계
+
+| 용도 | CRS | 비고 |
+|---|---|---|
+| 분석·격자·거리·면적 | EPSG:5179 (KGD2002 / Unified CS, 미터) | 국가유산청 공식 경계와 동일. 경주시 면적이 측지 계산과 0.02% 차이 |
+| API·GeoJSON 교환 | EPSG:4326 | 경도, 위도 순서 |
+| 지도 표시 | EPSG:3857 | MapLibre와 타일이 처리 |
+
+## 5. API 개요 (v1)
+
+요청과 응답의 자세한 형식은 [API.md](API.md)에 있다.
+
+| 메서드·경로 | 내용 | 작업 |
+|---|---|---|
+| `GET /api/v1/health` | 서버 상태, 버전, 분석 데이터 준비 여부 | ENV-001 |
+| `GET /api/v1/datasets` | 데이터 카탈로그(출처·라이선스·수집일·CRS·상태) | DATA-001 |
+| `GET /api/v1/meta` | 분석 ID·시점·모델 버전, 격자, 레이어, 등급 정의, 한계 | API-001B |
+| `GET /api/v1/cells/{cell_id}` | 격자 상세: 세 지표, 유형별 점수, 요인별 근거 | API-001B |
+| `GET /api/v1/cells/at?lon=&lat=` | 좌표로 격자 상세 조회 | API-001B |
+| `POST /api/v1/zones/analyze` | 개발 구역과 조건을 받아 면적·내부·주변 요약 ([ADR-0006](DECISIONS/0006-zone-analysis.md)) | 계산 ZONE-001A, 제공 API-001B |
+| `GET /tiles/grid.pmtiles` | 격자 벡터 타일(범위 요청 지원) | 생성 API-001A, 제공 API-001B |
+| `GET /tiles/{경계·하천·지정유산}.geojson` | 지도에 겹쳐 보는 참고 레이어 | 생성 API-001A, 제공 API-001B |
+
+오류 응답은 모든 경로에서 같은 형식이다. `message`는 한국어이며, 실패를 빈 성공 응답으로 돌려주지 않는다.
+
+```json
+{ "error": { "code": "outside_study_area", "message": "선택한 위치는 경주시 분석 범위 밖입니다.", "details": null } }
+```
+
+## 6. 세 지표의 분리
+
+위험도, 데이터 신뢰도, 예측 불확실성은 계산 코드, 저장 필드, API 필드, 지도 레이어, 범례가 모두 따로 있다. 하나의 값으로 합치지 않는다. 산출 방식은 [ADR-0004](DECISIONS/0004-risk-index.md)를 따른다.
+
+지도에서도 한 번에 한 지표만 보인다. 색, 위치 정보 처리, 보고서를 여는 방식은 [ADR-0007](DECISIONS/0007-screen-structure-and-location-privacy.md)에 있다.
+
+## 7. 장애 대응
+
+| 상황 | 동작 |
+|---|---|
+| 배경지도(OpenFreeMap) 응답 없음 | 로컬 단색 배경과 자체 경계·수계 레이어로 계속 동작하고 안내를 표시 |
+| 분석 데이터 미생성 | `health.data_ready=false`, 조회 API는 503과 생성 방법 안내 |
+| 공공 데이터 서버의 연결 거부 | 수집기가 즉시 멈추고 받은 데이터까지 보존, 다음 실행에서 이어받기 |

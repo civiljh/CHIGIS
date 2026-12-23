@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  /* Tailwind 기본 색을 모두 지우고 CHIGIS 토큰만 쓴다. */
+  --color-*: initial;
+  --color-ink: #1b262b;
+  --color-ink-2: #4a5a61;
+  --color-line: #cdd7da;
+  --color-surface: #ffffff;
+  --color-surface-2: #eef2f3;
+  --color-accent: #0a6652;
+  --color-accent-soft: #dff0ea;
+  --color-warn-ink: #7a4a00;
+  --color-warn-soft: #fff1d1;
+  /* 배경지도를 쓸 수 없을 때의 단색 배경. src/lib/map/basemap-style.ts의 FALLBACK_BACKGROUND와 같은 값이다. */
+  --color-map-blank: #e9eef0;
+
+  --font-sans: "IBM Plex Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+}
+
+@layer base {
+  /* 화면 높이는 지도 화면(AppShell)이 정한다. 다른 화면은 스크롤하고 인쇄할 수 있어야 한다. */
+  body {
+    margin: 0;
+    background-color: var(--color-surface-2);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    /* 한글은 낱말 중간이 아니라 띄어쓰기에서 줄을 바꾼다. 아주 긴 주소는 넘치지 않게 끊는다. */
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+    text-size-adjust: 100%;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* 지도가 늦게 보일 때만 "불러오는 중"을 보여 깜빡임을 막는다. */
+@keyframes chigis-appear {
+  to {
+    opacity: 1;
+  }
+}
+
+.chigis-delayed {
+  opacity: 0;
+  animation: chigis-appear 0.01s linear 0.6s forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * MapLibre 기본 스타일 덮어쓰기. MapLibre CSS는 @layer 밖에 있으므로 여기도 @layer 밖에 두어야 이긴다.
+ * (maplibre-gl.css를 먼저 불러온 뒤 이 파일을 불러온다: src/app/layout.tsx)
+ */
+.maplibregl-map {
+  font-family: var(--font-sans);
+}
+
+.maplibregl-ctrl-group {
+  border-radius: 3px;
+}
+
+.maplibregl-ctrl-group button {
+  width: 32px;
+  height: 32px;
+}
+
+.maplibregl-ctrl-attrib-button:focus,
+.maplibregl-ctrl-group button:focus,
+.maplibregl-ctrl-group button:focus:focus-visible {
+  box-shadow: none;
+}
+
+.maplibregl-ctrl-group button:focus-visible,
+.maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--color-accent);
+  /* 지도 칸이 넘치는 부분을 잘라 내므로 초점 표시는 안쪽에 그린다. */
+  outline-offset: -2px;
+}
+
+.maplibregl-ctrl-scale {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-ink);
+  border-color: var(--color-ink);
+}
+
+/* MapLibre의 `.maplibregl-ctrl-group button { display: block }`보다 우선하도록 선택자를 겹쳐 쓴다. */
+.maplibregl-ctrl-group .chigis-ctrl-fit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-ink);
+}

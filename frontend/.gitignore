@@ -1,0 +1,13 @@
+# 루트 .gitignore와 같은 항목이지만, frontend 폴더만 따로 다뤄도 산출물이 섞이지 않게 한다.
+node_modules/
+.next/
+out/
+next-env.d.ts
+# `next dev`가 실행할 때마다 만드는 안내 파일
+/AGENTS.md
+*.tsbuildinfo
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example

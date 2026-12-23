@@ -1,0 +1,242 @@
+# CHIGIS
+
+**Cultural Heritage Intelligence Geographic Information System** — 경주시를 대상으로 문화유산이 묻혀 있을 가능성과 조사 우선순위를 지도 위에서 검토하도록 돕는 GEOAI 기반 GIS 의사결정 지원 도구입니다.
+
+처음이라면 [빠른 시작](#빠른-시작)만 차례로 따라 하면 화면이 뜹니다. 각 단계의 설명은 그 아래에 있습니다.
+
+## 무엇을 하는 도구인가
+
+- **지도**: 경주시를 이동·확대하며 배경지도를 고르고, 좌표와 축척을 봅니다. 배경지도 서버가 끊기면 단색 배경으로 바꾸고 계속 동작합니다.
+- **분석 결과**: 종합·유형별 위험도, 환경 유사도, 데이터 신뢰도, 예측 불확실성을 하나씩 골라 5단계나 연속 색으로 보고, 지정구역·하천·시 경계를 겹쳐 봅니다. 지도를 누르면 그 격자(100m)의 세 지표를 따로 보여 줍니다.
+- **점수의 근거**: 유형별 점수에 쓰인 조건과 그 조건에 유산이 얼마나 있는지, 신뢰도가 깎인 이유, 계산에 쓰지 못한 자료, 한계와 출처를 선택한 격자 패널에서 펼쳐 봅니다. 검증 방법과 결과는 "안내"에 있습니다.
+- **개발 구역**: 지도에 다각형·원·자유형으로 그리거나 좌표로 만들고, 모양을 고치고, 개발 조건을 넣어 분석합니다. 구역 안과 주변의 세 지표, 굴착될 수 있는 면적, 겹치는 지정유산, 법령에서 확인할 사항을 따로 보입니다. 구역은 **이 브라우저에만** 저장됩니다.
+- **보고서**: 분석한 구역의 사전 검토 보고서를 새 탭에서 열어 작성자 의견을 적고, 브라우저의 인쇄에서 PDF로 저장합니다.
+
+위험도, 데이터 신뢰도, 예측 불확실성은 **서로 다른 값**이며 합치지 않습니다. 계산 방법과 검증 결과는 [모델 카드](docs/MODEL_CARD.md)에 있습니다.
+
+## 하지 않는 것
+
+- 미발굴 문화유산의 **위치를 확정하지 않습니다.**
+- 인허가, 보존, 법적 판단을 하지 않습니다. 최종 판단은 관계 기관과 전문가가 합니다.
+- 위험도는 조사 우선순위를 가늠하는 **참고 자료**이지 유적 발견 확률이나 예측 정확도가 아닙니다. 점수가 낮다고 해서 "유적이 없다"는 뜻은 아닙니다.
+
+## 알아 둘 한계
+
+- **검증에서 단순한 방법보다 낫다고 할 수 없었습니다.** 일부 유산을 빼고 다시 계산하면 위험도 상위 15% 면적에 빠진 유산의 48.3%(90% 범위 27.7–61.8%)가 들어옵니다. 무작위(15%)보다 높지만, 알려진 유산과의 거리만 쓴 방법은 54.1%(26.3–70.4%)였습니다. 낮은 등급을 가려내는 데에는 도움이 됩니다(상위 65% 면적에서 95.0%, 거리만 쓰면 85.4%).
+- **알려진 유산에서 먼 곳은 잘 맞지 않습니다.** 5km 안에 알려진 유산이 없는 상황을 만들면 상위 15% 면적에 4.4%(2.0–8.2%)만 들어와 무작위보다 낮습니다.
+- **근거가 지정·등록 유산뿐입니다.** 지정되지 않은 유적과 발굴 조사 자료는 들어 있지 않습니다. 조사하지 않은 곳을 유적이 없는 곳으로 다루지 않습니다.
+- **100m 격자는 계산 단위**이며 위치 정확도가 아닙니다.
+- **한 사람이 자기 PC에서 쓰는 것을 전제로** 만들어 로그인과 접속 제한이 없습니다.
+
+수치는 분석 `R1-cae9fed240`의 결과이며, 검증 방법과 전체 표는 [모델 카드](docs/MODEL_CARD.md)에 있습니다. 나머지 한계는 [알려진 제약](docs/KNOWN_LIMITATIONS.md)에 모았습니다.
+
+## 준비물
+
+- git
+- [uv](https://docs.astral.sh/uv/): 백엔드의 Python 3.13 환경과 패키지를 관리합니다. Python은 따로 설치하지 않아도 uv가 받아 씁니다.
+- Node.js 22.22.2, 24.15 또는 26 이상(npm 포함): 화면을 빌드할 때 씁니다.
+- 인터넷: 설치와 자료 받기에 필요합니다. 배경지도는 외부 서비스입니다.
+- 디스크: 약 1.6GB(백엔드 패키지 0.8GB, 화면 패키지 0.7GB, 자료와 결과 0.1GB). uv·npm의 내려받기 캐시와 시험용 Chromium(약 0.7GB)은 따로 듭니다.
+
+**확인한 환경**은 Windows의 WSL2 Ubuntu 26.04.1(12코어, WSL 메모리 12GB), uv 0.13.10, Node.js 26.13.1, npm 11.20.0입니다. 이 PC에는 uv, Node.js, 시험용 Chromium이 이미 설치돼 있었습니다. **확인하지 않은 환경**: Windows에서 바로 실행(PowerShell), macOS, 다른 리눅스 배포판, Firefox·Safari, 실제 휴대전화.
+
+## 빠른 시작
+
+```bash
+git clone https://github.com/civiljh/CHIGIS.git
+cd CHIGIS/backend
+uv sync --locked            # 백엔드 설치
+uv run chigis fetch         # 자료 받기
+uv run chigis build         # 분석 결과 만들기
+cd ../frontend
+npm ci                      # 화면 패키지 설치
+npm run build               # 화면 빌드
+cd ../backend
+uv run chigis serve         # 서버 실행. 끝낼 때는 Ctrl+C
+```
+
+브라우저에서 <http://127.0.0.1:8000>을 엽니다. 경주시 지도에 위험도 색이 보이고, 아래 상태 표시줄에 분석 ID와 "분석 데이터 준비됨"이 뜨면 됩니다.
+
+걸린 시간은 2026-12-23에 새로 받은 폴더(리눅스 파일 시스템)에서 쟀습니다.
+
+| 명령 | 시간 | 조건 |
+|---|---|---|
+| `uv sync --locked` | 1초 안 | 패키지가 uv 캐시에 있을 때 |
+| `uv run chigis fetch` | 26초 | 유산 상세 242건을 미리 받아 둔 상태. 처음부터 받으면 약 8분([자료 받기](#자료-받기)) |
+| `uv run chigis build` | 3분 5초 | 메모리 최대 약 1.3GB |
+| `npm ci` | 10초 | 패키지가 npm 캐시에 있을 때 |
+| `npm run build` | 9초 | |
+| `uv run chigis serve` | 2초 안에 접속 | |
+
+처음 설치하는 PC에서는 패키지를 내려받는 시간이 더 걸립니다. 그 시간은 재지 못했습니다.
+
+## 설치
+
+`backend` 폴더의 `uv sync --locked`는 잠금 파일(`uv.lock`) 그대로, `frontend` 폴더의 `npm ci`는 `package-lock.json` 그대로 설치합니다. 화면의 개발 서버와 폴더 구조는 [frontend/README.md](frontend/README.md)를 보세요.
+
+## 자료 받기
+
+`backend` 폴더에서 실행합니다.
+
+```bash
+uv run chigis fetch                              # 받지 않은 자료만 받기
+uv run chigis fetch --only khs_designated_boundary
+uv run chigis fetch --help                       # 모든 옵션
+```
+
+- 국가유산청의 지정·보호구역 경계와 유산 분류, 행정경계·하천, 표고, 토지피복을 받아 검사하고 출처를 기록합니다. `data/raw/`에 저장하며 저장소에 커밋하지 않습니다.
+- 처음에는 유산 242건의 상세 정보를 한 건씩 요청합니다. 국가유산청 서버에 부담을 주지 않으려고 요청 사이에 1.5초 이상 쉽니다. 요청 한 건에 약 1.9초로 재어 전체는 약 8분으로 계산됩니다. 받은 응답은 보관하므로 다시 실행하면 없는 것만 요청합니다.
+- 서버가 거부하면 바로 멈춥니다. 받은 자료는 남아 있으니 30분 이상 지난 뒤 같은 명령을 다시 실행하면 이어서 받습니다.
+- 행정경계와 하천은 저장소에 담은 OpenStreetMap 스냅샷(`data/snapshots/`)으로 만들고, 표고와 토지피복은 공개 저장소에서 경주시 범위만 읽습니다(약 19MB).
+- 이용 조건과 품질 검사 결과는 [데이터 카탈로그](docs/DATA_CATALOG.md)와 `GET /api/v1/datasets`에서 봅니다.
+
+## 분석
+
+`backend` 폴더에서 실행합니다.
+
+```bash
+uv run chigis build                              # 격자, 위험도, 검증 결과, 지도 자료를 data/build/에 만들기
+uv run chigis build --help                       # 모든 옵션
+uv run chigis model-card                         # 결과의 수치로 모델 카드(docs/MODEL_CARD.md)를 다시 만들기
+```
+
+- 확인한 PC에서 3분 5초가 걸렸습니다. 진행 상황은 다섯 단계로 표시됩니다.
+- `chigis fetch`로 받은 다섯 가지 자료가 모두 필요합니다. 빠진 파일이 있으면 이름을 알리고 멈추며, 이때 이전 결과는 그대로 남습니다.
+- 같은 자료와 설정으로 다시 만들면 분석 ID와 점수가 같습니다. 2026-12-23 기준 분석 ID는 `R1-cae9fed240`이며, 원본 자료가 바뀌면 달라질 수 있습니다.
+
+## 화면 빌드
+
+```bash
+cd frontend
+npm run build                                    # frontend/out에 정적 화면을 만들기
+```
+
+- 백엔드가 `frontend/out`을 `/`에서 제공합니다. 서버는 시작할 때 이 폴더를 한 번 확인하므로, 빌드한 뒤에는 서버를 다시 시작하세요.
+- 배경지도 주소를 바꾸려면 [frontend/README.md의 환경변수](frontend/README.md#환경변수)를 보세요.
+
+## 실행
+
+```bash
+cd backend
+uv run chigis serve                              # http://127.0.0.1:8000
+uv run chigis serve --port 9000                  # 포트 변경
+uv run chigis serve --reload                     # 개발용: 소스가 바뀌면 다시 시작
+uv run chigis serve --help                       # 모든 옵션
+```
+
+다른 터미널에서 상태를 확인합니다.
+
+```bash
+curl http://127.0.0.1:8000/api/v1/health
+# {"status":"ok","app":"CHIGIS","version":"0.1.0","data_ready":true,"time":"…"}
+```
+
+- `data_ready`는 `data/build/manifest.json`이 있고 그 안에 `analysis_id`가 있을 때 `true`입니다.
+- 서버는 `127.0.0.1`(이 PC)에서만 접속됩니다. 로그인이나 접속 제한이 없으므로 인터넷에 공개하지 마세요([알려진 제약](docs/KNOWN_LIMITATIONS.md)).
+- API 문서는 `/api/docs`입니다(화면 스크립트를 외부 CDN에서 받으므로 인터넷이 필요합니다. 스키마 `/api/openapi.json`은 서버가 직접 제공합니다). 형식은 [API 문서](docs/API.md)에 있습니다.
+- `/api`로 시작하는 경로는 화면 파일로 넘어가지 않고 JSON 오류로 응답합니다.
+
+## 시연
+
+순서, 화면에 보이는 것, 말할 내용은 [시연 대본](docs/DEMO_SCRIPT.md)(5–7분)에 있습니다. 시연 전에 같은 순서를 자동으로 확인합니다.
+
+```bash
+cd frontend
+npx playwright install chromium                  # 처음 한 번
+npm run e2e:demo                                 # 시연 순서를 실제 서버와 실제 분석 결과로 확인
+```
+
+- 화면 빌드(`npm run build`)와 분석 결과(`data/build`)가 있어야 합니다. 없으면 무엇을 실행해야 하는지 알리고 멈춥니다.
+- 시험이 8132번 포트에 서버를 따로 띄우고, 화면의 수치를 API 응답과 견줍니다. 두 시험에 약 1분 45초가 걸립니다.
+- 첫째 시험은 실제 배경지도를 쓰므로 인터넷이 필요합니다. 인터넷이 없으면 `npm run e2e:demo -- -g 끊겨도`로 둘째만 실행합니다.
+- 리눅스에서 Chromium이 시스템 라이브러리 부족으로 뜨지 않으면 `npx playwright install-deps chromium`(관리자 권한)을 씁니다. 확인한 PC에는 이미 갖춰져 있어 이 명령은 확인하지 못했습니다.
+
+### 다른 PC로 옮겨 시연하기
+
+새 PC에 저장소를 받고 원래 PC의 세 폴더를 그대로 복사하면 자료 받기·분석·화면 빌드를 건너뜁니다.
+
+```bash
+git clone https://github.com/civiljh/CHIGIS.git
+cd CHIGIS/backend
+uv sync --locked                                 # 인터넷(또는 uv 캐시)이 필요합니다
+# 원래 PC의 data/build, data/raw, frontend/out 폴더를 CHIGIS 안의 같은 자리에 복사한 뒤
+uv run chigis serve                              # http://127.0.0.1:8000
+```
+
+- 세 폴더는 같은 버전(커밋)의 코드로 만든 것을 씁니다.
+- 2026-12-23에 세 폴더만 복사한 새 폴더에서 네트워크를 완전히 끊고 서버를 띄워, 위의 시연 시험(둘째)이 통과하는 것을 확인했습니다. 같은 PC 안에서 옮긴 것이며, 다른 PC로 옮겨 보지는 않았습니다.
+- `data/raw`가 없어도 지도와 분석은 되지만 `GET /api/v1/datasets`의 수집 상태가 '받지 않음'으로 나옵니다.
+- 시연만 하면 Node.js가 필요 없습니다. 새 PC에서 `npm run e2e:demo`까지 하려면 `frontend`에서 `npm ci`와 `npx playwright install chromium`(인터넷 필요)을 먼저 합니다.
+
+## 설정
+
+필수 설정은 없습니다. 바꾸고 싶을 때만 환경변수나 저장소 루트의 `.env`(`.env.example`을 복사)로 지정합니다. 빈 값은 무시되고, 우선순위는 명령행 옵션, 환경변수, `.env`, 기본값 순입니다.
+
+| 변수 | 기본값 | 설명 |
+|---|---|---|
+| `CHIGIS_DATA_DIR` | 저장소의 `data/` | 데이터 폴더 |
+| `CHIGIS_FRONTEND_DIR` | 저장소의 `frontend/out/` | 화면 정적 파일 폴더 |
+| `CHIGIS_HOST` | `127.0.0.1` | 서버 주소 |
+| `CHIGIS_PORT` | `8000` | 서버 포트 (1~65535) |
+
+상대 경로는 서버를 실행한 폴더 기준이므로 절대 경로를 권장합니다. 기본 경로는 `uv sync`로 만든 개발 환경(소스 폴더에 연결된 설치)에서 계산됩니다. 화면의 배경지도 주소(`NEXT_PUBLIC_BASEMAP_STYLE_URL`)는 빌드할 때 정해지며 [frontend/README.md](frontend/README.md#환경변수)에 있습니다.
+
+## 문제 해결
+
+| 증상 | 할 일 |
+|---|---|
+| 지도에 위험도 색이 없고 "분석 데이터가 아직 없습니다" | `data/build`가 없거나 파일이 어긋났습니다. `backend`에서 `uv run chigis fetch`, `uv run chigis build`를 실행하고 화면을 새로 고칩니다. |
+| `http://127.0.0.1:8000`이 화면 대신 503 | `frontend/out`이 없습니다. `frontend`에서 `npm run build`를 한 뒤 서버를 다시 시작합니다. |
+| 포트를 이미 쓰고 있어 서버가 뜨지 않음 | `uv run chigis serve --port 9000`처럼 다른 포트를 씁니다. |
+| `chigis fetch`가 서버의 거부로 멈춤 | 30분 이상 지난 뒤 같은 명령을 다시 실행하면 이어서 받습니다. |
+| 배경지도 없이 단색 배경만 보임 | 외부 배경지도 서버에 연결하지 못한 것입니다. 분석 기능은 그대로 쓸 수 있고 "다시 시도"를 누를 수 있습니다. |
+| WSL에서 설치·빌드가 매우 느림 | `/mnt/c` 아래보다 리눅스 폴더(예: `~/CHIGIS`)에 받으면 빠릅니다. |
+
+## 검사
+
+```bash
+cd backend
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run pytest -q
+
+cd ../frontend
+npm run lint && npm run typecheck && npm run test
+npx playwright install chromium                  # 처음 한 번
+npm run build && npm run e2e                     # 브라우저 시험(가짜 분석 자료, 8123번 포트)
+npm run e2e:demo                                 # 시연 순서(실제 분석 결과, 8132번 포트)
+```
+
+확인한 PC에서 백엔드 검사는 약 3분 40초, 화면 검사는 약 22초, 브라우저 시험은 약 1분 40초, 시연 시험은 약 1분 45초가 걸렸습니다(2026-12-23).
+
+## 문서
+
+- [시연 대본](docs/DEMO_SCRIPT.md)
+- [아키텍처](docs/ARCHITECTURE.md)
+- [설계 결정(ADR)](docs/DECISIONS/): 글 속의 "기획서"와 "개발 규칙"은 개발에만 쓴 내부 문서라 `main` 브랜치에는 없습니다.
+- [데이터 카탈로그](docs/DATA_CATALOG.md)
+- [모델 카드](docs/MODEL_CARD.md)
+- [API](docs/API.md)
+- [알려진 제약](docs/KNOWN_LIMITATIONS.md)
+
+## 자료 출처와 라이선스
+
+| 자료 | 제공 | 이용 조건 | 필수 고지 |
+|---|---|---|---|
+| 지정·보호구역 경계 | 국가유산청 | 공공데이터포털에 "이용허락범위 제한 없음"(공공누리 유형은 미확인) | 출처: 국가유산청 |
+| 유산 목록·상세 속성 | 국가유산청 | 미확인(재배포하지 않음) | 출처: 국가유산청 |
+| 행정경계·하천 | OpenStreetMap 기여자 | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | © OpenStreetMap contributors |
+| 표고 | Copernicus DEM GLO-30(유럽연합 코페르니쿠스 / ESA) | [Copernicus WorldDEM-30 이용 조건](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf) | 아래 두 문장 |
+| 토지피복 | ESA WorldCover 2021 | CC BY 4.0 | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium |
+| 배경지도(화면 표시 전용) | OpenFreeMap | 무료([약관](https://openfreemap.org/tos/)) | OpenFreeMap © OpenMapTiles Data from OpenStreetMap |
+
+Copernicus DEM의 필수 고지(원문):
+
+> produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+
+> The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30
+
+화면의 "안내"와 분석 결과, 보고서는 분석에 쓴 자료의 고지와 수집일을 함께 보여 줍니다. 저장소의 `data/snapshots/`에는 OpenStreetMap 자료(© OpenStreetMap contributors, ODbL 1.0)가 들어 있습니다. 자세한 내용은 [데이터 카탈로그](docs/DATA_CATALOG.md)를 보세요.
+
+코드는 MIT 라이선스입니다. [LICENSE](LICENSE)를 참고하세요.

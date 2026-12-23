@@ -1,0 +1,97 @@
+[project]
+name = "chigis"
+version = "0.1.0"
+description = "CHIGIS backend API server"
+requires-python = ">=3.13"
+license = "MIT"
+dependencies = [
+    "fastapi>=0.167.0",
+    "geopandas>=1.2.1",
+    "httpx>=0.28,<0.29",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
+    "pydantic-settings>=2.16.4",
+    "pyproj>=3.8.0",
+    "rasterio>=1.5.2",
+    "scipy>=1.18.1",
+    "shapely>=2.2.0",
+    "uvicorn>=0.56.0",
+]
+
+[project.scripts]
+chigis = "chigis.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+# ADR-0001 결정 5: 배포된 지 7일이 지난 버전만 사용한다.
+exclude-newer = "2026-12-11T00:00:00Z"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pandas-stubs>=3.1.2.261202",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+    "types-shapely>=2.2.0.20261204",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "S", "N", "PT"]
+# 한글 문구가 모호한 유니코드 문자 검사에 걸리지 않도록 끈다.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+# pydantic에 포함된 플러그인. BaseSettings의 _env_file 같은 특수 인자를 타입 검사가 인식하게 한다.
+plugins = ["pydantic.mypy"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# 타입 정보(py.typed 또는 별도 stubs 패키지)가 없는 라이브러리. 전역 설정은 완화하지 않고
+# 이 모듈들만 예외로 둔다. numpy, pyproj, httpx는 자체 타입이 있고 pandas와 shapely는
+# 개발 의존성의 pandas-stubs, types-shapely가 맡는다.
+[[tool.mypy.overrides]]
+module = [
+    "geopandas",
+    "geopandas.*",
+    "pyarrow",
+    "pyarrow.*",
+    "pyogrio",
+    "pyogrio.*",
+    "rasterio",
+    "rasterio.*",
+    "scipy",
+    "scipy.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# 기본 실행에서는 network 표시가 붙은 검사를 뺀다. 명령행의 -m이 이 값을 덮어쓰므로
+# `pytest -m network`는 network 검사만, `pytest -m "network or not network"`는 전부 실행한다.
+# (이름으로 network 검사 하나만 고를 때도 -m network를 함께 줘야 한다.)
+addopts = "-ra --strict-markers --strict-config -m 'not network'"
+markers = [
+    "network: 외부 서버에 접속하는 검사. 기본 실행에서 제외된다.",
+    "realdata: data/raw의 실제 자료가 있어야 하는 검사. 기본 실행에 포함되며, 자료가 없으면 검사가 스스로 건너뛴다.",
+]
+filterwarnings = [
+    "error",
+    # Starlette 1.x의 TestClient는 httpx 대신 httpx2를 권장하며 경고를 낸다. httpx2는 승인된
+    # 패키지가 아니므로 이 경고 한 건만 허용하고, 다른 경고는 모두 오류로 처리한다.
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated:starlette.exceptions.StarletteDeprecationWarning",
+]

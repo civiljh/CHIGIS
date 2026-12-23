@@ -1,0 +1,425 @@
+/**
+ * 서버 응답과 요청의 모양(docs/API.md 1·3·4·6장). 필드 이름은 서버의 이름을 그대로 쓴다.
+ * `null`이 될 수 있는 항목은 API.md 1장의 표에 있는 것뿐이다.
+ */
+
+export type MetricKey = "risk" | "confidence" | "uncertainty";
+export type HeritageTypeKey = "tomb" | "buddhist" | "fortress" | "living";
+export type ComponentKey = "environment" | "proximity" | "rule";
+export type Level = 1 | 2 | 3 | 4 | 5;
+export type DataStatus = "real" | "simulated" | "experimental" | "unknown";
+export type ZoneKind = "designated" | "protection";
+export interface LonLat {
+  lon: number;
+  lat: number;
+}
+export type Bounds = readonly [west: number, south: number, east: number, north: number];
+export interface PolygonGeometry {
+  type: "Polygon";
+  coordinates: readonly (readonly (readonly [lon: number, lat: number])[])[];
+}
+export interface LevelValue {
+  score: number;
+  level: Level;
+  label: string;
+}
+
+/* ---------------------------------------------------------------- 분석 정보 (3장) */
+
+export interface AnalysisInfo {
+  analysis_id: string;
+  created_at: string;
+  model_version: string;
+  feature_set_version: string;
+  data_status: DataStatus;
+}
+
+export interface MetaLayers {
+  grid: { url: string; min_zoom: number; max_zoom: number };
+  boundary: { url: string };
+  excluded: { url: string };
+  waterways: { url: string };
+  heritage: { url: string };
+  heritage_points: { url: string };
+}
+
+export interface LevelClass {
+  level: Level;
+  label: string;
+  min: number;
+  max: number;
+}
+
+export interface Metric {
+  key: MetricKey;
+  name: string;
+  description: string;
+  classes: readonly LevelClass[];
+}
+
+export interface HeritageTypeInfo {
+  key: HeritageTypeKey;
+  name: string;
+  site_count: number;
+  weight: number;
+  components: readonly ComponentKey[];
+  small_sample: boolean;
+}
+
+export interface Captured {
+  area_percent: number;
+  site_percent: number | null;
+  low: number | null;
+  high: number | null;
+}
+
+export interface ValidationComparison {
+  /** `random`, `proximity_only`, `environment_only`, `without_rule` */
+  key: string;
+  name: string;
+  captured: readonly Captured[];
+}
+
+export interface ValidationByDistance {
+  buffer_m: number;
+  full: readonly Captured[];
+  proximity_only: readonly Captured[];
+  environment_only: readonly Captured[];
+}
+
+export interface ValidationLater {
+  site_count: number;
+  full: readonly Captured[];
+  proximity_only: readonly Captured[];
+  environment_only: readonly Captured[];
+}
+
+export interface ValidationLaterApart extends ValidationLater {
+  min_distance_m: number;
+}
+
+export interface ValidationByYear {
+  known_until: number;
+  known_count: number;
+  later: ValidationLater;
+  later_apart: ValidationLaterApart;
+}
+
+export interface Validation {
+  method: string;
+  site_count: number;
+  block_count: number;
+  buffer_m: number;
+  interval_percent: number;
+  captured: readonly Captured[];
+  comparisons: readonly ValidationComparison[];
+  by_distance: readonly ValidationByDistance[];
+  by_year: readonly ValidationByYear[];
+  findings: readonly string[];
+  caveats: readonly string[];
+}
+
+export interface SourceInfo {
+  dataset_id: string;
+  title: string;
+  attribution: readonly string[];
+  retrieved_at: string | null;
+}
+
+export interface Meta {
+  analysis: AnalysisInfo;
+  study_area: { name: string; bounds: Bounds; land_area_m2: number };
+  grid: { cell_size_m: number; crs: string; cell_count: number };
+  layers: MetaLayers;
+  metrics: readonly Metric[];
+  heritage_types: readonly HeritageTypeInfo[];
+  validation: Validation | null;
+  limitations: readonly string[];
+  sources: readonly SourceInfo[];
+}
+
+/* ---------------------------------------------------------------- 격자 상세 (4장) */
+
+export interface RiskValue extends LevelValue {
+  dominant_type: HeritageTypeKey;
+}
+
+export interface Deduction {
+  key: string;
+  label: string;
+  points: number;
+  scope: "city" | "cell";
+}
+
+export interface ConfidenceValue extends LevelValue {
+  deductions: readonly Deduction[];
+}
+
+export interface Factor {
+  feature: string;
+  name: string;
+  value: number;
+  unit: string;
+  range_min: number | null;
+  range_max: number | null;
+  site_percent: number | null;
+  area_percent: number | null;
+}
+
+export interface RuleGrade {
+  feature: string;
+  name: string;
+  value: number;
+  unit: string;
+  grade: Level;
+}
+
+export interface EnvironmentComponent {
+  key: "environment";
+  name: string;
+  score: number;
+  factors: readonly Factor[];
+}
+
+export interface ProximityComponent {
+  key: "proximity";
+  name: string;
+  score: number;
+  nearest_site_m: number;
+  decay_m: number;
+}
+
+export interface RuleComponent {
+  key: "rule";
+  name: string;
+  score: number;
+  grades: readonly RuleGrade[];
+  source: { title: string; url: string };
+}
+
+export type CellComponent = EnvironmentComponent | ProximityComponent | RuleComponent;
+
+export interface CellType {
+  key: HeritageTypeKey;
+  name: string;
+  score: number;
+  level: Level;
+  label: string;
+  site_count: number;
+  small_sample: boolean;
+  components: readonly CellComponent[];
+}
+
+export interface TerrainValue {
+  key: string;
+  name: string;
+  value: number;
+  unit: string;
+  source_id: string;
+}
+
+export interface MissingInput {
+  key: string;
+  name: string;
+}
+
+export interface HeritageRef {
+  code: string;
+  name: string;
+  designation: string;
+  zone: ZoneKind;
+  type: HeritageTypeKey | null;
+  era: string | null;
+}
+
+export interface NearbyHeritage extends HeritageRef {
+  distance_m: number;
+}
+
+export interface Warning {
+  code: string;
+  message: string;
+}
+
+export interface CellDetail {
+  cell_id: string;
+  analysis: AnalysisInfo;
+  center: LonLat;
+  polygon: PolygonGeometry;
+  risk: RiskValue;
+  environment: LevelValue;
+  confidence: ConfidenceValue;
+  uncertainty: LevelValue;
+  types: readonly CellType[];
+  terrain: readonly TerrainValue[];
+  missing_inputs: readonly MissingInput[];
+  heritage: { overlaps: readonly HeritageRef[]; nearest: NearbyHeritage | null };
+  warnings: readonly Warning[];
+  limitations: readonly string[];
+  source_ids: readonly string[];
+}
+
+/* ---------------------------------------------------------------- 구역 분석 (6장) */
+
+export type DevelopmentType =
+  | "housing"
+  | "commercial"
+  | "industrial"
+  | "road"
+  | "public"
+  | "energy"
+  | "other";
+
+/** 요청에서는 숫자 항목을 생략하거나 `null`로 줄 수 있다. 응답은 모든 항목이 있다. */
+export interface ZoneConditions {
+  development_type: DevelopmentType;
+  building_area_m2?: number | null;
+  infrastructure_area_m2?: number | null;
+  floors_above?: number | null;
+  floors_below?: number | null;
+  excavation_depth_m?: number | null;
+}
+
+export interface ZoneRequest {
+  name: string;
+  geometry: PolygonGeometry;
+  buffer_m?: number;
+  conditions: ZoneConditions;
+}
+
+export interface ClassShare {
+  level: Level;
+  label: string;
+  area_m2: number;
+  percent: number;
+}
+
+export interface RiskSummary {
+  mean: number;
+  max: number;
+  max_cell_id: string;
+  classes: readonly ClassShare[];
+}
+
+export interface EnvironmentSummary {
+  mean: number;
+  max: number;
+  classes: readonly ClassShare[];
+}
+
+export interface TypeSummary {
+  key: HeritageTypeKey;
+  name: string;
+  mean: number;
+  max: number;
+  classes: readonly ClassShare[];
+}
+
+export interface ConfidenceSummary {
+  mean: number;
+  min: number;
+  classes: readonly ClassShare[];
+}
+
+export interface UncertaintySummary {
+  mean: number;
+  max: number;
+  classes: readonly ClassShare[];
+}
+
+export interface ZonePart {
+  area_m2: number;
+  risk: RiskSummary;
+  environment: EnvironmentSummary;
+  types: readonly TypeSummary[];
+  confidence: ConfidenceSummary;
+  uncertainty: UncertaintySummary;
+}
+
+/** 구역 바깥 띠. 분석할 육지가 없으면 `area_m2`가 0이고 지표는 `null`이다. */
+export interface ZoneSurroundings {
+  buffer_m: number;
+  area_m2: number;
+  risk: RiskSummary | null;
+  environment: EnvironmentSummary | null;
+  types: readonly TypeSummary[] | null;
+  confidence: ConfidenceSummary | null;
+  uncertainty: UncertaintySummary | null;
+}
+
+export interface ZoneInfo {
+  name: string;
+  area_m2: number;
+  perimeter_m: number;
+  center: LonLat;
+  bounds: Bounds;
+  analyzed_area_m2: number;
+  excluded_area_m2: number;
+  outside_area_m2: number;
+  cell_count: number;
+}
+
+export interface ZoneOverlap extends HeritageRef {
+  overlap_area_m2: number;
+}
+
+export interface ZoneTerrain {
+  key: string;
+  name: string;
+  unit: string;
+  mean: number;
+  min: number;
+  max: number;
+}
+
+export interface ZoneImpact {
+  conditions: Required<ZoneConditions>;
+  excavation_area_m2: number;
+  excavation_area_assumed: boolean;
+  excavation_volume_m3: number | null;
+  high_risk_area_m2: number;
+  excavation_in_high_risk_m2: { min: number; max: number };
+  avoidable_by_layout: boolean | null;
+}
+
+export type CheckStatus = "may_apply" | "not_indicated" | "unknown";
+
+export interface LawRef {
+  title: string;
+  url: string;
+}
+
+export interface ZoneCheck {
+  key: string;
+  status: CheckStatus;
+  title: string;
+  detail: string;
+  laws: readonly LawRef[];
+}
+
+export interface Recommendation {
+  key: string;
+  text: string;
+  notes: readonly string[];
+}
+
+export interface ZoneAnalysis {
+  analysis: AnalysisInfo;
+  analyzed_at: string;
+  zone: ZoneInfo;
+  inside: ZonePart;
+  surroundings: ZoneSurroundings;
+  heritage: {
+    overlaps: readonly ZoneOverlap[];
+    nearby: readonly NearbyHeritage[];
+    nearest: NearbyHeritage | null;
+  };
+  terrain: readonly ZoneTerrain[];
+  impact: ZoneImpact;
+  checks: readonly ZoneCheck[];
+  recommendation: Recommendation;
+  warnings: readonly Warning[];
+  limitations: readonly string[];
+  law_checked_on: string;
+  source_ids: readonly string[];
+}

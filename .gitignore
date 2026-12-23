@@ -1,0 +1,35 @@
+# 비밀 정보
+.env
+.env.*
+!.env.example
+
+# 데이터 (원본과 산출물은 커밋하지 않는다. docs/DECISIONS/0003-data-sourcing.md)
+data/raw/
+data/build/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node / Next.js
+node_modules/
+.next/
+frontend/out/
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
+
+# 기타
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

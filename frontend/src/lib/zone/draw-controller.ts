@@ -1,0 +1,280 @@
+/**
+ * 그리기와 편집의 흐름. 지도에 붙는 그림(overlay)이라 배경지도가 바뀌면 도구를 새로 만든다.
+ * 그리는 동안에는 지도 누름이 격자를 고르지 않고, 끝나면(취소 포함) 원래대로 돌린다.
+ */
+import type { Map as MapLibreMap } from "maplibre-gl";
+import type { Bounds, PolygonGeometry } from "@/lib/api";
+import type { ReleasableOverlay } from "@/lib/map/overlays";
+import type { DrawEngine, DrawEngineEvents, DrawEngineFactory } from "./draw-engine";
+import { announce, useDrawStore, type DrawSession, type DrawingKind } from "./draw-store";
+import { boundsOf } from "./geometry";
+import { zoneMessages } from "./messages.ko";
+import { MAX_ZONES } from "./record";
+import { sameGeometry } from "./request";
+import { MAX_VERTICES, cleanRing, findShapeProblem, simplifyRing } from "./shape";
+import { useZoneStore } from "./store";
+
+const messages = zoneMessages.drawing;
+
+export type DrawOutcome = "created" | "saved" | "unchanged" | "cancelled" | "failed";
+
+export interface DrawHost {
+  setCellSelectionEnabled: (enabled: boolean) => void;
+  showBounds: (bounds: Bounds) => void;
+  /** 그리기나 편집이 끝났다(화면에서 사라져 치운 것은 빼고) */
+  onEnd: (outcome: DrawOutcome) => void;
+}
+
+/** 마지막 누름의 click·dblclick이 지나간 뒤에 지도 누름과 두 번 누르기 확대를 되돌린다(ms). */
+export const RESTORE_DELAY_MS = 400;
+/** 편집할 구역이 화면에서 이보다 작게(대각선 px) 보이면 지도를 맞춘다. */
+const MIN_EDIT_PIXELS = 80;
+
+export class DrawController implements ReleasableOverlay {
+  private map: MapLibreMap | null = null;
+  private engine: DrawEngine | null = null;
+  /** 도구를 만들기를 기다리는 동안 상황이 바뀌면 늘린다. */
+  private generation = 0;
+  /** 편집을 시작할 때의 모양과, 배경지도를 바꿀 때 지켜 두는 지금 모양 */
+  private original: PolygonGeometry | null = null;
+  private working: PolygonGeometry | null = null;
+  private lostDraft = false;
+  private holding = false;
+  private restoreTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(
+    private readonly host: DrawHost,
+    private readonly loadEngine: () => Promise<DrawEngineFactory>,
+  ) {}
+
+  private readonly events: DrawEngineEvents = {
+    onFinish: (geometry) => this.complete(geometry),
+    onChange: () => useDrawStore.setState({ problem: null }),
+    onNotice: (notice) => this.warn(messages.notices[notice]),
+  };
+
+  async start(shape: DrawingKind): Promise<void> {
+    if (useZoneStore.getState().zones.length >= MAX_ZONES) return;
+    this.begin({ type: "draw", shape });
+    announce(messages.hints[shape]);
+    await this.mount();
+  }
+
+  async edit(zoneId: string): Promise<void> {
+    const zone = useZoneStore.getState().zones.find((item) => item.id === zoneId);
+    if (!zone) return;
+    this.begin({ type: "edit", zoneId, deleting: false });
+    this.original = zone.geometry;
+    this.working = zone.geometry;
+    useZoneStore.getState().selectZone(zoneId);
+    this.frame(zone.geometry);
+    announce(messages.hints.edit);
+    await this.mount();
+  }
+
+  /** "그리기 완료", "편집 완료", 지도에서의 Enter */
+  finish(): void {
+    const { session } = useDrawStore.getState();
+    if (!session || !this.engine) return;
+    if (session.type === "edit") {
+      this.save(session.zoneId, this.engine);
+      return;
+    }
+    const geometry = this.engine.current();
+    if (geometry) this.complete(geometry);
+    else if (session.shape === "polygon") this.warn(messages.notices.needThreePoints);
+  }
+
+  cancel(): void {
+    const { session } = useDrawStore.getState();
+    if (!session) return;
+    this.end("cancelled", session.type === "draw" ? messages.notices.drawCancelled : messages.notices.editCancelled);
+  }
+
+  setDeleting(deleting: boolean): void {
+    const { session } = useDrawStore.getState();
+    if (session?.type !== "edit") return;
+    useDrawStore.setState({ session: { ...session, deleting }, problem: null });
+    this.engine?.setDeleting(deleting);
+    announce(deleting ? messages.hints.delete : messages.hints.edit);
+  }
+
+  dismiss(): void {
+    useDrawStore.setState({ failure: null });
+  }
+
+  /** 화면에서 사라진다. 기다리지 않고 모두 원래대로 돌린다. */
+  dispose(): void {
+    this.generation += 1;
+    this.destroyEngine();
+    clearTimeout(this.restoreTimer);
+    useDrawStore.setState({ session: null, problem: null, failure: null });
+    this.restore();
+  }
+
+  attach(map: MapLibreMap): void {
+    this.map = map;
+    if (!useDrawStore.getState().session) return;
+    if (this.lostDraft) {
+      this.lostDraft = false;
+      this.warn(messages.notices.basemapChanged);
+    }
+    void this.mount();
+  }
+
+  /** 배경지도를 바꾸기 직전: 도구를 치우고, 고치던 모양은 지켜 둔다. */
+  release(): void {
+    this.generation += 1;
+    if (this.engine) {
+      if (useDrawStore.getState().session?.type === "edit") this.working = this.engine.current() ?? this.working;
+      else if (this.engine.hasDraft()) this.lostDraft = true;
+      this.destroyEngine();
+    }
+    this.map = null;
+  }
+
+  detach(): void {
+    this.release();
+  }
+
+  private begin(session: DrawSession): void {
+    this.generation += 1;
+    this.destroyEngine();
+    clearTimeout(this.restoreTimer);
+    this.original = null;
+    this.working = null;
+    this.lostDraft = false;
+    useDrawStore.setState({ session, problem: null, failure: null });
+    this.holding = true;
+    this.host.setCellSelectionEnabled(false);
+  }
+
+  private async mount(): Promise<void> {
+    const generation = ++this.generation;
+    let factory: DrawEngineFactory;
+    try {
+      factory = await this.loadEngine();
+    } catch {
+      console.error("그리기 도구를 불러오지 못했습니다.");
+      if (generation === this.generation) this.fail();
+      return;
+    }
+    const { session } = useDrawStore.getState();
+    const map = this.map;
+    // 기다리는 동안 취소했거나 스타일이 바뀌는 중이면 그만둔다(다음 attach가 다시 부른다).
+    if (generation !== this.generation || !session || !map || this.engine) return;
+    let engine: DrawEngine | null = null;
+    try {
+      engine = factory(map, this.events);
+      if (session.type === "draw") {
+        engine.draw(session.shape);
+      } else {
+        engine.edit(this.working!);
+        engine.setDeleting(session.deleting);
+      }
+    } catch {
+      // 오류 문장에는 좌표가 있을 수 있어 남기지 않는다.
+      console.error("지도에서 그리기를 시작하지 못했습니다.");
+      this.engine = engine;
+      this.fail();
+      return;
+    }
+    this.engine = engine;
+    map.doubleClickZoom.disable();
+    map.getCanvas().focus({ preventScroll: true });
+  }
+
+  private complete(geometry: PolygonGeometry): void {
+    const { session } = useDrawStore.getState();
+    if (session?.type !== "draw" || !this.engine) return;
+    let ring = cleanRing(geometry.coordinates[0] ?? []);
+    if (session.shape === "freehand") ring = simplifyRing(ring, MAX_VERTICES);
+    const shaped: PolygonGeometry = { type: "Polygon", coordinates: [ring] };
+    const problem = findShapeProblem(shaped);
+    if (problem) {
+      this.engine.reset();
+      this.warn(messages.problems[problem]);
+      return;
+    }
+    const id = useZoneStore.getState().addZone(shaped);
+    const zone = useZoneStore.getState().zones.find((item) => item.id === id);
+    if (!zone) {
+      this.fail(zoneMessages.list.full(MAX_ZONES));
+      return;
+    }
+    this.end("created", messages.notices.created(zone.name));
+  }
+
+  private save(zoneId: string, engine: DrawEngine): void {
+    const geometry = engine.current() ?? this.working!;
+    const shaped: PolygonGeometry = { type: "Polygon", coordinates: [cleanRing(geometry.coordinates[0] ?? [])] };
+    const problem = findShapeProblem(shaped);
+    if (problem) {
+      this.warn(messages.editProblems[problem]);
+    } else if (this.original && sameGeometry(this.original, shaped)) {
+      this.end("unchanged", messages.notices.unchanged);
+    } else {
+      useZoneStore.getState().updateGeometry(zoneId, shaped);
+      this.end("saved", messages.notices.saved);
+    }
+  }
+
+  private frame(geometry: PolygonGeometry): void {
+    const map = this.map;
+    if (!map) return;
+    const [west, south, east, north] = boundsOf(geometry);
+    const view = map.getBounds();
+    const from = map.project([west, south]);
+    const to = map.project([east, north]);
+    const visible = view.contains([west, south]) && view.contains([east, north]);
+    if (!visible || Math.hypot(to.x - from.x, to.y - from.y) < MIN_EDIT_PIXELS) {
+      this.host.showBounds([west, south, east, north]);
+    }
+  }
+
+  private warn(problem: string): void {
+    useDrawStore.setState({ problem });
+    announce(problem);
+  }
+
+  private fail(message: string = messages.notices.unavailable): void {
+    if (useDrawStore.getState().session) this.end("failed", message, message);
+  }
+
+  private end(outcome: DrawOutcome, announcement: string, failure: string | null = null): void {
+    this.generation += 1;
+    this.destroyEngine();
+    this.original = null;
+    this.working = null;
+    this.lostDraft = false;
+    useDrawStore.setState({ session: null, problem: null, failure });
+    announce(announcement);
+    clearTimeout(this.restoreTimer);
+    this.restoreTimer = setTimeout(() => this.restore(), RESTORE_DELAY_MS);
+    this.host.onEnd(outcome);
+  }
+
+  private destroyEngine(): void {
+    const engine = this.engine;
+    this.engine = null;
+    if (!engine) return;
+    try {
+      engine.destroy();
+    } catch {
+      console.error("그리기 도구를 치우지 못했습니다.");
+    }
+    const map = this.map;
+    if (!map) return;
+    // 끄는 중에 치웠으면 지도 끌기가 꺼진 채 남는다. 도구가 두 번 누르기 확대를 켜 두므로 다시 끈다.
+    map.dragPan.enable();
+    map.doubleClickZoom.disable();
+    map.getCanvas().style.removeProperty("cursor");
+  }
+
+  private restore(): void {
+    if (!this.holding) return;
+    this.holding = false;
+    this.host.setCellSelectionEnabled(true);
+    this.map?.doubleClickZoom.enable();
+  }
+}
