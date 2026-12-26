@@ -78,7 +78,7 @@ def current_option(name: str) -> str | None:
 
 
 @contextmanager
-def _gdal_messages() -> Iterator[list[str]]:
+def gdal_messages() -> Iterator[list[str]]:
     """GDAL이 예외 없이 로그로만 알리는 HTTP 상태를 놓치지 않으려고 모은다."""
     messages: list[str] = []
 
@@ -106,7 +106,7 @@ def _causes(exc: BaseException) -> list[str]:
     return texts
 
 
-def _failure(exc: BaseException, messages: list[str], source: str, label: str) -> IngestError:
+def read_failure(exc: BaseException, messages: list[str], source: str, label: str) -> IngestError:
     for text in [*_causes(exc), *messages]:
         if (found := _REFUSAL.search(text)) is not None:
             host = urlsplit(source).hostname or source
@@ -237,7 +237,7 @@ def read_mosaic(
     used: list[str] = []
     out = np.empty((0, 0), dtype=dtype)
     covered = np.zeros((0, 0), dtype=np.bool_)
-    with _gdal_messages() as messages, rasterio.Env(**GDAL_OPTIONS):
+    with gdal_messages() as messages, rasterio.Env(**GDAL_OPTIONS):
         for source in sources:
             try:
                 with rasterio.open(gdal_path(source)) as dataset:
@@ -249,7 +249,7 @@ def read_mosaic(
                     if _copy_tile(dataset, grid, source, label, out, covered):
                         used.append(source)
             except (rasterio.errors.RasterioError, CPLE_BaseError, OSError) as exc:
-                raise _failure(exc, messages, source, label) from exc
+                raise read_failure(exc, messages, source, label) from exc
     if grid is None:  # sources가 비어 있지 않고 오류는 위에서 올라가므로 여기 오지 않는다.
         raise ValueError("타일을 읽지 못했습니다.")
     return Mosaic(out, grid.transform, covered, tuple(used))

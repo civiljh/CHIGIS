@@ -1,7 +1,8 @@
 /**
- * 배경지도 스타일(JSON)을 받아 검증하고 한국어 지명으로 바꾸는 함수 모음.
+ * 배경지도 스타일(JSON)을 받아 검증하고 지명을 화면의 언어로 바꾸는 함수 모음.
  * maplibre-gl을 불러오지 않으므로 브라우저 밖(vitest)에서도 실행된다.
  */
+import { currentLanguage, type Language } from "@/lib/i18n/language";
 
 export type JsonObject = Record<string, unknown>;
 
@@ -57,14 +58,15 @@ export function isStyleJson(value: unknown): value is StyleJson {
   );
 }
 
-// ---- 한국어 지명 ------------------------------------------------------------
+// ---- 지명 ------------------------------------------------------------------
 
 /** `name`, `name:ko`, `name:latin`, `name_en` 같은 지명 속성 이름. `ref`, `housename` 등은 해당하지 않는다. */
 const NAME_PROPERTY = /^name(?:[:_].*)?$/;
 /** 예전 문자열 표기의 지명 토큰. 예: `{name}`, `{name:latin}` */
 const NAME_TOKEN = /\{name(?:[:_][^}]*)?\}/;
 
-function referencesPlaceName(value: unknown): boolean {
+/** `text-field`가 지명 속성을 쓰는가 */
+export function referencesPlaceName(value: unknown): boolean {
   if (typeof value === "string") return NAME_TOKEN.test(value);
   if (Array.isArray(value)) {
     const [operator, property] = value;
@@ -77,23 +79,28 @@ function referencesPlaceName(value: unknown): boolean {
   return false;
 }
 
-/** 한글 이름이 있으면 그것을, 없으면 현지 이름을 쓴다. 레이어마다 새 배열을 만든다. */
-function koreanNameExpression(): unknown[] {
-  return ["coalesce", ["get", "name:ko"], ["get", "name"]];
+/**
+ * 그 언어의 지명 표현식. 한국어는 한글 이름을, 영어는 영어·로마자 이름을 먼저 쓰고 없으면 현지 이름을 쓴다.
+ * 레이어마다 새 배열을 만든다.
+ */
+export function placeNameExpression(language: Language): unknown[] {
+  return language === "en"
+    ? ["coalesce", ["get", "name:en"], ["get", "name:latin"], ["get", "name"]]
+    : ["coalesce", ["get", "name:ko"], ["get", "name"]];
 }
 
 /**
- * 지명을 쓰는 `text-field`만 한국어 우선 표현식으로 바꾼 새 스타일을 돌려준다.
+ * 지명을 쓰는 `text-field`만 그 언어의 표현식으로 바꾼 새 스타일을 돌려준다. 이미 바꾼 스타일에 다시 해도 된다.
  * 도로 번호(`ref`)처럼 지명이 아닌 표기와 입력 객체는 건드리지 않는다.
  */
-export function toKoreanLabels(style: StyleJson): StyleJson {
+export function localizeLabels(style: StyleJson, language: Language): StyleJson {
   const converted = structuredClone(style);
   for (const layer of converted.layers) {
     if (layer["type"] !== "symbol") continue;
     const layout = layer["layout"];
     if (!isPlainObject(layout)) continue;
     if (referencesPlaceName(layout["text-field"])) {
-      layout["text-field"] = koreanNameExpression();
+      layout["text-field"] = placeNameExpression(language);
     }
   }
   return converted;
@@ -126,7 +133,7 @@ function createAbortError(): DOMException {
   return new DOMException("배경지도 스타일 요청이 취소되었습니다.", "AbortError");
 }
 
-/** 스타일 JSON을 제한 시간 안에 받아 구조를 검증한다. 한국어 변환은 하지 않는다. */
+/** 스타일 JSON을 제한 시간 안에 받아 구조를 검증한다. 지명은 바꾸지 않는다. */
 export async function fetchStyleJson(
   url: string,
   options: FetchStyleOptions = {},
@@ -200,10 +207,12 @@ export async function fetchStyleJson(
   }
 }
 
-/** 스타일을 받아 검증하고, 지명을 한국어만 표시하도록 바꾼다. */
+export const toKoreanLabels = (style: StyleJson): StyleJson => localizeLabels(style, "ko");
+
+/** 스타일을 받아 검증하고, 지명을 화면의 언어로 바꾼다. */
 export async function loadBasemapStyle(
   url: string,
   options: FetchStyleOptions = {},
 ): Promise<StyleJson> {
-  return toKoreanLabels(await fetchStyleJson(url, options));
+  return localizeLabels(await fetchStyleJson(url, options), currentLanguage());
 }

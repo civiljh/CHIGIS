@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/button";
+import { HeritageRelationLink, isFirstOfCode } from "@/components/graph/relation-link";
 import { ExternalLink, LevelBar, Section } from "@/components/ui";
 import type {
   ClassShare,
@@ -12,13 +13,17 @@ import type {
   ZoneSurroundings,
 } from "@/lib/api";
 import { formatArea, formatCount, formatDate, formatDateTime, formatDistance, formatPercent, formatScore } from "@/lib/format";
+import { useLanguage } from "@/lib/i18n/language";
+import { mixedText } from "@/lib/i18n/mixed-text";
+import { ENGLISH_NOTES } from "@/lib/zone/english-notes";
 import {
   CHECK_STATUS_LABELS,
   DATA_STATUS_LABELS,
   DEVELOPMENT_TYPE_LABELS,
   ZONE_KIND_LABELS,
   zoneMessages,
-} from "@/lib/zone/messages.ko";
+} from "@/lib/zone/messages";
+import { ServerText, useEnglishServerText } from "./server-text";
 
 const messages = zoneMessages.result;
 
@@ -40,10 +45,13 @@ function DataTable({
   caption,
   headers,
   rows,
+  serverTitles = false,
 }: {
   caption: string;
   headers: readonly string[];
   rows: readonly (readonly string[])[];
+  /** 줄 제목이 서버가 준 말인지(영어 화면에 남은 한국어를 표시한다) */
+  serverTitles?: boolean;
 }) {
   return (
     <table className="mt-2 w-full border-collapse text-[13px]">
@@ -65,7 +73,7 @@ function DataTable({
         {rows.map(([title, ...cells]) => (
           <tr key={title}>
             <th scope="row" className="border-b border-line py-1 text-left font-normal">
-              {title}
+              {serverTitles ? <ServerText>{title!}</ServerText> : title}
             </th>
             {cells.map((cell, index) => (
               <td key={headers[index + 1]} className="border-b border-line py-1 text-right tabular-nums">
@@ -108,6 +116,7 @@ function RiskSection({ inside, onOpenCell }: { inside: ZonePart; onOpenCell: (ce
     <Section heading={messages.riskHeading}>
       <LevelBar metric="risk" shares={risk.classes} label={messages.riskBar} />
       <DataTable
+        serverTitles
         caption={messages.tableCaption}
         headers={[messages.levelColumn, messages.areaColumn, messages.percentColumn]}
         rows={risk.classes.map((share) => [share.label, formatArea(share.area_m2), formatPercent(share.percent)])}
@@ -234,6 +243,7 @@ function TypesSection({ types }: { types: readonly TypeSummary[] }) {
   return (
     <Section heading={messages.typesHeading}>
       <DataTable
+        serverTitles
         caption={messages.typesCaption}
         headers={[messages.typeColumn, messages.mean, messages.highest]}
         rows={types.map((type) => [type.name, formatScore(type.mean), formatScore(type.max)])}
@@ -246,11 +256,15 @@ function HeritageItem({
   item,
   types,
   measure,
+  linked = true,
 }: {
   item: HeritageRef;
   types: readonly TypeSummary[];
   measure: string;
+  /** 관계 화면으로 가는 링크를 둘지 */
+  linked?: boolean;
 }) {
+  const language = useLanguage();
   const facts = [
     item.designation,
     ZONE_KIND_LABELS[item.zone],
@@ -259,9 +273,13 @@ function HeritageItem({
   ];
   return (
     <li className="border-b border-line py-1">
-      <p className="m-0 font-medium">{item.name}</p>
-      <p className="m-0 text-[13px] text-ink-2">{facts.filter(Boolean).join(" · ")}</p>
+      <p className="m-0 font-medium">
+        <ServerText>{item.name}</ServerText>
+      </p>
+      {/* 화면의 말(구역 종류)과 서버의 말이 섞여 있어 한국어만 감싼다. */}
+      <p className="m-0 text-[13px] text-ink-2">{mixedText(facts.filter(Boolean).join(" · "), language)}</p>
       <p className="m-0 text-[13px]">{measure}</p>
+      {linked ? <HeritageRelationLink code={item.code} name={item.name} /> : null}
     </li>
   );
 }
@@ -270,23 +288,26 @@ const itemKey = (item: HeritageRef) => `${item.code}-${item.zone}`;
 const distanceText = (meters: number) => (meters === 0 ? messages.touching : formatDistance(meters));
 
 function HeritageSection({ analysis }: { analysis: ZoneAnalysis }) {
+  const english = useEnglishServerText();
   const { overlaps, nearby, nearest } = analysis.heritage;
   const { types } = analysis.inside;
   const distance = formatDistance(analysis.surroundings.buffer_m);
   const byDistance = [...nearby].sort((a, b) => a.distance_m - b.distance_m);
   return (
     <Section heading={messages.heritageHeading}>
+      {english ? <Note>{ENGLISH_NOTES.names}</Note> : null}
       <SubHeading>{messages.overlapsHeading}</SubHeading>
       {overlaps.length === 0 ? (
         <p className="m-0">{messages.noOverlaps}</p>
       ) : (
         <ul className="m-0 list-none p-0">
-          {overlaps.map((item) => (
+          {overlaps.map((item, index) => (
             <HeritageItem
               key={itemKey(item)}
               item={item}
               types={types}
               measure={`${messages.overlapArea} ${formatArea(item.overlap_area_m2)}`}
+              linked={isFirstOfCode(overlaps, index)}
             />
           ))}
         </ul>
@@ -296,8 +317,14 @@ function HeritageSection({ analysis }: { analysis: ZoneAnalysis }) {
         <p className="m-0">{messages.noNearby(distance)}</p>
       ) : (
         <ul className="m-0 list-none p-0">
-          {byDistance.map((item) => (
-            <HeritageItem key={itemKey(item)} item={item} types={types} measure={distanceText(item.distance_m)} />
+          {byDistance.map((item, index) => (
+            <HeritageItem
+              key={itemKey(item)}
+              item={item}
+              types={types}
+              measure={distanceText(item.distance_m)}
+              linked={isFirstOfCode(byDistance, index)}
+            />
           ))}
         </ul>
       )}
@@ -322,7 +349,7 @@ function ImpactSection({ impact }: { impact: ZoneAnalysis["impact"] }) {
     [messages.excavationRow, formatArea(impact.excavation_area_m2)],
   ];
   if (impact.excavation_volume_m3 !== null) {
-    rows.push([messages.volumeRow, `${formatCount(Math.floor(impact.excavation_volume_m3))}㎥`]);
+    rows.push([messages.volumeRow, messages.volumeValue(formatCount(Math.floor(impact.excavation_volume_m3)))]);
   }
   if (hasHigh) {
     rows.push(
@@ -350,8 +377,10 @@ const STATUS_STYLES = {
 } as const;
 
 function ChecksSection({ analysis }: { analysis: ZoneAnalysis }) {
+  const english = useEnglishServerText();
   return (
     <Section heading={messages.checksHeading}>
+      {english && analysis.checks.some((check) => check.laws.length > 0) ? <Note>{ENGLISH_NOTES.laws}</Note> : null}
       <ul className="m-0 list-none p-0">
         {analysis.checks.map((check) => (
           <li key={check.key} className="border-b border-line py-2">
@@ -359,15 +388,21 @@ function ChecksSection({ analysis }: { analysis: ZoneAnalysis }) {
               <span className={`mr-1 inline-block rounded-[3px] border px-1.5 text-[13px] ${STATUS_STYLES[check.status]}`}>
                 {CHECK_STATUS_LABELS[check.status]}
               </span>{" "}
-              <span className="font-medium">{check.title}</span>
+              <span className="font-medium">
+                <ServerText>{check.title}</ServerText>
+              </span>
             </p>
-            <p className="m-0 mt-1">{check.detail}</p>
+            <p className="m-0 mt-1">
+              <ServerText>{check.detail}</ServerText>
+            </p>
             {check.laws.length > 0 ? (
               /* 따로 있는 링크이므로 누르는 높이를 32px 이상으로 한다. */
               <ul className="m-0 mt-1 list-none p-0 text-[13px] [&_a]:inline-flex [&_a]:min-h-8 [&_a]:items-center">
                 {check.laws.map((law) => (
                   <li key={law.url + law.title}>
-                    <ExternalLink href={law.url}>{law.title}</ExternalLink>
+                    <ExternalLink href={law.url}>
+                      <ServerText>{law.title}</ServerText>
+                    </ExternalLink>
                   </li>
                 ))}
               </ul>
@@ -381,11 +416,14 @@ function ChecksSection({ analysis }: { analysis: ZoneAnalysis }) {
 }
 
 function LimitsSection({ analysis, meta }: { analysis: ZoneAnalysis; meta: Meta | null }) {
+  const language = useLanguage();
   return (
     <Section heading={messages.limitsHeading}>
       <ul className="m-0 list-disc pl-5">
         {analysis.limitations.map((limitation) => (
-          <li key={limitation}>{limitation}</li>
+          <li key={limitation}>
+            <ServerText>{limitation}</ServerText>
+          </li>
         ))}
       </ul>
       <SubHeading>{messages.sourcesHeading}</SubHeading>
@@ -397,10 +435,10 @@ function LimitsSection({ analysis, meta }: { analysis: ZoneAnalysis; meta: Meta 
             const source = meta.sources.find((item) => item.dataset_id === id);
             return (
               <li key={id} className="border-b border-line py-1">
-                <p className="m-0">{source ? source.title : `${messages.unknownSource} (${id})`}</p>
+                <p className="m-0">{source ? mixedText(source.title, language) : `${messages.unknownSource} (${id})`}</p>
                 {source?.attribution.map((line) => (
                   <p key={line} className="m-0 text-[13px] text-ink-2">
-                    {line}
+                    {mixedText(line, language)}
                   </p>
                 ))}
                 {source ? (

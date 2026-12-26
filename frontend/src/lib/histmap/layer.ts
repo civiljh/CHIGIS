@@ -29,18 +29,36 @@ export function historySource(map: HistoryMap, base: string = window.location.or
 export class HistoryLayer implements ReleasableOverlay {
   private map: MapLibreMap | null = null;
 
+  private current: HistoryMap;
+
   constructor(
-    readonly info: HistoryMap,
+    info: HistoryMap,
     private opacity: number,
     private readonly onTileError: (failed: boolean) => void,
-  ) {}
+  ) {
+    this.current = info;
+  }
+
+  get info(): HistoryMap {
+    return this.current;
+  }
+
+  /** 타일은 그대로인 새 정보(언어를 바꿔 다시 받은 것): 소스를 다시 넣지 않고 출처 표기만 고친다. */
+  update(info: HistoryMap): void {
+    this.current = info;
+    const source = this.map?.getSource(HISTORY_ID) as { attribution?: string } | undefined;
+    const { attribution } = historySource(info);
+    if (!this.map || !source || source.attribution === attribution) return;
+    source.attribution = attribution;
+    this.map.fire("styledata", { dataType: "style" });
+  }
 
   attach(map: MapLibreMap, beforeId: string | undefined): void {
     this.release();
     this.map = map;
     map.on("error", this.handleError);
     this.onTileError(false);
-    if (!map.getSource(HISTORY_ID)) map.addSource(HISTORY_ID, historySource(this.info));
+    if (!map.getSource(HISTORY_ID)) map.addSource(HISTORY_ID, historySource(this.current));
     if (!map.getLayer(HISTORY_ID)) {
       map.addLayer(
         { id: HISTORY_ID, type: "raster", source: HISTORY_ID, paint: { "raster-opacity": this.opacity } },

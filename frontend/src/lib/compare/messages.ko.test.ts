@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareMessages } from "./messages.ko";
+import { compareKo as compareMessages } from "./messages.ko";
 
 /** 함수로 만드는 문구는 받는 개수만큼 예시 값을 넣어 모은다. */
 function collect(value: unknown, path: string): [string, string][] {

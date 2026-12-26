@@ -1,0 +1,445 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-24",
+  "analysis_id": "R1-0000000000",
+  "inputs": {
+    "context_sha256": "f48cea80cf966943663067770b022845d8da58857a47439ca3386e0a4e54bf34",
+    "attributes_sha256": "7391452df3fe96c08f0e1fcf6f6fa4d5ae5af8c5101e526ec89f1b1431c5185c",
+    "descriptions_sha256": "6bf2727dd3ef62bff76a656da8b41bb69ff2163bbfd5331634038234fdc77c1d",
+    "dictionary_sha256": "d6325e476c2d1155e99a61a186932af65ecf5ed87b4b5bddde3717b688bf545c",
+    "dictionary_version": 1
+  },
+  "spatial": {
+    "near_distance_m": 500.0,
+    "method": "shapely",
+    "postgis_version": null,
+    "verified": false
+  },
+  "heritage": [
+    {
+      "code": "90000000000000001",
+      "name": "경주 분황사 시험탑",
+      "designation": "시험지정",
+      "type": "buddhist",
+      "era": "신라",
+      "lon": 129.493086,
+      "lat": 35.82043,
+      "relocated": false
+    },
+    {
+      "code": "90000000000000002",
+      "name": "경주 시험 석불",
+      "designation": "시험지정",
+      "type": "buddhist",
+      "era": null,
+      "lon": 129.492747,
+      "lat": 35.820165,
+      "relocated": true
+    },
+    {
+      "code": "90000000000000003",
+      "name": "경주 시험 절터",
+      "designation": "시험지정",
+      "type": null,
+      "era": null,
+      "lon": 129.494463,
+      "lat": 35.820182,
+      "relocated": false
+    },
+    {
+      "code": "90000000000000004",
+      "name": "경주 감은사지 시험터",
+      "designation": "시험지정",
+      "type": null,
+      "era": null,
+      "lon": 129.496123,
+      "lat": 35.820154,
+      "relocated": false
+    },
+    {
+      "code": "90000000000000005",
+      "name": "전홍유후설총묘",
+      "designation": "시험지정",
+      "type": "tomb",
+      "era": null,
+      "lon": 129.548121,
+      "lat": 35.819279,
+      "relocated": false
+    },
+    {
+      "code": "90000000000000006",
+      "name": "경주 시험 고분",
+      "designation": "시험지정",
+      "type": "tomb",
+      "era": null,
+      "lon": 129.558958,
+      "lat": 35.818914,
+      "relocated": false
+    }
+  ],
+  "entities": [
+    {
+      "id": "person:경덕왕",
+      "kind": "person",
+      "name": "경덕왕",
+      "role": "왕",
+      "dynasty": "신라",
+      "reign_start": 742,
+      "in_gyeongju": null,
+      "place": null,
+      "category": null
+    },
+    {
+      "id": "person:김대성",
+      "kind": "person",
+      "name": "김대성",
+      "role": "재상",
+      "dynasty": "신라",
+      "reign_start": null,
+      "in_gyeongju": null,
+      "place": null,
+      "category": null
+    },
+    {
+      "id": "person:선덕여왕",
+      "kind": "person",
+      "name": "선덕여왕",
+      "role": "왕",
+      "dynasty": "신라",
+      "reign_start": 632,
+      "in_gyeongju": null,
+      "place": null,
+      "category": null
+    },
+    {
+      "id": "person:설총",
+      "kind": "person",
+      "name": "설총",
+      "role": "학자",
+      "dynasty": "신라",
+      "reign_start": null,
+      "in_gyeongju": null,
+      "place": null,
+      "category": null
+    },
+    {
+      "id": "person:원효",
+      "kind": "person",
+      "name": "원효",
+      "role": "승려",
+      "dynasty": "신라",
+      "reign_start": null,
+      "in_gyeongju": null,
+      "place": null,
+      "category": null
+    },
+    {
+      "id": "person:조선 중종",
+      "kind": "person",
+      "name": "조선 중종",
+      "role": "왕",
+      "dynasty": "조선",
+      "reign_start": 1506,
+      "in_gyeongju": null,
+      "place": null,
+      "category": null
+    },
+    {
+      "id": "temple:감은사",
+      "kind": "temple",
+      "name": "감은사",
+      "role": null,
+      "dynasty": null,
+      "reign_start": null,
+      "in_gyeongju": true,
+      "place": null,
+      "category": null
+    },
+    {
+      "id": "temple:분황사",
+      "kind": "temple",
+      "name": "분황사",
+      "role": null,
+      "dynasty": null,
+      "reign_start": null,
+      "in_gyeongju": true,
+      "place": null,
+      "category": null
+    },
+    {
+      "id": "text:삼국유사",
+      "kind": "text",
+      "name": "삼국유사",
+      "role": null,
+      "dynasty": null,
+      "reign_start": null,
+      "in_gyeongju": null,
+      "place": null,
+      "category": "역사책"
+    }
+  ],
+  "sentences": {
+    "90000000000000001": [
+      "신라 선덕여왕 3년(634)에 지었다고 적었다.",
+      "삼국유사에는 원효가 머물렀다고 한다."
+    ],
+    "90000000000000002": [
+      "선덕여왕 때의 것이다.",
+      "원효대사의 이야기가 있다."
+    ],
+    "90000000000000003": [
+      "삼국유사에 이 절의 이야기가 있다.",
+      "경덕왕 10년(751) 김대성이 지었다."
+    ],
+    "90000000000000004": [
+      "1545년(중종 1년) 옮겼다."
+    ]
+  },
+  "mentions": [
+    {
+      "heritage": "90000000000000001",
+      "entity": "person:선덕여왕",
+      "via": [
+        "text"
+      ],
+      "occurrences": [
+        {
+          "sentence": 0,
+          "start": 3,
+          "end": 7,
+          "regnal_year": 3,
+          "year": 634,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "heritage": "90000000000000001",
+      "entity": "person:원효",
+      "via": [
+        "text"
+      ],
+      "occurrences": [
+        {
+          "sentence": 1,
+          "start": 7,
+          "end": 9,
+          "regnal_year": null,
+          "year": null,
+          "ok": null
+        }
+      ]
+    },
+    {
+      "heritage": "90000000000000001",
+      "entity": "temple:분황사",
+      "via": [
+        "name"
+      ],
+      "occurrences": []
+    },
+    {
+      "heritage": "90000000000000001",
+      "entity": "text:삼국유사",
+      "via": [
+        "text"
+      ],
+      "occurrences": [
+        {
+          "sentence": 1,
+          "start": 0,
+          "end": 4,
+          "regnal_year": null,
+          "year": null,
+          "ok": null
+        }
+      ]
+    },
+    {
+      "heritage": "90000000000000002",
+      "entity": "person:선덕여왕",
+      "via": [
+        "text"
+      ],
+      "occurrences": [
+        {
+          "sentence": 0,
+          "start": 0,
+          "end": 4,
+          "regnal_year": null,
+          "year": null,
+          "ok": null
+        }
+      ]
+    },
+    {
+      "heritage": "90000000000000002",
+      "entity": "person:원효",
+      "via": [
+        "text"
+      ],
+      "occurrences": [
+        {
+          "sentence": 1,
+          "start": 0,
+          "end": 4,
+          "regnal_year": null,
+          "year": null,
+          "ok": null
+        }
+      ]
+    },
+    {
+      "heritage": "90000000000000003",
+      "entity": "person:경덕왕",
+      "via": [
+        "text"
+      ],
+      "occurrences": [
+        {
+          "sentence": 1,
+          "start": 0,
+          "end": 3,
+          "regnal_year": 10,
+          "year": 751,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "heritage": "90000000000000003",
+      "entity": "person:김대성",
+      "via": [
+        "text"
+      ],
+      "occurrences": [
+        {
+          "sentence": 1,
+          "start": 13,
+          "end": 16,
+          "regnal_year": null,
+          "year": null,
+          "ok": null
+        }
+      ]
+    },
+    {
+      "heritage": "90000000000000003",
+      "entity": "text:삼국유사",
+      "via": [
+        "text"
+      ],
+      "occurrences": [
+        {
+          "sentence": 0,
+          "start": 0,
+          "end": 4,
+          "regnal_year": null,
+          "year": null,
+          "ok": null
+        }
+      ]
+    },
+    {
+      "heritage": "90000000000000004",
+      "entity": "person:조선 중종",
+      "via": [
+        "text"
+      ],
+      "occurrences": [
+        {
+          "sentence": 0,
+          "start": 6,
+          "end": 8,
+          "regnal_year": 1,
+          "year": 1545,
+          "ok": false
+        }
+      ]
+    },
+    {
+      "heritage": "90000000000000004",
+      "entity": "temple:감은사",
+      "via": [
+        "name"
+      ],
+      "occurrences": []
+    },
+    {
+      "heritage": "90000000000000005",
+      "entity": "person:설총",
+      "via": [
+        "name"
+      ],
+      "occurrences": []
+    }
+  ],
+  "relations": [
+    {
+      "a": "90000000000000001",
+      "b": "90000000000000002",
+      "kind": "overlap",
+      "value": 400.0
+    },
+    {
+      "a": "90000000000000001",
+      "b": "90000000000000003",
+      "kind": "near",
+      "value": 50.0
+    },
+    {
+      "a": "90000000000000001",
+      "b": "90000000000000004",
+      "kind": "near",
+      "value": 190.0
+    },
+    {
+      "a": "90000000000000002",
+      "b": "90000000000000001",
+      "kind": "inside",
+      "value": null
+    },
+    {
+      "a": "90000000000000002",
+      "b": "90000000000000003",
+      "kind": "near",
+      "value": 120.0
+    },
+    {
+      "a": "90000000000000002",
+      "b": "90000000000000004",
+      "kind": "near",
+      "value": 260.0
+    },
+    {
+      "a": "90000000000000003",
+      "b": "90000000000000004",
+      "kind": "near",
+      "value": 90.0
+    }
+  ],
+  "summary": {
+    "heritage_count": 6,
+    "entity_count": 9,
+    "mention_count": 12,
+    "relation_count": 7,
+    "ambiguous_names": [
+      {
+        "name": "선덕왕",
+        "count": 1
+      }
+    ],
+    "regnal_checked": 3,
+    "regnal_mismatched": 1,
+    "heritage_without_mention": 1,
+    "heritage_without_relation": 1
+  },
+  "notes": [
+    "선은 설명문이나 유산 이름에 그 이름이 나오거나 지정·보호구역이 겹치거나 500m 안에 있다는 뜻입니다. 역사적 관계·인과·소유·같은 시기를 증명하지 않습니다.",
+    "이 관계는 위험도·신뢰도·불확실성 계산에 쓰지 않습니다.",
+    "인물·절·문헌은 미리 정한 이름 목록에서만 찾았습니다. 목록은 AI가 만들었고 전문가의 검수를 받지 않았습니다. 목록에 없는 이름과 누구인지 가를 수 없는 이름은 빠집니다.",
+    "재위 연도와 서기가 맞지 않는 곳은 글과 연표 가운데 어느 쪽이 맞는지 판단하지 않은 것입니다.",
+    "설명문의 출처는 국가유산청이며 근거 문장만 옮겼습니다.",
+    "거리와 넓이는 지정·보호구역 도형에서 EPSG:5179로 잰 값입니다."
+  ]
+}

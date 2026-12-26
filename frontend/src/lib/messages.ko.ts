@@ -1,8 +1,8 @@
 /**
- * 화면에 보이는 모든 문구. 문구를 바꿀 때는 이 파일만 고친다(ADR-0005: 영어는 P1에서 추가).
+ * 화면 공통 문구의 한국어. 영어는 같은 모양의 messages.en.ts에 두고(ADR-0014), 다른 파일은 messages.ts만 가져온다.
  * 용어 기준: docs/KNOWN_LIMITATIONS.md "결과 해석", docs/DECISIONS/0004-risk-index.md
  */
-export const messages = {
+export const messagesKo = {
   app: {
     name: "CHIGIS",
     tagline: "경주시 문화유산 사전 검토",
@@ -11,11 +11,15 @@ export const messages = {
       "경주시에서 개발 사업을 검토할 때 문화유산 조사 우선순위를 가늠하도록 돕는 지도 도구입니다.",
   },
 
+  language: {
+    /** 언어 스위치를 누른 뒤 화면 낭독기에 알리는 말. 고른 언어로 적는다. */
+    announce: "언어: 한국어",
+  },
   toolbar: {
     label: "도구 막대",
     layers: "레이어",
     fitAll: "전체 보기",
-    info: "안내",
+    info: "정보",
   },
 
   panel: {
@@ -152,6 +156,8 @@ export const messages = {
     fatal:
       "지도를 표시하지 못했습니다. 브라우저의 그래픽 가속(WebGL) 설정을 확인한 뒤 새로 고침해 주세요.",
     loadFailed: "지도 구성요소를 불러오지 못했습니다. 서버 연결을 확인한 뒤 새로 고침해 주세요.",
+    /** 분석 레이어의 출처 표기 */
+    heritageAttribution: "국가유산청",
   },
 
   basemapNotice: {
@@ -159,6 +165,20 @@ export const messages = {
     retry: "다시 시도",
     retrying: "확인 중",
     retryFailed: "다시 시도했지만 아직 연결되지 않았습니다.",
+  },
+
+  /** 수, 날짜, 구간을 적는 모양(`lib/format.ts` 등). 받는 글자는 자릿점까지 찍은 수다. */
+  format: {
+    noData: "자료 없음",
+    underOneSquareMeter: "1㎡ 미만",
+    squareMeters: (value: string) => `${value}㎡`,
+    squareKilometers: (value: string) => `${value}㎢`,
+    meters: (value: string) => `${value}m`,
+    kilometers: (value: string) => `${value}km`,
+    date: (year: string, month: string, day: string) => `${year}. ${month}. ${day}.`,
+    dateTime: (date: string, hour: string, minute: string) => `${date} ${hour}:${minute}`,
+    below: (limit: number) => `${limit} 미만`,
+    atLeast: (limit: number) => `${limit} 이상`,
   },
 
   status: {
@@ -180,8 +200,9 @@ export const messages = {
     },
   },
 
+  /** "정보" 패널의 "안내"·"유의사항"·"지도 정보"·"자료 출처"에 있는 설명. 묶음 이름과 새 문구는 `lib/info/messages.ko.ts` */
   info: {
-    title: "안내",
+    title: "정보",
     purpose: {
       heading: "CHIGIS가 하는 일",
       body: [
@@ -190,7 +211,6 @@ export const messages = {
       ],
     },
     limits: {
-      heading: "하지 않는 일",
       items: [
         "유적이 있는 위치를 확정하지 않습니다.",
         "인허가, 보존, 법적 판단을 하지 않습니다. 최종 판단은 관계 기관과 전문가가 합니다.",
@@ -224,7 +244,6 @@ export const messages = {
     retrievedAt: (date: string) => `수집 ${date}`,
     noRetrieved: "수집 기록 없음",
     data: {
-      heading: "사용 데이터와 출처",
       lead: "지금 화면에서 쓰는 데이터는 배경지도 하나입니다.",
       leadWithAnalysis: "지금 화면에서는 배경지도와 분석 자료를 씁니다.",
       leadAnalysisOnly: "배경 없음을 골라 지금은 분석 자료만 씁니다. 일반 지도를 고르면 배경지도를 함께 씁니다.",

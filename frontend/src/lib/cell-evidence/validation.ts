@@ -2,7 +2,7 @@
 import type { Captured, Validation } from "@/lib/api";
 import { formatCount, formatPercent } from "@/lib/format";
 import { bufferText } from "./format";
-import { evidenceMessages } from "./messages.ko";
+import { evidenceMessages } from "./messages";
 
 /** 알려진 유산이 가까이 없는 경우를 비교할 때 쓰는 면적 비율 */
 export const DISTANCE_AREA_PERCENT = 15;

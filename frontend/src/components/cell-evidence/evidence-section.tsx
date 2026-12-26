@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Disclosure } from "@/components/ui";
-import { evidenceMessages } from "@/lib/cell-evidence/messages.ko";
+import { evidenceMessages } from "@/lib/cell-evidence/messages";
 import { useEvidenceOpenStore, type EvidenceSection as SectionKey } from "@/lib/cell-evidence/open-state";
 
 export interface EvidenceSectionProps {

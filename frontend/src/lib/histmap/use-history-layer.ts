@@ -16,14 +16,15 @@ export function useHistoryLayer(): void {
     const sync = (state: HistoryState, previous: HistoryState): void => {
       const info = state.shown && state.load.status === "ready" ? state.load.map : null;
       if (!info) return remove();
-      // 다시 받을 때는 레이어와 소스를 지웠다가 다시 넣는다.
-      if (!layer || layer.info !== info || state.tileRetry !== previous.tileRetry) {
+      // 타일을 다시 받을 때는 레이어와 소스를 지웠다가 다시 넣는다.
+      if (!layer || layer.info.tiles.url !== info.tiles.url || state.tileRetry !== previous.tileRetry) {
         remove();
         layer = new HistoryLayer(info, state.opacity, state.setTileFailed);
         unregister = registerBackdropOverlay(layer);
-      } else if (state.opacity !== previous.opacity) {
-        layer.setOpacity(state.opacity);
+        return;
       }
+      if (layer.info !== info) layer.update(info);
+      if (state.opacity !== previous.opacity) layer.setOpacity(state.opacity);
     };
     const initial = useHistoryStore.getState();
     sync(initial, initial);

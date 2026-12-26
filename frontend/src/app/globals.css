@@ -40,6 +40,18 @@
   }
 }
 
+/* 저장해 둔 한국어를 화면에 맞추기 전까지 본문을 감춘다(lib/i18n/boot.ts). 표시를 떼지 못해도 1초 뒤에는 보인다. */
+html[data-language-pending] body {
+  visibility: hidden;
+  animation: chigis-language-reveal 0s linear 1s forwards;
+}
+
+@keyframes chigis-language-reveal {
+  to {
+    visibility: visible;
+  }
+}
+
 /* 지도가 늦게 보일 때만 "불러오는 중"을 보여 깜빡임을 막는다. */
 @keyframes chigis-appear {
   to {

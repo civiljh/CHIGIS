@@ -224,11 +224,16 @@ def test_the_committed_catalog_is_served_as_is(client: TestClient, data_dir: Pat
         "osm_gyeongju",
         "cop_dem_glo30",
         "esa_worldcover_2021",
+        "juso_addresses",
+        "sbiz_building_points",
+        "osm_roads",
         "stanford_topo50k_1936",
+        "aef_embeddings_2021",
     ]
     assert {item["fetched"] for item in items} == {False}
     assert items[1]["license_status"] == "unconfirmed"
-    assert [item["record_unit"] for item in items] == ["건", "건", "건", "화소", "화소", "장"]
+    units = [item["record_unit"] for item in items]
+    assert units == ["건", "건", "건", "화소", "화소", "건", "건", "건", "장", "화소"]
 
 
 def test_a_real_fetch_result_appears_in_the_listing(

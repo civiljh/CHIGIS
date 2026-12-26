@@ -1,18 +1,18 @@
 /**
- * 구역 비교 화면의 문구. 결과 화면에도 있는 이름과 값의 말은 `zoneMessages`의 것을 그대로 가리킨다.
+ * 구역 비교 화면의 문구. 결과 화면에도 있는 이름과 값의 말은 `zoneKo`의 것을 그대로 가리킨다.
  * 순위, 추천, 합친 점수, 판단으로 읽히는 말은 두지 않는다. 서버가 만든 문장은 여기에 두지 않고 그대로 보인다.
  */
-import { messages } from "@/lib/messages.ko";
-import { zoneMessages } from "@/lib/zone/messages.ko";
+import { messagesKo } from "@/lib/messages.ko";
+import { zoneKo } from "@/lib/zone/messages.ko";
 
-const result = zoneMessages.result;
-const conditions = zoneMessages.conditions;
+const result = zoneKo.result;
+const conditions = zoneKo.conditions;
 
-export const compareMessages = {
+export const compareKo = {
   button: "구역 비교",
   needTwo: "분석한 구역이 둘 이상이면 비교할 수 있습니다",
   title: "구역 비교",
-  close: messages.panel.close,
+  close: messagesKo.panel.close,
 
   picker: {
     legend: (max: number) => `비교할 구역(${max}개까지)`,

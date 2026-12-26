@@ -8,12 +8,13 @@
 화면에 함께 보이는 응답 값을 쓴다(ADR-0006).
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 from chigis.display import display_measure
-from chigis.zone import errors, texts
+from chigis.i18n.language import Language
+from chigis.zone import errors, texts, texts_en
 from chigis.zone.checks import build_checks
 from chigis.zone.context import ZoneContext
 from chigis.zone.geometry import AREA_NOISE_M2, ZoneShape, build_zone_shape
@@ -37,6 +38,10 @@ from chigis.zone.recommendation import (
     weak_rows_tenths,
 )
 from chigis.zone.stats import inside_summary, surroundings_summary, terrain_summaries
+from chigis.zone.texts import ZoneTexts
+
+# 결과의 문장을 만드는 문구 모듈(ADR-0014)
+_WORDING: Final[Mapping[Language, ZoneTexts]] = {"ko": texts, "en": texts_en}
 
 
 class _ConditionAreas(NamedTuple):
@@ -70,6 +75,7 @@ def analyze_shape(
     conditions: DevelopmentConditions,
     context: ZoneContext,
     now: datetime,
+    language: Language = "ko",
 ) -> ZoneAnalysis:
     """EPSG:5179의 구역을 분석한다. `now`에는 시간대가 있어야 한다.
 
@@ -78,6 +84,7 @@ def analyze_shape(
     """
     if now.tzinfo is None:
         raise ValueError("now에는 시간대가 있어야 합니다.")
+    wording = _WORDING[language]
     zone = shape.polygon
     inside = context.cells.index.overlaps(zone)
     water = context.water.overlaps(zone)
@@ -92,7 +99,7 @@ def analyze_shape(
 
     around = context.cells.index.overlaps(zone.buffer(buffer_m).difference(zone))
     heritage = analyze_heritage(context.heritage, zone, buffer_m=buffer_m)
-    summary = inside_summary(context, inside)
+    summary = inside_summary(context, inside, wording)
     matching = _condition_areas(context, inside)
     impact = assess_impact(
         conditions,
@@ -116,12 +123,15 @@ def analyze_shape(
             cell_count=int(inside.indices.size),
         ),
         inside=summary,
-        surroundings=surroundings_summary(context, around, buffer_m=buffer_m),
+        surroundings=surroundings_summary(context, around, buffer_m=buffer_m, wording=wording),
         heritage=heritage.summary,
-        terrain=terrain_summaries(context, inside),
+        terrain=terrain_summaries(context, inside, wording),
         impact=impact.summary,
         checks=build_checks(
-            area_m2=shape.area_m2, overlapping=heritage.overlapping, sites=heritage.sites
+            area_m2=shape.area_m2,
+            overlapping=heritage.overlapping,
+            sites=heritage.sites,
+            wording=wording,
         ),
         recommendation=recommend(
             overlapping=heritage.overlapping,
@@ -136,6 +146,7 @@ def analyze_shape(
                 uncertainty=summary.uncertainty.classes,
             ),
             classes=context.classes,
+            wording=wording,
         ),
         warnings=build_warnings(
             zone_area_m2=shape.area_m2,
@@ -144,6 +155,7 @@ def analyze_shape(
             outside_m2=outside,
             excess=impact.excess,
             nearest_distance_m=heritage.nearest_distance_m,
+            wording=wording,
         ),
         limitations=list(context.limitations),
         law_checked_on=texts.LAW_CHECKED_ON,
@@ -151,8 +163,14 @@ def analyze_shape(
     )
 
 
-def analyze_zone(request: ZoneRequest, context: ZoneContext, now: datetime) -> ZoneAnalysis:
-    """사용자가 보낸 구역과 조건을 분석한다. 구역에 문제가 있으면 `AppError`(422)다."""
+def analyze_zone(
+    request: ZoneRequest, context: ZoneContext, now: datetime, language: Language = "ko"
+) -> ZoneAnalysis:
+    """사용자가 보낸 구역과 조건을 분석한다. 구역에 문제가 있으면 `AppError`(422)다.
+
+    `language`는 확인할 사항, 의견, 주의 문장과 유형·지형 이름의 언어다. 다른 값과 `limitations`는
+    한국어로 만들고, 영어 응답에서는 언어 미들웨어(`chigis.i18n`)가 옮긴다.
+    """
     shape = build_zone_shape(request.geometry, context.study_bounds)
     return analyze_shape(
         shape,
@@ -161,4 +179,5 @@ def analyze_zone(request: ZoneRequest, context: ZoneContext, now: datetime) -> Z
         conditions=request.conditions,
         context=context,
         now=now,
+        language=language,
     )

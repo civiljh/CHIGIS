@@ -1,8 +1,9 @@
+import { currentLanguage } from "@/lib/i18n/language";
 import { checkCell } from "./check-cell";
 import { checkMeta } from "./check-meta";
 import { checkZoneAnalysis } from "./check-zone";
 import { ApiError } from "./errors";
-import { apiMessages } from "./messages.ko";
+import { apiMessages } from "./messages";
 import type { CellDetail, LonLat, Meta, ZoneAnalysis, ZoneRequest } from "./types";
 import { FormatError, anything, object, text, type Check } from "./validate";
 
@@ -90,6 +91,8 @@ async function send<T>({ url, body, timeoutMs }: Call<T>, options: RequestOption
       body: body === undefined ? undefined : JSON.stringify(body),
       headers: {
         Accept: "application/json",
+        // 서버가 만드는 글을 화면의 언어로 받는다(docs/API.md 12장).
+        "Accept-Language": currentLanguage(),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       cache: "no-store",
@@ -101,8 +104,8 @@ async function send<T>({ url, body, timeoutMs }: Call<T>, options: RequestOption
     return { status: response.status, ok: response.ok, body: received };
   } catch {
     if (signal?.aborted) throw abortError();
-    if (timedOut) throw new ApiError("timeout", apiMessages.timeout);
-    throw new ApiError("network", apiMessages.network);
+    if (timedOut) throw new ApiError("timeout", () => apiMessages.timeout);
+    throw new ApiError("network", () => apiMessages.network);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", cancel);
@@ -115,17 +118,17 @@ const errorBody = object({ error: object({ code: text, message: text, details: a
 function serverError({ status, body }: Reply): ApiError {
   try {
     const { error } = errorBody(JSON.parse(body), "");
-    const message = error.message.trim() === "" ? apiMessages.server : error.message;
+    const message = error.message.trim() === "" ? () => apiMessages.server : error.message;
     return new ApiError("server", message, { status, code: error.code, details: error.details });
   } catch {
-    return new ApiError("server", apiMessages.server, { status });
+    return new ApiError("server", () => apiMessages.server, { status });
   }
 }
 
 /** 개발자가 찾을 수 있게 위치만 남긴다. 값에는 좌표나 격자 ID가 있을 수 있다. */
 function formatError(status: number, path: string): ApiError {
   console.error(`서버 응답 형식 오류: ${path}`);
-  return new ApiError("format", apiMessages.format, { status, path });
+  return new ApiError("format", () => apiMessages.format, { status, path });
 }
 
 function readBody<T>({ status, body }: Reply, check: Check<T>): T {

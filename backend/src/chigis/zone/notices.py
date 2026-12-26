@@ -10,6 +10,7 @@ from chigis.geo.grid import DEFAULT_CELL_SIZE
 from chigis.zone import texts
 from chigis.zone.geometry import AREA_NOISE_M2
 from chigis.zone.models import WarningCode, ZoneWarning
+from chigis.zone.texts import ZoneTexts
 
 CELL_AREA_M2: Final = float(DEFAULT_CELL_SIZE**2)
 # 분석에서 빠진 면적이 이보다 넓으면 알린다(면적 합의 허용 오차와 같다).
@@ -41,6 +42,7 @@ def build_warnings(
     outside_m2: float,
     excess: tuple[float, float] | None,
     nearest_distance_m: float | None,
+    wording: ZoneTexts = texts,
 ) -> list[ZoneWarning]:
     """면적과 거리는 반올림하기 전 값이다. `excess`는 (입력한 굴착 면적, 응답의 분석 면적)이다.
 
@@ -49,14 +51,14 @@ def build_warnings(
     result = []
     # 표시하면 10,000.0㎡가 되는 면적은 한 칸보다 작다고 하지 않는다.
     if zone_area_m2 < CELL_AREA_M2 - AREA_NOISE_M2:
-        result.append(_warning("zone_smaller_than_cell", texts.warning_smaller_than_cell()))
+        result.append(_warning("zone_smaller_than_cell", wording.warning_smaller_than_cell()))
     if water_m2 > PARTLY_THRESHOLD_M2:
-        result.append(_warning("zone_partly_water", texts.warning_partly_water(water_m2)))
+        result.append(_warning("zone_partly_water", wording.warning_partly_water(water_m2)))
     if outside_m2 > PARTLY_THRESHOLD_M2:
         percent = _outside_tenths(zone_area_m2, analyzed_m2, water_m2) / 10
         result.append(
             _warning(
-                "zone_partly_outside", texts.warning_partly_outside(outside_m2, percent=percent)
+                "zone_partly_outside", wording.warning_partly_outside(outside_m2, percent=percent)
             )
         )
     if excess is not None:
@@ -64,10 +66,10 @@ def build_warnings(
         result.append(
             _warning(
                 "excavation_exceeds_zone",
-                texts.warning_excavation_exceeds(requested_m2=requested, land_m2=land),
+                wording.warning_excavation_exceeds(requested_m2=requested, land_m2=land),
             )
         )
     # 지정유산이 하나도 없으면 3km 안에도 없다.
     if nearest_distance_m is None or nearest_distance_m > FAR_FROM_SITES_M:
-        result.append(_warning("far_from_known_sites", texts.FAR_FROM_KNOWN_SITES_MESSAGE))
+        result.append(_warning("far_from_known_sites", wording.FAR_FROM_KNOWN_SITES_MESSAGE))
     return result

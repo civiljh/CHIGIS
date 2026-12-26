@@ -12,15 +12,17 @@ import {
   type Candidate,
 } from "@/lib/compare/candidates";
 import { buildComparison } from "@/lib/compare/content";
-import { compareMessages } from "@/lib/compare/messages.ko";
+import { compareMessages } from "@/lib/compare/messages";
+import { useLanguage } from "@/lib/i18n/language";
+import { mixedText } from "@/lib/i18n/mixed-text";
 import { ComparisonView } from "./comparison-view";
 
 const messages = compareMessages.picker;
 
 const UNAVAILABLE_REASONS = {
-  "not-analyzed": messages.notAnalyzed,
-  stale: messages.stale,
-  "other-analysis": messages.otherAnalysis,
+  "not-analyzed": "notAnalyzed",
+  stale: "stale",
+  "other-analysis": "otherAnalysis",
 } as const;
 
 function ZoneChoice({
@@ -34,10 +36,11 @@ function ZoneChoice({
   full: boolean;
   onToggle: () => void;
 }) {
+  const language = useLanguage();
   const reasonId = useId();
   const reason =
     candidate.state !== "ready"
-      ? UNAVAILABLE_REASONS[candidate.state]
+      ? messages[UNAVAILABLE_REASONS[candidate.state]]
       : full && !checked
         ? messages.full(MAX_COMPARED)
         : null;
@@ -52,7 +55,7 @@ function ZoneChoice({
           onChange={onToggle}
           className="mt-0.5 size-4 shrink-0 accent-accent"
         />
-        <span className="min-w-0 wrap-anywhere">{candidate.label}</span>
+        <span className="min-w-0 wrap-anywhere">{mixedText(candidate.label, language)}</span>
       </label>
       {reason ? (
         <p id={reasonId} className="-mt-1 mb-0 pl-6 text-[13px] text-ink-2">
@@ -64,6 +67,7 @@ function ZoneChoice({
 }
 
 export function CompareDialog({ candidates, onClose }: { candidates: readonly Candidate[]; onClose: () => void }) {
+  useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();

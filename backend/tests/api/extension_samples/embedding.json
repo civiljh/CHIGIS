@@ -1,0 +1,1473 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-24",
+  "analysis_id": "R1-example",
+  "model_version": "risk-1.0",
+  "site_count": 12,
+  "block_count": 4,
+  "block_size_m": 5000,
+  "interval_percent": 90,
+  "bootstrap_runs": 2000,
+  "seed": 20261218,
+  "package_versions": {
+    "numpy": "0.0.0",
+    "scikit-learn": "0.0.0"
+  },
+  "source": {
+    "dataset_id": "aef_embeddings_2021",
+    "title": "예시 임베딩(가짜 값)",
+    "year": 2021,
+    "license": "CC BY 4.0",
+    "attribution": [
+      "The AlphaEarth Foundations Satellite Embedding dataset is produced by Google and Google DeepMind."
+    ],
+    "source_url": "https://source.coop/tge-labs/aef",
+    "resolution_m": 10,
+    "dimensions": 64,
+    "file_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "features": {
+    "cells": 1000,
+    "ring_inner_m": 150,
+    "ring_outer_m": 500,
+    "zone_share_limit_percent": 90,
+    "zone_not_excluded_cells": 3,
+    "ring_valid_pixels_min": 7000,
+    "ring_valid_pixels_median": 7100.5,
+    "zone_pixel_percent": 4.5
+  },
+  "models": [
+    {
+      "key": "current",
+      "name": "지금 방식(구간별 비율)",
+      "description": "지금 위험도(risk-1.0)의 환경 유사도. 바꾸지 않고 기준으로 쓴다.",
+      "judged": false,
+      "settings": {}
+    },
+    {
+      "key": "ring",
+      "name": "둘레 값",
+      "description": "격자 중심에서 150m 초과 500m 이하인 화소의 평균 임베딩(지정·보호구역 제외)으로 다시 학습한 로지스틱 회귀.",
+      "judged": true,
+      "settings": {
+        "classifier": "logistic_regression",
+        "penalty": "l2",
+        "alpha": 1.0,
+        "tol": 1e-08,
+        "max_iter": 10000,
+        "background_samples": 10000,
+        "solver": "lbfgs",
+        "class_weight_total": "남은 유산의 가중치 합(유산·배경 각각)",
+        "model_number": 3
+      }
+    },
+    {
+      "key": "own",
+      "name": "자기 칸 값(참고)",
+      "description": "격자(100m) 안 화소의 평균 임베딩(구역을 빼지 않음)으로 다시 학습한 로지스틱 회귀.",
+      "judged": false,
+      "settings": {
+        "classifier": "logistic_regression",
+        "penalty": "l2",
+        "alpha": 1.0,
+        "tol": 1e-08,
+        "max_iter": 10000,
+        "background_samples": 10000,
+        "solver": "lbfgs",
+        "class_weight_total": "남은 유산의 가중치 합(유산·배경 각각)",
+        "model_number": 4
+      }
+    }
+  ],
+  "by_buffer": [
+    {
+      "buffer_m": 0,
+      "full": {
+        "current": [
+          {
+            "area_percent": 5,
+            "site_percent": 20.0,
+            "low": 15.0,
+            "high": 23.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 45.0,
+            "low": 40.0,
+            "high": 48.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 70.0,
+            "low": 65.0,
+            "high": 73.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 95.0,
+            "low": 90.0,
+            "high": 98.0
+          }
+        ],
+        "ring": [
+          {
+            "area_percent": 5,
+            "site_percent": 22.0,
+            "low": 17.0,
+            "high": 25.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 46.0,
+            "low": 41.0,
+            "high": 49.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 69.0,
+            "low": 64.0,
+            "high": 72.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 94.0,
+            "low": 89.0,
+            "high": 97.0
+          }
+        ],
+        "own": [
+          {
+            "area_percent": 5,
+            "site_percent": 25.0,
+            "low": 20.0,
+            "high": 28.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 50.0,
+            "low": 45.0,
+            "high": 53.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 72.0,
+            "low": 67.0,
+            "high": 75.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 96.0,
+            "low": 91.0,
+            "high": 99.0
+          }
+        ]
+      },
+      "environment_only": {
+        "current": [
+          {
+            "area_percent": 5,
+            "site_percent": 20.0,
+            "low": 15.0,
+            "high": 23.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 45.0,
+            "low": 40.0,
+            "high": 48.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 70.0,
+            "low": 65.0,
+            "high": 73.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 95.0,
+            "low": 90.0,
+            "high": 98.0
+          }
+        ],
+        "ring": [
+          {
+            "area_percent": 5,
+            "site_percent": 22.0,
+            "low": 17.0,
+            "high": 25.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 46.0,
+            "low": 41.0,
+            "high": 49.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 69.0,
+            "low": 64.0,
+            "high": 72.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 94.0,
+            "low": 89.0,
+            "high": 97.0
+          }
+        ],
+        "own": [
+          {
+            "area_percent": 5,
+            "site_percent": 25.0,
+            "low": 20.0,
+            "high": 28.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 50.0,
+            "low": 45.0,
+            "high": 53.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 72.0,
+            "low": 67.0,
+            "high": 75.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 96.0,
+            "low": 91.0,
+            "high": 99.0
+          }
+        ]
+      },
+      "differences": {
+        "full": {
+          "ring": [
+            {
+              "area_percent": 5,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            },
+            {
+              "area_percent": 35,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            },
+            {
+              "area_percent": 65,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            }
+          ],
+          "own": [
+            {
+              "area_percent": 5,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 35,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 65,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            }
+          ]
+        },
+        "environment_only": {
+          "ring": [
+            {
+              "area_percent": 5,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            },
+            {
+              "area_percent": 35,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            },
+            {
+              "area_percent": 65,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            }
+          ],
+          "own": [
+            {
+              "area_percent": 5,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 35,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 65,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "buffer_m": 1000,
+      "full": {
+        "current": [
+          {
+            "area_percent": 5,
+            "site_percent": 20.0,
+            "low": 15.0,
+            "high": 23.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 45.0,
+            "low": 40.0,
+            "high": 48.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 70.0,
+            "low": 65.0,
+            "high": 73.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 95.0,
+            "low": 90.0,
+            "high": 98.0
+          }
+        ],
+        "ring": [
+          {
+            "area_percent": 5,
+            "site_percent": 22.0,
+            "low": 17.0,
+            "high": 25.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 46.0,
+            "low": 41.0,
+            "high": 49.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 69.0,
+            "low": 64.0,
+            "high": 72.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 94.0,
+            "low": 89.0,
+            "high": 97.0
+          }
+        ],
+        "own": [
+          {
+            "area_percent": 5,
+            "site_percent": 25.0,
+            "low": 20.0,
+            "high": 28.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 50.0,
+            "low": 45.0,
+            "high": 53.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 72.0,
+            "low": 67.0,
+            "high": 75.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 96.0,
+            "low": 91.0,
+            "high": 99.0
+          }
+        ]
+      },
+      "environment_only": {
+        "current": [
+          {
+            "area_percent": 5,
+            "site_percent": 20.0,
+            "low": 15.0,
+            "high": 23.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 45.0,
+            "low": 40.0,
+            "high": 48.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 70.0,
+            "low": 65.0,
+            "high": 73.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 95.0,
+            "low": 90.0,
+            "high": 98.0
+          }
+        ],
+        "ring": [
+          {
+            "area_percent": 5,
+            "site_percent": 22.0,
+            "low": 17.0,
+            "high": 25.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 46.0,
+            "low": 41.0,
+            "high": 49.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 69.0,
+            "low": 64.0,
+            "high": 72.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 94.0,
+            "low": 89.0,
+            "high": 97.0
+          }
+        ],
+        "own": [
+          {
+            "area_percent": 5,
+            "site_percent": 25.0,
+            "low": 20.0,
+            "high": 28.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 50.0,
+            "low": 45.0,
+            "high": 53.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 72.0,
+            "low": 67.0,
+            "high": 75.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 96.0,
+            "low": 91.0,
+            "high": 99.0
+          }
+        ]
+      },
+      "differences": {
+        "full": {
+          "ring": [
+            {
+              "area_percent": 5,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            },
+            {
+              "area_percent": 35,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            },
+            {
+              "area_percent": 65,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            }
+          ],
+          "own": [
+            {
+              "area_percent": 5,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 35,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 65,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            }
+          ]
+        },
+        "environment_only": {
+          "ring": [
+            {
+              "area_percent": 5,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            },
+            {
+              "area_percent": 35,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            },
+            {
+              "area_percent": 65,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            }
+          ],
+          "own": [
+            {
+              "area_percent": 5,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 35,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 65,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "buffer_m": 2000,
+      "full": {
+        "current": [
+          {
+            "area_percent": 5,
+            "site_percent": 20.0,
+            "low": 15.0,
+            "high": 23.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 45.0,
+            "low": 40.0,
+            "high": 48.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 70.0,
+            "low": 65.0,
+            "high": 73.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 95.0,
+            "low": 90.0,
+            "high": 98.0
+          }
+        ],
+        "ring": [
+          {
+            "area_percent": 5,
+            "site_percent": 22.0,
+            "low": 17.0,
+            "high": 25.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 46.0,
+            "low": 41.0,
+            "high": 49.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 69.0,
+            "low": 64.0,
+            "high": 72.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 94.0,
+            "low": 89.0,
+            "high": 97.0
+          }
+        ],
+        "own": [
+          {
+            "area_percent": 5,
+            "site_percent": 25.0,
+            "low": 20.0,
+            "high": 28.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 50.0,
+            "low": 45.0,
+            "high": 53.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 72.0,
+            "low": 67.0,
+            "high": 75.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 96.0,
+            "low": 91.0,
+            "high": 99.0
+          }
+        ]
+      },
+      "environment_only": {
+        "current": [
+          {
+            "area_percent": 5,
+            "site_percent": 20.0,
+            "low": 15.0,
+            "high": 23.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 45.0,
+            "low": 40.0,
+            "high": 48.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 70.0,
+            "low": 65.0,
+            "high": 73.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 95.0,
+            "low": 90.0,
+            "high": 98.0
+          }
+        ],
+        "ring": [
+          {
+            "area_percent": 5,
+            "site_percent": 22.0,
+            "low": 17.0,
+            "high": 25.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 46.0,
+            "low": 41.0,
+            "high": 49.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 69.0,
+            "low": 64.0,
+            "high": 72.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 94.0,
+            "low": 89.0,
+            "high": 97.0
+          }
+        ],
+        "own": [
+          {
+            "area_percent": 5,
+            "site_percent": 25.0,
+            "low": 20.0,
+            "high": 28.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 50.0,
+            "low": 45.0,
+            "high": 53.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 72.0,
+            "low": 67.0,
+            "high": 75.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 96.0,
+            "low": 91.0,
+            "high": 99.0
+          }
+        ]
+      },
+      "differences": {
+        "full": {
+          "ring": [
+            {
+              "area_percent": 5,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            },
+            {
+              "area_percent": 35,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            },
+            {
+              "area_percent": 65,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            }
+          ],
+          "own": [
+            {
+              "area_percent": 5,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 35,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 65,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            }
+          ]
+        },
+        "environment_only": {
+          "ring": [
+            {
+              "area_percent": 5,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            },
+            {
+              "area_percent": 35,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            },
+            {
+              "area_percent": 65,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            }
+          ],
+          "own": [
+            {
+              "area_percent": 5,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 35,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 65,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "buffer_m": 3000,
+      "full": {
+        "current": [
+          {
+            "area_percent": 5,
+            "site_percent": 20.0,
+            "low": 15.0,
+            "high": 23.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 45.0,
+            "low": 40.0,
+            "high": 48.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 70.0,
+            "low": 65.0,
+            "high": 73.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 95.0,
+            "low": 90.0,
+            "high": 98.0
+          }
+        ],
+        "ring": [
+          {
+            "area_percent": 5,
+            "site_percent": 22.0,
+            "low": 17.0,
+            "high": 25.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 46.0,
+            "low": 41.0,
+            "high": 49.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 69.0,
+            "low": 64.0,
+            "high": 72.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 94.0,
+            "low": 89.0,
+            "high": 97.0
+          }
+        ],
+        "own": [
+          {
+            "area_percent": 5,
+            "site_percent": 25.0,
+            "low": 20.0,
+            "high": 28.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 50.0,
+            "low": 45.0,
+            "high": 53.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 72.0,
+            "low": 67.0,
+            "high": 75.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 96.0,
+            "low": 91.0,
+            "high": 99.0
+          }
+        ]
+      },
+      "environment_only": {
+        "current": [
+          {
+            "area_percent": 5,
+            "site_percent": 20.0,
+            "low": 15.0,
+            "high": 23.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 45.0,
+            "low": 40.0,
+            "high": 48.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 70.0,
+            "low": 65.0,
+            "high": 73.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 95.0,
+            "low": 90.0,
+            "high": 98.0
+          }
+        ],
+        "ring": [
+          {
+            "area_percent": 5,
+            "site_percent": 22.0,
+            "low": 17.0,
+            "high": 25.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 46.0,
+            "low": 41.0,
+            "high": 49.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 69.0,
+            "low": 64.0,
+            "high": 72.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 94.0,
+            "low": 89.0,
+            "high": 97.0
+          }
+        ],
+        "own": [
+          {
+            "area_percent": 5,
+            "site_percent": 25.0,
+            "low": 20.0,
+            "high": 28.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 50.0,
+            "low": 45.0,
+            "high": 53.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 72.0,
+            "low": 67.0,
+            "high": 75.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 96.0,
+            "low": 91.0,
+            "high": 99.0
+          }
+        ]
+      },
+      "differences": {
+        "full": {
+          "ring": [
+            {
+              "area_percent": 5,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            },
+            {
+              "area_percent": 35,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            },
+            {
+              "area_percent": 65,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            }
+          ],
+          "own": [
+            {
+              "area_percent": 5,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 35,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 65,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            }
+          ]
+        },
+        "environment_only": {
+          "ring": [
+            {
+              "area_percent": 5,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            },
+            {
+              "area_percent": 35,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            },
+            {
+              "area_percent": 65,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            }
+          ],
+          "own": [
+            {
+              "area_percent": 5,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 35,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 65,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "buffer_m": 5000,
+      "full": {
+        "current": [
+          {
+            "area_percent": 5,
+            "site_percent": 20.0,
+            "low": 15.0,
+            "high": 23.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 45.0,
+            "low": 40.0,
+            "high": 48.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 70.0,
+            "low": 65.0,
+            "high": 73.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 95.0,
+            "low": 90.0,
+            "high": 98.0
+          }
+        ],
+        "ring": [
+          {
+            "area_percent": 5,
+            "site_percent": 22.0,
+            "low": 17.0,
+            "high": 25.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 46.0,
+            "low": 41.0,
+            "high": 49.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 69.0,
+            "low": 64.0,
+            "high": 72.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 94.0,
+            "low": 89.0,
+            "high": 97.0
+          }
+        ],
+        "own": [
+          {
+            "area_percent": 5,
+            "site_percent": 25.0,
+            "low": 20.0,
+            "high": 28.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 50.0,
+            "low": 45.0,
+            "high": 53.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 72.0,
+            "low": 67.0,
+            "high": 75.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 96.0,
+            "low": 91.0,
+            "high": 99.0
+          }
+        ]
+      },
+      "environment_only": {
+        "current": [
+          {
+            "area_percent": 5,
+            "site_percent": 20.0,
+            "low": 15.0,
+            "high": 23.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 45.0,
+            "low": 40.0,
+            "high": 48.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 70.0,
+            "low": 65.0,
+            "high": 73.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 95.0,
+            "low": 90.0,
+            "high": 98.0
+          }
+        ],
+        "ring": [
+          {
+            "area_percent": 5,
+            "site_percent": 22.0,
+            "low": 17.0,
+            "high": 25.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 46.0,
+            "low": 41.0,
+            "high": 49.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 69.0,
+            "low": 64.0,
+            "high": 72.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 94.0,
+            "low": 89.0,
+            "high": 97.0
+          }
+        ],
+        "own": [
+          {
+            "area_percent": 5,
+            "site_percent": 25.0,
+            "low": 20.0,
+            "high": 28.0
+          },
+          {
+            "area_percent": 15,
+            "site_percent": 50.0,
+            "low": 45.0,
+            "high": 53.0
+          },
+          {
+            "area_percent": 35,
+            "site_percent": 72.0,
+            "low": 67.0,
+            "high": 75.0
+          },
+          {
+            "area_percent": 65,
+            "site_percent": 96.0,
+            "low": 91.0,
+            "high": 99.0
+          }
+        ]
+      },
+      "differences": {
+        "full": {
+          "ring": [
+            {
+              "area_percent": 5,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            },
+            {
+              "area_percent": 35,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            },
+            {
+              "area_percent": 65,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            }
+          ],
+          "own": [
+            {
+              "area_percent": 5,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 35,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 65,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            }
+          ]
+        },
+        "environment_only": {
+          "ring": [
+            {
+              "area_percent": 5,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            },
+            {
+              "area_percent": 35,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            },
+            {
+              "area_percent": 65,
+              "difference": -1.0,
+              "low": -3.0,
+              "high": 1.0
+            }
+          ],
+          "own": [
+            {
+              "area_percent": 5,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 15,
+              "difference": 5.0,
+              "low": 3.0,
+              "high": 7.0
+            },
+            {
+              "area_percent": 35,
+              "difference": 2.0,
+              "low": 0.0,
+              "high": 4.0
+            },
+            {
+              "area_percent": 65,
+              "difference": 1.0,
+              "low": -1.0,
+              "high": 3.0
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "adoption": {
+    "rule": "1km 완충에서 상위 15%와 65%의 차이가 90% 범위까지 모두 0보다 크고, 3km와 5km 완충의 네 면적 가운데 90% 범위가 모두 0보다 작은 항목이 없으면 다음 버전의 후보로 삼는다.",
+    "models": [
+      {
+        "key": "ring",
+        "met": false,
+        "reasons": [
+          "예시 근거 문장이다."
+        ]
+      }
+    ],
+    "not_applied": [
+      {
+        "key": "own",
+        "reason": "자기 칸 값은 지정유산이 이미 정비된 모습(봉분의 잔디, 주차장, 담장)을 배웠을 수 있어 참고로만 싣고 채택 기준을 적용하지 않는다."
+      }
+    ]
+  },
+  "findings": [
+    "예시 해석 문장이다."
+  ],
+  "caveats": [
+    "예시 한계 문장이다. 값은 지어낸 것이다."
+  ]
+}

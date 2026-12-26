@@ -1,8 +1,11 @@
 /** 시험 자료의 좌표, 이름, 분석 수치는 지어낸 것이다(data_status "simulated"). */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Bounds, PolygonGeometry } from "@/lib/api";
+import { setLanguage, type Language } from "@/lib/i18n/language";
 import { emptyConditionForm, type ConditionForm } from "@/lib/zone/conditions";
 import type { ZoneRecord } from "@/lib/zone/record";
+import { exportFileEn } from "@/lib/zone/messages.en";
+import { exportFileKo } from "@/lib/zone/messages.ko";
 import { buildZoneRequest } from "@/lib/zone/request";
 import { SQUARE } from "@/lib/zone/testing";
 import { makeZoneAnalysis } from "@/test-utils/api-fixtures";
@@ -276,5 +279,29 @@ describe("파일 이름", () => {
     expect(exportFileName(new Date("2026-12-24T15:00:00Z"))).toBe("chigis-zones-2026-12-25.geojson");
     expect(exportFileName(new Date("2026-12-24T14:59:59Z"))).toBe("chigis-zones-2026-12-24.geojson");
     expect(exportFileName(new Date("2027-01-02T00:00:00Z"))).toBe("chigis-zones-2027-01-02.geojson");
+  });
+});
+
+describe("두 언어의 파일", () => {
+  afterEach(() => setLanguage("ko"));
+
+  it.each<[Language, string]>([
+    ["ko", exportFileKo.notice],
+    ["en", exportFileEn.notice],
+  ])("%s 화면에서 내보낸 파일은 그 언어의 안내를 담고, 어느 화면에서나 조건까지 읽는다", (language, notice) => {
+    setLanguage(language);
+
+    const { text } = buildZoneFile([
+      { zone: zone({ name: "Zone 1", form: form({ developmentType: "housing" }) }), analysis: makeZoneAnalysis() },
+    ]);
+
+    expect((JSON.parse(text) as Written).features[0]!.properties["notice"]).toBe(notice);
+    for (const reading of ["ko", "en"] as const) {
+      setLanguage(reading);
+      expect(readGeoJson(text, BOUNDS)).toMatchObject({
+        ok: true,
+        candidates: [{ name: "Zone 1", problem: null, form: { developmentType: "housing" }, formDropped: false }],
+      });
+    }
   });
 });

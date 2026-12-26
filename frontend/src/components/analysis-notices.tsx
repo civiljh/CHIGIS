@@ -1,5 +1,5 @@
 import { Button } from "@/components/button";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 import { useMapStore } from "@/lib/store";
 
 const BOX =

@@ -6,11 +6,14 @@
 import type { PolygonGeometry, ZoneAnalysis } from "@/lib/api";
 import { DEFAULT_BUFFER_M, parseConditions, type ConditionField, type ConditionForm } from "../conditions";
 import { roundCoordinate } from "../geometry";
+import { exportFileMessages } from "../messages";
+import { exportFileKo } from "../messages.ko";
 import { parseNumber } from "../numbers";
 import type { ZoneRecord } from "../record";
 import { CONDITION_PROPERTIES, EXPORT_SOURCE } from "./properties";
 
-export const EXPORT_NOTICE = "참고 자료이며 법적 효력이 없습니다. 점수는 유산이 발견될 확률이 아닙니다.";
+/** 안내 문장의 한국어. 파일에는 쓰는 순간의 언어로 넣는다(`exportFileMessages.notice`). */
+export const EXPORT_NOTICE = exportFileKo.notice;
 export const EXPORT_MIME_TYPE = "application/geo+json";
 
 type Value = string | number | null;
@@ -83,7 +86,7 @@ function analysisProperties(result: ZoneAnalysis): Record<string, Value> {
     // 지정구역과 보호구역이 함께 겹치는 유산은 항목이 둘이다. 서버의 확인 문장처럼 유산의 수로 센다.
     overlapping_heritage_count: new Set(heritage.overlaps.map((item) => item.code)).size,
     limitations: limitations.join(" "),
-    notice: EXPORT_NOTICE,
+    notice: exportFileMessages.notice,
   };
 }
 

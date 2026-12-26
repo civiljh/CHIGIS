@@ -69,6 +69,23 @@ describe("useHistoryLayer", () => {
     expect(fake.listenerCount("error")).toBe(1);
   });
 
+  it("타일이 같은 새 정보를 받으면(언어를 바꿔 다시 받음) 소스를 그대로 두고 출처 표기만 고친다", () => {
+    ready();
+    show(true);
+    renderHook(() => useHistoryLayer());
+    const source = fake.getSource(HISTORY_ID);
+    const changed: unknown[] = [];
+    fake.on("styledata", (event) => changed.push(event));
+
+    act(() =>
+      useHistoryStore.setState({ load: { status: "ready", map: makeHistoryMap({ attribution: ["Test library"] }) } }),
+    );
+
+    expect(fake.getSource(HISTORY_ID)).toBe(source);
+    expect((source as unknown as { attribution?: string }).attribution).toBe("Test library");
+    expect(changed).toHaveLength(1);
+  });
+
   it("배경지도를 바꾸면 켠 채로 다시 붙는다", () => {
     ready();
     show(true);

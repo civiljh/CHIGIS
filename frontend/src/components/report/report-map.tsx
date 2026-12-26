@@ -2,11 +2,13 @@
 import type { ReactNode } from "react";
 import { LevelSwatch } from "@/components/ui";
 import type { Meta } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n/language";
+import { mixedText } from "@/lib/i18n/mixed-text";
 import { DEFAULT_OPACITY, REFERENCE_COLORS } from "@/lib/map/layer-specs";
-import { messages as screenMessages } from "@/lib/messages.ko";
+import { messages as screenMessages } from "@/lib/messages";
 import { metricOf, rangeLabel } from "@/lib/metrics";
 import { MAP_PICTURE } from "@/lib/report/map-picture";
-import { reportMessages } from "@/lib/report/messages.ko";
+import { reportMessages } from "@/lib/report/messages";
 import type { MapImage } from "./render-map-image";
 import type { MapPictureState } from "./use-map-picture";
 
@@ -24,10 +26,11 @@ function Symbol({ children }: { children: ReactNode }) {
 
 const box = { x: 2, y: 1.5, width: 16, height: 9 } as const;
 
-type MapSymbol = readonly [name: string, symbol: ReactNode];
+/** 이름은 그릴 때 읽는다(언어가 바뀌면 따라 바뀐다). */
+type MapSymbol = readonly [name: () => string, symbol: ReactNode];
 
 const WATER: MapSymbol = [
-  screenMessages.analysis.notAnalyzed,
+  () => screenMessages.analysis.notAnalyzed,
   // 지도의 수면 빗금(hatchPattern)과 같은 색과 기울기
   <Symbol key="water">
     <rect x="1" y="1" width="18" height="10" fill="rgb(205 215 218 / 0.7)" />
@@ -41,31 +44,31 @@ const WATER: MapSymbol = [
  */
 const OUTSIDE: readonly MapSymbol[] = [
   [
-    screenMessages.references.boundary,
+    () => screenMessages.references.boundary,
     // 지도 화면의 참고 레이어 기호와 같은 선
     <Symbol key="boundary">
       <path d="M1 6h18" fill="none" stroke={boundary} strokeWidth="2" strokeDasharray="5 2" />
     </Symbol>,
   ],
-  [words.outside, null],
+  [() => words.outside, null],
 ];
 
 const SYMBOLS: readonly MapSymbol[] = [
   [
-    screenMessages.references.designated,
+    () => screenMessages.references.designated,
     <Symbol key="designated">
       <rect {...box} fill="none" stroke={casing} strokeWidth="3" />
       <rect {...box} fill="none" stroke={outline} strokeWidth="1.5" />
     </Symbol>,
   ],
   [
-    screenMessages.references.protection,
+    () => screenMessages.references.protection,
     <Symbol key="protection">
       <rect {...box} fill="none" stroke={outline} strokeWidth="1.5" strokeDasharray="3 2" />
     </Symbol>,
   ],
   [
-    words.zone,
+    () => words.zone,
     // 그림의 구역 선과 같은 굵기다. 선이 잘리지 않게 다른 기호보다 조금 낮은 상자를 쓴다.
     <Symbol key="zone">
       <rect x="2" y="2" width="16" height="8" fill="none" stroke={casing} strokeWidth="7" />
@@ -76,13 +79,14 @@ const SYMBOLS: readonly MapSymbol[] = [
 
 /** 줌이 낮을 때 지도에 함께 보이는 위치 점 */
 const POINT: MapSymbol = [
-  words.heritagePoint,
+  () => words.heritagePoint,
   <Symbol key="point">
     <circle cx="10" cy="6" r="3.5" fill={casing} stroke={outline} strokeWidth="1.25" />
   </Symbol>,
 ];
 
 function MapKey({ meta, image }: { meta: Meta; image: Extract<MapImage, { status: "ready" }> }) {
+  const language = useLanguage();
   const { classes } = metricOf(meta, "risk");
   const symbols = [WATER, ...(image.boundary ? OUTSIDE : []), ...SYMBOLS, ...(image.heritagePoints ? [POINT] : [])];
   return (
@@ -92,14 +96,14 @@ function MapKey({ meta, image }: { meta: Meta; image: Extract<MapImage, { status
         {[...classes].reverse().map((item) => (
           <li key={item.level} className="flex items-center gap-1">
             <LevelSwatch metric="risk" level={item.level} mapOpacity={DEFAULT_OPACITY} />
-            <span>{item.label}</span>
+            <span>{mixedText(item.label, language)}</span>
             <span className="tabular-nums text-ink-2">{rangeLabel(item, classes)}</span>
           </li>
         ))}
         {symbols.map(([name, symbol]) => (
-          <li key={name} className="flex items-center gap-1">
+          <li key={name()} className="flex items-center gap-1">
             {symbol}
-            <span>{name}</span>
+            <span>{name()}</span>
           </li>
         ))}
       </ul>
@@ -108,6 +112,7 @@ function MapKey({ meta, image }: { meta: Meta; image: Extract<MapImage, { status
 }
 
 function Picture({ image, meta, previous }: { image: Extract<MapImage, { status: "ready" }>; meta: Meta; previous: boolean }) {
+  const language = useLanguage();
   return (
     <figure className="report-keep m-0">
       {previous ? <p className="m-0 mb-1 text-[13px] text-ink-2">{reportMessages.currentAnalysisNote}</p> : null}
@@ -132,7 +137,7 @@ function Picture({ image, meta, previous }: { image: Extract<MapImage, { status:
           <span className="ml-auto leading-none">{words.north}</span>
         </div>
         <MapKey meta={meta} image={image} />
-        <p className="m-0 text-ink-2 wrap-anywhere">{`${words.attribution}: ${image.attribution}`}</p>
+        <p className="m-0 text-ink-2 wrap-anywhere">{mixedText(`${words.attribution}: ${image.attribution}`, language)}</p>
       </figcaption>
     </figure>
   );

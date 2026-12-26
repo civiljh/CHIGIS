@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Api from "@/lib/api";
-import { ApiError, getMeta } from "@/lib/api";
+import { ApiError, analyzeZone, getMeta } from "@/lib/api";
+import { setLanguage, type Language } from "@/lib/i18n/language";
 import { REPORT_KEY_PREFIX, saveReport } from "@/lib/report/handoff";
-import { reportMessages } from "@/lib/report/messages.ko";
+import { reportMessages } from "@/lib/report/messages";
 import type { ZoneReportInput } from "@/lib/zone/report-input";
 import { SQUARE, deferred } from "@/lib/zone/testing";
 import { makeMeta, makeZoneAnalysis } from "@/test-utils/api-fixtures";
@@ -12,7 +13,7 @@ import { ReportScreen } from "./report-screen";
 
 vi.mock("@/lib/api", async (importOriginal) => {
   const original = await importOriginal<typeof Api>();
-  return { ...original, getMeta: vi.fn() };
+  return { ...original, getMeta: vi.fn(), analyzeZone: vi.fn() };
 });
 // jsdom에는 WebGL이 없다. 지도 그림을 만드는 것은 render-map-image.test.ts에서 확인한다.
 vi.mock("./render-map-image", () => ({ renderMapImage: vi.fn() }));
@@ -49,6 +50,7 @@ beforeEach(() => {
   window.location.hash = "";
   document.title = "";
   vi.mocked(getMeta).mockReset().mockResolvedValue(makeMeta());
+  vi.mocked(analyzeZone).mockReset();
   vi.mocked(renderMapImage).mockReset().mockResolvedValue(PICTURE);
 });
 
@@ -214,5 +216,89 @@ describe("보고서 화면", () => {
 
     expect(screen.getByText("두 번째 구역")).toBeInTheDocument();
     expect(screen.queryByText("첫 번째 구역")).not.toBeInTheDocument();
+  });
+});
+
+describe("다른 언어로 보기", () => {
+  afterEach(() => {
+    cleanup();
+    setLanguage("ko");
+  });
+
+  const KOREAN = "시험용 권고 문장입니다.";
+  const ENGLISH = "Consult before design.";
+
+  /** 영어로 다시 받은 응답. 분석 시각은 새것이다. */
+  const translated = (analysisId?: string) => {
+    const base = makeZoneAnalysis();
+    return makeZoneAnalysis({
+      analyzed_at: "2027-01-01T00:00:00Z",
+      recommendation: { key: "consult_first", text: ENGLISH, notes: [] },
+      ...(analysisId === undefined ? {} : { analysis: { ...base.analysis, analysis_id: analysisId } }),
+    });
+  };
+
+  /** `saved` 언어로 저장한 보고서(없으면 예전 형식)를 `language` 화면으로 연다. */
+  function openIn(language: Language, saved?: Language) {
+    saveReport(window.localStorage, "abcdefgh", inputNamed("시험 구역 1"), CREATED, saved);
+    window.location.hash = "#abcdefgh";
+    setLanguage(language);
+    return render(<ReportScreen />);
+  }
+
+  it.each<[Language | undefined]>([["ko"], [undefined]])(
+    "저장 언어 %s: 영어 화면에서는 저장한 요청으로 다시 분석해 서버 문장만 바꾼다",
+    async (saved) => {
+      vi.mocked(analyzeZone).mockResolvedValue(translated());
+
+      openIn("en", saved);
+
+      expect(await screen.findByText(ENGLISH)).toBeInTheDocument();
+      expect(analyzeZone).toHaveBeenCalledWith(inputNamed("시험 구역 1").request, expect.anything());
+      expect(screen.queryByText(KOREAN)).not.toBeInTheDocument();
+      expect(screen.queryByText(reportMessages.screen.relocalizeFailed)).not.toBeInTheDocument();
+      expect(document.body).not.toHaveTextContent("2027");
+      await waitFor(() => expect(printButton()).toBeEnabled());
+    },
+  );
+
+  it.each<[string, () => Promise<Api.ZoneAnalysis>]>([
+    ["분석 ID가 다르면", () => Promise.resolve(translated("R2-1111111111"))],
+    ["받지 못하면", () => Promise.reject(new ApiError("network", "연결 실패"))],
+  ])("%s 저장한 분석을 한국어로 두고 까닭을 알린다", async (_, answer) => {
+    vi.mocked(analyzeZone).mockImplementation(answer);
+
+    openIn("en", "ko");
+
+    expect(await screen.findByText(reportMessages.screen.relocalizeFailed)).toBeInTheDocument();
+    expect(screen.getByText(KOREAN)).toHaveAttribute("lang", "ko");
+    expect(screen.queryByText(ENGLISH)).not.toBeInTheDocument();
+    expect(document.body).toHaveTextContent(makeZoneAnalysis().analysis.analysis_id);
+    await waitFor(() => expect(printButton()).toBeEnabled());
+  });
+
+  it.each<[Language, Language | undefined]>([
+    ["ko", undefined],
+    ["ko", "ko"],
+    ["en", "en"],
+  ])("%s 화면에서 저장 언어가 %s면 다시 분석하지 않는다", async (language, saved) => {
+    openIn(language, saved);
+
+    expect(await screen.findByText("시험용 출처 표기")).toBeInTheDocument();
+    expect(analyzeZone).not.toHaveBeenCalled();
+  });
+
+  it("열어 둔 보고서의 언어를 바꾸면 그 언어의 문장을 받고, 되돌리면 저장한 문장이 돌아온다", async () => {
+    vi.mocked(analyzeZone).mockResolvedValue(translated());
+    openIn("ko", "ko");
+    await screen.findByText("시험용 출처 표기");
+
+    act(() => setLanguage("en"));
+    expect(await screen.findByText(ENGLISH)).toBeInTheDocument();
+    expect(document.title).toBe(`${reportMessages.documentName} 2026-12-22`);
+
+    act(() => setLanguage("ko"));
+    expect(screen.getByText(KOREAN)).toBeInTheDocument();
+    expect(analyzeZone).toHaveBeenCalledTimes(1);
   });
 });

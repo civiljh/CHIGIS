@@ -7,6 +7,7 @@ import pytest
 from chigis import cli
 from chigis.cli import main
 from chigis.ingest import runner
+from chigis.ingest.context import DatasetOutcome
 from chigis.ingest.http import PoliteClient
 from chigis.ingest.registry import REGISTRY
 from tests.data_support import (
@@ -69,6 +70,25 @@ def test_fetch_downloads_everything_and_summarizes_in_korean(
     assert "지정구역·보호구역 경계 ZIP을 요청합니다" in out.out
     assert out.err == ""
     assert len(factory.rig.server.seen) == 5
+
+
+def test_summary_counts_rasters_in_pixels_and_heritage_in_items(
+    factory: Factory, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    units = {
+        "khs_designated_boundary": "건",
+        "cop_dem_glo30": "화소",
+        "esa_worldcover_2021": "화소",
+        "aef_embeddings_2021": "화소",
+    }
+    outcomes = [DatasetOutcome(dataset_id, "fetched", 7, {}) for dataset_id in units]
+    monkeypatch.setattr(cli, "run_fetch", lambda context, only: runner.RunReport(outcomes))
+
+    assert main(["fetch"]) == 0
+
+    out = capsys.readouterr().out
+    for dataset_id, unit in units.items():
+        assert f"- {dataset_id}: 서버에서 받음, 7{unit} (" in out
 
 
 def test_second_fetch_sends_nothing(factory: Factory, capsys: pytest.CaptureFixture[str]) -> None:

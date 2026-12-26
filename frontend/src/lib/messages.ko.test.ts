@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { messages } from "@/lib/messages.ko";
+import { messagesKo as messages } from "@/lib/messages.ko";
 
 function collectStrings(value: unknown, path = "messages"): [string, string][] {
   if (typeof value === "string") return [[path, value]];

@@ -5,7 +5,7 @@ import { SidePanel } from "@/components/side-panel";
 import type { Bounds, LonLat } from "@/lib/api";
 import { useMapStore } from "@/lib/store";
 import { useDrawStore, type DrawingKind } from "@/lib/zone/draw-store";
-import { zoneMessages } from "@/lib/zone/messages.ko";
+import { zoneMessages } from "@/lib/zone/messages";
 import { ZonePanel } from "./zone-panel";
 
 function mapCenter(): LonLat | null {

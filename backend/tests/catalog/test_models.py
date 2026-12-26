@@ -160,12 +160,14 @@ def committed() -> list[DatasetRecord]:
 KHS = ("khs_designated_boundary", "khs_heritage_attributes")
 OPEN_DATA = ("osm_gyeongju", "cop_dem_glo30", "esa_worldcover_2021")
 HISTORY = "stanford_topo50k_1936"
+EMBEDDING = "aef_embeddings_2021"
+ADDRESS = ("juso_addresses", "sbiz_building_points", "osm_roads")
 
 
-def test_the_committed_catalog_is_valid_and_lists_the_six_datasets() -> None:
+def test_the_committed_catalog_is_valid_and_lists_the_ten_datasets() -> None:
     records = {entry.dataset_id: entry for entry in committed()}
 
-    assert set(records) == {*KHS, *OPEN_DATA, HISTORY}
+    assert set(records) == {*KHS, *OPEN_DATA, *ADDRESS, HISTORY, EMBEDDING}
     raw = json.loads((REPO_ROOT / "data" / "catalog" / "datasets.json").read_text("utf-8"))
     for item in raw["datasets"]:
         assert list(item) == FIELDS
@@ -179,7 +181,11 @@ def test_the_committed_catalog_names_the_unit_of_each_count() -> None:
         "osm_gyeongju": "건",
         "cop_dem_glo30": "화소",
         "esa_worldcover_2021": "화소",
+        "juso_addresses": "건",
+        "sbiz_building_points": "건",
+        "osm_roads": "건",
         "stanford_topo50k_1936": "장",
+        "aef_embeddings_2021": "화소",
     }
 
 

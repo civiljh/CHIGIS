@@ -3,7 +3,7 @@ import type { ZoneRecord } from "@/lib/zone/record";
 import type { ZoneReportInput } from "@/lib/zone/report-input";
 import { isResultCurrent } from "@/lib/zone/request";
 import type { ZoneResult } from "@/lib/zone/store";
-import { compareMessages } from "./messages.ko";
+import { compareMessages } from "./messages";
 
 export const MAX_COMPARED = 3;
 

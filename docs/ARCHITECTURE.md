@@ -1,6 +1,6 @@
 # CHIGIS 아키텍처
 
-> 최종 수정: 2026-12-23 · 근거가 되는 결정은 [`DECISIONS/`](DECISIONS/)에 있다.
+> 최종 수정: 2026-12-24 · 근거가 되는 결정은 [`DECISIONS/`](DECISIONS/)에 있다.
 
 ## 1. 한눈에 보기
 
@@ -26,18 +26,23 @@
 | 상태 | Zustand | 레이어 표시, 선택 격자, 개발 구역 |
 | API | Python 3.13, FastAPI, Pydantic | 조회·분석 API, 타일과 화면 제공 |
 | 공간 처리 | GeoPandas, Shapely, pyproj, Rasterio, NumPy, SciPy | 수집, 품질 검사, 격자, 피처, 점수 |
-| 저장 | 파일(원본 + 해시 목록, 격자 표, PMTiles) | PostGIS는 MVP 이후 ([ADR-0001](DECISIONS/0001-stack-and-runtime.md)) |
+| 저장 | 파일(원본 + 해시 목록, 격자 표, PMTiles) | 서버는 데이터베이스 없이 파일만 읽는다. PostGIS는 관계 그래프를 만들 때만 선택해서 쓴다([ADR-0010](DECISIONS/0010-heritage-graph.md)) |
 
 ## 3. 디렉터리
 
 ```text
-backend/            Python 패키지 chigis (api, catalog, compare, geo, histmap, ingest, mapdata, risk, store, zone, cli)
+backend/            Python 패키지 chigis (address, api, catalog, compare, embedding, geo, georef, graph, histmap, i18n, ingest, mapdata, oldmap, risk, store, zone, cli)
 frontend/           Next.js 앱 (src/app, src/components, src/lib)
 data/catalog/       데이터셋 메타데이터                         커밋함
-data/snapshots/     OpenStreetMap 경계·하천 스냅샷(ODbL)        커밋함
+data/snapshots/     경계·하천, 주소·건물 위치·도로 스냅샷       커밋함
 data/raw/           내려받은 원본과 해시 목록                   커밋하지 않음
 data/build/         격자·점수·타일 등 파생 산출물               커밋하지 않음
+data/address/       주소마다의 자리(주소 찾기)                  커밋하지 않음
 data/histmap/       과거 지도 타일(선택)                        커밋하지 않음
+data/graph/         유산 관계 그래프(선택)                      커밋하지 않음
+data/georef/        옛 지도 자동 위치 맞춤 시험판(선택)         커밋하지 않음
+data/oldmap/        옛 지도에서 읽은 땅 쓰임(선택)              커밋하지 않음
+data/embedding/     위성 임베딩 비교 결과(선택)                 커밋하지 않음
 data/updates/       자료 변경 확인이 새로 받은 파일과 결과     커밋하지 않음
 docs/               설계·데이터·모델·한계·시연 문서
 ```
@@ -86,6 +91,22 @@ docs/               설계·데이터·모델·한계·시연 문서
 
 과거 지도(`data/histmap/`)는 `chigis.histmap`이 따로 만드는 보기 전용 그림이다. 분석의 입력이 아니어서 분석 ID와 manifest에 들어가지 않고, 없어도 나머지는 그대로 동작한다. 서버는 `history.json`에 적힌 크기와 SHA-256이 타일 파일과 같을 때만 내준다.
 
+주소 찾기(`data/address/`)는 `python -m chigis.address`가 스냅샷 세 개로 만든다. 위치를 정하는 데만 쓰고 분석의 입력이 아니어서 분석 ID와 manifest에 들어가지 않는다. 서버는 처음 찾을 때 표를 메모리에 올리고(약 0.6초), 파일이 바뀌면 다시 읽는다. 찾는 글자는 서버 안에서만 쓰며 로그에서 가린다([ADR-0013](DECISIONS/0013-address-search.md)).
+
+### 후속 기능의 결과
+
+기획서 3.3의 기능은 저마다 명령 하나가 결과 파일 하나를 만들고 서버는 읽기만 한다([ADR-0008](DECISIONS/0008-follow-up-features.md)). 위험도·신뢰도·불확실성에는 쓰지 않으며, 결과가 없으면 그 기능의 화면만 나오지 않는다.
+
+| 명령 | 만드는 것 | 내용 |
+|---|---|---|
+| `python -m chigis.graph` | `data/graph/graph.json` | 설명문에 나온 인물·절·문헌, 가까운 유산의 관계([ADR-0010](DECISIONS/0010-heritage-graph.md)). PostGIS가 있으면 공간 관계를 SQL로 계산하고 Shapely의 결과와 같은지 확인한다 |
+| `python -m chigis.georef` | `data/georef/georef.json`, `georef.pmtiles` | 옛 지도의 자동 기준점, 일곱 변환의 비교, 오차 지도, 시험판 타일([ADR-0009](DECISIONS/0009-automatic-georeferencing.md)) |
+| `python -m chigis.oldmap` | `data/oldmap/oldmap.json`, `oldmap.pmtiles`, `oldmap-symbols.pmtiles` | 옛 지도의 기호를 찾아 100m 칸의 땅 쓰임을 읽고 지금의 토지피복과 견줌([ADR-0012](DECISIONS/0012-oldmap-reading.md)). `georef`의 결과가 먼저 있어야 한다. 신경망의 계산은 NumPy로 하므로 딥러닝 도구가 필요 없다 |
+| `python -m chigis.embedding` | `data/embedding/embedding.json`, [위성 임베딩 비교](EMBEDDING_COMPARISON.md) | 사전학습 위성 임베딩의 전이학습을 지금 방식과 비교([ADR-0011](DECISIONS/0011-satellite-embedding-comparison.md)) |
+
+- 결과 파일을 읽는 코드는 하나(`chigis/results.py`)를 함께 쓴다. 파일이 없으면 `available: false`, 있는데 형식이 다르면 503이다.
+- 명령은 임시 파일에 다 쓴 뒤 바꿔 넣는다. 도중에 멈추면 이전 결과가 남는다. 같은 입력으로 다시 만들면 계산한 값이 같다.
+
 ## 4. 좌표계
 
 | 용도 | CRS | 비고 |
@@ -94,6 +115,7 @@ docs/               설계·데이터·모델·한계·시연 문서
 | API·GeoJSON 교환 | EPSG:4326 | 경도, 위도 순서 |
 | 지도 표시 | EPSG:3857 | MapLibre와 타일이 처리 |
 | 옛 지형도의 원본 | EPSG:4301(도쿄 측지계) | `chigis.histmap`이 타일을 만들 때 EPSG:3857로 바꾼다. 분석에는 쓰지 않는다 |
+| 위성 임베딩의 원본 | EPSG:32652 (UTM 52N) | 화소를 옮기지 않고 격자 중심을 이 좌표로 바꿔 둘레의 화소를 고른다 |
 
 ## 5. API 개요 (v1)
 
@@ -107,11 +129,19 @@ docs/               설계·데이터·모델·한계·시연 문서
 | `GET /api/v1/cells/{cell_id}` | 격자 상세: 세 지표, 유형별 점수, 요인별 근거 | API-001B |
 | `GET /api/v1/cells/at?lon=&lat=` | 좌표로 격자 상세 조회 | API-001B |
 | `POST /api/v1/zones/analyze` | 개발 구역과 조건을 받아 면적·내부·주변 요약 ([ADR-0006](DECISIONS/0006-zone-analysis.md)) | 계산 ZONE-001A, 제공 API-001B |
+| `GET /api/v1/addresses`, `GET /api/v1/addresses/search?q=` | 주소 자료의 요약, 도로명주소·지번·건물 이름으로 자리 찾기 | ADDR-001 |
 | `GET /tiles/grid.pmtiles` | 격자 벡터 타일(범위 요청 지원) | 생성 API-001A, 제공 API-001B |
 | `GET /tiles/{경계·하천·지정유산}.geojson` | 지도에 겹쳐 보는 참고 레이어 | 생성 API-001A, 제공 API-001B |
 | `GET /api/v1/history-map`, `GET /tiles/history.pmtiles` | 옛 지형도의 정보와 타일(보기 전용) | HIST-001 |
+| `GET /api/v1/graph` | 유산 관계 그래프 | GRAPH-001 |
+| `GET /api/v1/heritage-names` | 유산 코드별 영어 이름(비공식) | I18N-002 |
+| `GET /api/v1/georef`, `GET /tiles/georef.pmtiles`, `POST /api/v1/georef/fit` | 자동 위치 맞춤의 결과와 타일, 고친 기준점으로 다시 계산(저장하지 않음) | GEOREF-001 |
+| `GET /api/v1/oldmap`, `GET /tiles/oldmap.pmtiles`, `GET /tiles/oldmap-symbols.pmtiles` | 옛 지도에서 읽은 땅 쓰임, 변화, 시험의 결과와 타일 두 개 | MAPAI-001 |
+| `GET /api/v1/embedding` | 위성 임베딩 비교 결과 | EMBED-001 |
 
-오류 응답은 모든 경로에서 같은 형식이다. `message`는 한국어이며, 실패를 빈 성공 응답으로 돌려주지 않는다.
+오류 응답은 모든 경로에서 같은 형식이다. `message`는 한국어가 기본이고 요청이 영어를 먼저 원하면 영어다. 실패를 빈 성공 응답으로 돌려주지 않는다.
+
+서버가 만드는 글은 응답을 보낼 때 `Accept-Language`에 따라 영어로 옮긴다(`chigis/i18n`). 결과 파일과 분석 ID는 언어와 관계없다([ADR-0014](DECISIONS/0014-two-languages.md)).
 
 ```json
 { "error": { "code": "outside_study_area", "message": "선택한 위치는 경주시 분석 범위 밖입니다.", "details": null } }

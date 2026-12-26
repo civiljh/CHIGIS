@@ -269,23 +269,32 @@ test.describe("과거 지도 겹쳐 보기", () => {
     expect(errors.consoleErrors).toEqual([]);
   });
 
-  test("6. 360px에서 켜고 설명을 펴도 넘치지 않는다", async ({ page }) => {
+  test("6. 360px에서 과거 지도 묶음에는 단추가 없고, '정보'의 과거 지도 설명이 넘치지 않는다", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await serveAnalysisFixtures(page);
     await serveHistory(page);
     await useFakeBasemap(page);
     await open(page);
+    const overflowOf = (panelId: string) =>
+      page.evaluate((id) => {
+        const panel = document.querySelector(`#panel-${id} > div:last-child`)!;
+        const root = document.documentElement;
+        return [root.scrollWidth - root.clientWidth, panel.scrollWidth - panel.clientWidth];
+      }, panelId);
 
     await page.getByRole("button", { name: "레이어", exact: true }).click();
     await toggle(page).check();
-    await group(page).getByRole("button", { name: "자세한 설명" }).click();
-    await expect(page.getByRole("link", { name: "시험갑 원본 보기" })).toBeVisible();
+    await expect(group(page).getByRole("button")).toHaveCount(0);
+    expect(await overflowOf("layers")).toEqual([0, 0]);
 
-    const overflow = await page.evaluate(() => {
-      const panel = document.querySelector("#panel-layers > div:last-child")!;
-      const page = document.documentElement;
-      return [page.scrollWidth - page.clientWidth, panel.scrollWidth - panel.clientWidth];
-    });
-    expect(overflow).toEqual([0, 0]);
+    await page.getByRole("button", { name: "정보", exact: true }).click();
+    const info = page.getByRole("complementary", { name: "정보", exact: true });
+    await info.getByRole("button", { name: "지도 정보", exact: true }).click();
+
+    const heading = info.getByRole("heading", { level: 4, name: "과거 지도(옛 지형도)" });
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    await expect(info.getByRole("link", { name: "시험갑 원본 보기" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "레이어" })).toBeHidden();
+    expect(await overflowOf("info")).toEqual([0, 0]);
   });
 });

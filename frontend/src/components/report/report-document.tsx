@@ -1,7 +1,7 @@
 import { Notice } from "@/components/ui";
 import { isPreviousAnalysis, runningLine } from "@/lib/report/content";
-import { reportMessages as messages } from "@/lib/report/messages.ko";
-import { DATA_STATUS_LABELS } from "@/lib/zone/messages.ko";
+import { reportMessages as messages } from "@/lib/report/messages";
+import { DATA_STATUS_LABELS } from "@/lib/zone/messages";
 import type { ZoneReportInput } from "@/lib/zone/report-input";
 import { AuthorNote } from "./author-note";
 import {
@@ -33,11 +33,14 @@ export function ReportDocument({
   createdAt,
   meta,
   picture,
+  untranslated = false,
 }: {
   input: ZoneReportInput;
   createdAt: string;
   meta: MetaState;
   picture: MapPictureState;
+  /** 지금 언어의 분석을 받지 못해 서버 문장이 만들 때의 언어다. */
+  untranslated?: boolean;
 }) {
   const { analysis } = input;
   const status = analysis.analysis.data_status;
@@ -67,6 +70,11 @@ export function ReportDocument({
                 {previous ? (
                   <div className="mt-2">
                     <Notice tone="warn">{messages.previousAnalysis}</Notice>
+                  </div>
+                ) : null}
+                {untranslated ? (
+                  <div className="mt-2">
+                    <Notice tone="warn">{messages.screen.relocalizeFailed}</Notice>
                   </div>
                 ) : null}
               </header>

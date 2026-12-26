@@ -1,7 +1,7 @@
 import { Meter } from "./meter";
 import type { Factor } from "@/lib/api";
 import { factorValueText, looksOutsideRange } from "@/lib/cell-evidence/format";
-import { evidenceMessages } from "@/lib/cell-evidence/messages.ko";
+import { evidenceMessages } from "@/lib/cell-evidence/messages";
 import { factorShares, rangeText } from "@/lib/cell-evidence/sentences";
 
 const messages = evidenceMessages.environment;

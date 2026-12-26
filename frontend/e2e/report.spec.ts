@@ -8,8 +8,8 @@ import type { ZoneAnalysis, ZoneRequest } from "../src/lib/api";
 import { DEFAULT_OPACITY } from "../src/lib/map/layer-specs";
 import { PALETTES } from "../src/lib/metrics";
 import { MAP_PICTURE } from "../src/lib/report/map-picture";
-import { reportMessages } from "../src/lib/report/messages.ko";
-import { DATA_STATUS_LABELS } from "../src/lib/zone/messages.ko";
+import { reportKo as reportMessages } from "../src/lib/report/messages.ko";
+import { dataStatusKo as DATA_STATUS_LABELS } from "../src/lib/zone/messages.ko";
 import { makeZoneAnalysis } from "../src/test-utils/api-fixtures";
 import {
   BASEMAP_HOST,

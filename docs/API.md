@@ -13,6 +13,7 @@
 - `environment`(종합 환경 유사도)는 위험도를 이루는 요소 가운데 **지형 조건만** 따로 본 상대 순위다. 알려진 유산과의 거리는 쓰지 않는다. 네 번째 지표가 아니므로 등급 이름과 경계는 위험도의 것을 쓴다. 알려진 유산에서 먼 곳을 볼 때 위험도와 함께 보여 준다([ADR-0004](DECISIONS/0004-risk-index.md)).
 - 유형 코드: `tomb`(고분·묘), `buddhist`(불교유산), `fortress`(성곽·관아), `living`(생활·생산·기타)
 - 오류 형식은 [아키텍처 5장](ARCHITECTURE.md)과 같다.
+- 글은 `Accept-Language`에 따라 한국어나 영어로 온다. 규칙은 [12장](#12-언어)에 있고, 이 문서의 예시는 한국어다.
 
 | 상태 | `code` | 언제 |
 |---|---|---|
@@ -22,7 +23,7 @@
 | 404 | `not_found` | 없는 지도 파일 |
 | 416 | `range_not_satisfiable` | 지도 파일 밖을 가리키거나 형식이 틀린 범위 요청 |
 | 422 | `validation_error` | 요청 형식 오류(경도 ±180, 위도 ±90 밖의 값 포함) |
-| 503 | `data_not_ready` | 분석 결과를 아직 만들지 않음. `meta`는 모델 비교 결과(`model_comparison.json`)를 읽을 수 없을 때도, `history-map`은 과거 지도 파일이 깨졌을 때도 이 코드를 쓰며, 안내 문구가 다르다 |
+| 503 | `data_not_ready` | 분석 결과를 아직 만들지 않음. `meta`는 모델 비교 결과(`model_comparison.json`)를 읽을 수 없을 때도, `history-map`은 과거 지도 파일이 깨졌을 때도, `georef`·`graph`·`oldmap`·`embedding`은 그 결과 파일을 쓸 수 없을 때도 이 코드를 쓰며, 안내 문구가 다르다 |
 
 ### `null`이 될 수 있는 항목
 
@@ -45,6 +46,9 @@
 | `zones` | `impact.avoidable_by_layout` | '높음' 이상 구간이 없음 |
 | `datasets` | `source_url`, `license`, `attribution`, `valid_time`, `crs`, `geometry_type`, `spatial_resolution`, `notes` | 카탈로그에 적지 않음(모르는 값) |
 | `datasets` | `retrieved_at`, `record_count`, `quality`, `problem` | [5장](#5-get-apiv1datasets) 참고 |
+| `georef`, `graph`, `oldmap`, `embedding` | `result` | 결과를 아직 만들지 않음([10장](#10-후속-기능의-결과)) |
+| `addresses` | `result`, `result.official`, `result.places[].within_m`, `result.sources[].valid_time` | 주소 자료를 만들지 않음, 공식 파일을 쓰지 않음, 거리를 밝히지 않는 근거, 기준일을 모름([11장](#11-주소로-위치-찾기)) |
+| `addresses/search` | `query`, `query.number`, `matches[].matched_lot`, `matches[].building_name`, `matches[].place`의 `lon`·`lat`·`within_m`·`area_name` | [11장](#11-주소로-위치-찾기)의 설명대로 |
 
 ## 2. 지도 자료
 
@@ -466,3 +470,257 @@ HTTP 범위 요청(206)을 지원한다.
 - 파일이 깨졌거나 `history.json`의 기록과 다르면 503 `data_not_ready`다. `uv run python -m chigis.histmap`으로 다시 만든다.
 - `position_check`는 옛 지도의 삼각점·표고점 11곳과 표고 자료(약 30m 해상도)에서 찾은 같은 봉우리 꼭대기 사이의 거리(m)다. 표고 자료의 오차도 들어 있다.
 - `land_covered_percent`는 분석한 육지 격자 가운데 중심에 옛 지도가 그려진 격자의 비율이다.
+
+## 10. 후속 기능의 결과
+
+기획서 3.3의 네 기능([ADR-0008](DECISIONS/0008-follow-up-features.md))은 저마다 명령 하나가 결과 파일 하나를 만들고, 서버는 그 파일을 읽어 준다. **위험도·신뢰도·불확실성 계산에는 쓰지 않는다.**
+
+| 주소 | 내용 | 결과 파일 |
+|---|---|---|
+| `GET /api/v1/georef` | 옛 지도의 자동 위치 맞춤과 변환 비교 | `data/georef/georef.json` |
+| `GET /api/v1/graph` | 유산의 공간 관계와 역사 지식 그래프 | `data/graph/graph.json` |
+| `GET /api/v1/oldmap` | 옛 지도의 탐지·분할과 변화 비교 | `data/oldmap/oldmap.json` |
+| `GET /api/v1/embedding` | 위성 임베딩 전이학습 비교 | `data/embedding/embedding.json` |
+
+```json
+{ "available": false, "result": null }
+```
+
+- 분석 결과(`data/build`)가 없어도 응답한다.
+- 결과 파일이 없으면 오류가 아니라 200과 `available: false`다. 화면은 이때 그 기능을 보이지 않는다.
+- 결과 파일이 있으면 `available: true`이고 `result`는 파일의 문서다. 모르는 항목이 있거나 형식이 다르면 503 `data_not_ready`이며, 안내 문구에 다시 실행할 명령(`python -m chigis.<이름>`)을 적는다. 원인은 서버 로그에 남기고 서버의 파일 경로는 응답과 로그에 적지 않는다.
+- 각 기능의 항목은 그 기능을 만들 때 이 장에 적는다. 결과를 만드는 명령이 아직 없는 기능은 언제나 `available: false`다.
+
+### `GET /api/v1/features`
+
+네 기능의 결과가 있는지만 알린다. 화면은 이 답으로 그 기능의 링크를 보이거나 숨긴다.
+
+```json
+{ "georef": "available", "graph": "missing", "oldmap": "missing", "embedding": "broken" }
+```
+
+| 값 | 뜻 |
+|---|---|
+| `available` | 결과 파일을 읽었다 |
+| `missing` | 결과 파일이 없다 |
+| `broken` | 파일은 있지만 쓸 수 없다(그 기능의 주소는 503) |
+
+- 결과가 없거나 깨져도 200이다. 하나가 깨져도 나머지는 그대로 답한다.
+- 분석 결과(`data/build`)가 없어도 응답한다.
+- 결과 문서(JSON)만 본다. `georef`의 타일이 깨진 것은 여기에 드러나지 않고 `/tiles/georef.pmtiles`가 503으로 답한다.
+- 응답에 서버의 파일 경로나 원인을 넣지 않는다. 원인은 서버 로그에 남는다.
+
+### `GET /api/v1/georef`의 `result`
+
+`python -m chigis.georef`가 `data/georef/georef.json`으로 만든다([ADR-0009](DECISIONS/0009-automatic-georeferencing.md)). 경위도는 `[경도, 위도]`(WGS84, 소수 7자리), 거리는 m(소수 1자리), 화소는 원본 도엽의 화소(소수 1자리)다.
+
+| 항목 | 내용 |
+|---|---|
+| `schema_version`, `title` | 1, 화면 제목 |
+| `settings` | 화면의 설명에 쓰는 값: `window_m`, `step_m`, `search_m`, `min_contrast`, `min_ratio`, `block_px`, `exclusion_px` |
+| `sheets[]` | `id`, `name`, `name_ko`, `windows`(창 수), `used`(쓴 기준점 수), `outline`(도곽 네 모서리. 지금 방식, 서북부터 시계 방향) |
+| `points[]` | 창마다 하나: `id`(`도엽 차례-행-열`), `sheet`, `pixel`, `old`(지금 방식의 자리), `target`(맞춰 찾은 자리), `contrast`, `used`, `reason`(`weak`·`ambiguous`·`outlier`, 쓰면 `null`), `residual`(`[동, 북]`: 시험판의 교차검증에서 놓인 자리 − `target`. 재지 않았으면 `null`) |
+| `transforms[]` | `id`(`corners`·`similarity`·`affine`·`projective`·`poly2`·`poly3`·`tps`), `name`, `overall`, `sheets{도엽 ID: …}`. 값은 `{points, median_m, p90_m, rmse_m}`이며, 어느 블록에서 그 변환을 맞출 수 없거나 잰 점이 없으면 `null`. **자동 기준점과의 어긋남**이고 정확도가 아니다 |
+| `trial` | `{transform, name}`: 교차검증 중앙값이 가장 작은 변환(`corners` 제외) |
+| `verification` | 따로 고른 확인 지점의 판정. `clear`(분명한 55곳)·`all`(99곳): `{points, blocks, now, trial, change}`(`now`·`trial`은 `{median_m, p90_m, mean_m}`, `change`는 (시험판 − 지금)의 평균과 90% 범위 `{mean_m, low_m, high_m}`), `better`, `statement`, `note`(두 묶음의 판정이 다를 때만) |
+| `summits[]` | 확인 지점: `sheet`, `printed_m`(인쇄된 높이), `old`, `target`(표고 자료의 봉우리), `clear`, `now_m`, `trial_m` |
+| `error_map` | `cell_m`(1000), `unknown_beyond_m`(2000), `cells[]`{`corners`, `now_m`, `trial_m`}. 2km 안에 기준점이 없으면 `null`(모름) |
+| `tiles` | 시험판 타일의 `sha256`, `size_bytes`, `count`, `min_zoom`, `max_zoom`, `tile_size`, `bounds` |
+| `notes[]`, `attribution[]`, `license` | 한계 문구(화면에 그대로 보인다), 출처, 이용 조건 |
+
+### `GET /tiles/georef.pmtiles`
+
+시험판 지도의 타일이다(줌 9–14, 과거 지도와 같은 범위와 화질). 주소의 `v`는 `tiles.sha256`의 앞 12자리다. 결과가 없으면 404, 파일이 없거나 `georef.json`에 적힌 크기·SHA-256과 다르면 503 `data_not_ready`다. 범위 요청과 캐시는 다른 지도 파일과 같다.
+
+### `POST /api/v1/georef/fit`
+
+고친 기준점으로 일곱 변환의 비교표를 다시 계산한다. **아무것도 저장하지 않고, 결과 파일이 없어도 동작한다.** 받은 좌표는 로그와 오류 문장에 남기지 않는다.
+
+```json
+{ "sheet": "jx966fj0824", "transform": "affine",
+  "points": [ { "old": [129.2000000, 35.8000000], "target": [129.2003000, 35.8001000] } ] }
+```
+
+- `old`는 지금 방식으로 놓인 옛 지도 위의 자리(서버가 거꾸로 화소를 구한다), `target`은 그 자리가 실제로 가야 할 곳이다. `points`는 1–400개, `transform`은 일곱 ID 가운데 하나다.
+
+응답(값은 모양을 보이기 위한 예다):
+
+```json
+{
+  "sheet": "jx966fj0824", "transform": "affine",
+  "points": [ { "pixel": [1959.5, 1219.5], "residual": [1.5, -2.0], "fitted": [0.8, -1.1] } ],
+  "transforms": [ { "id": "affine", "name": "아핀", "usable": true, "reason": null,
+                    "cv": { "points": 100, "median_m": 30.0, "p90_m": 90.0, "rmse_m": 50.0 } } ],
+  "best": "affine",
+  "grid": [ { "from": [129.21, 35.81], "to": [129.2103, 35.8101] } ]
+}
+```
+
+| 항목 | 내용 |
+|---|---|
+| `points[]` | 보낸 차례대로. `residual`은 고른 변환의 교차검증 어긋남 `[동, 북]`(m)이며 건너뛴 블록이거나 맞추지 못하면 `null`. `fitted`는 모든 점으로 맞춘 뒤 남은 어긋남 |
+| `transforms[]` | 일곱 개 모두. `usable`은 모든 점으로 맞출 수 있는지이고, `false`면 `reason`에 까닭이 있다("기준점이 N곳 이상 필요합니다(지금 M곳)." 등). `usable`이 `true`여도 교차검증을 잴 수 없으면 `cv`는 `null`이다 |
+| `best` | 교차검증 중앙값이 가장 작은 변환(`corners` 포함). 잴 수 없으면 `null` |
+| `grid[]` | 도곽 안 1,000화소 간격의 자리. `from`은 지금 방식, `to`는 고른 변환의 자리(가장 가까운 기준점이 2km보다 멀거나, 맞추지 못하거나, 옮긴 자리가 경주 둘레를 벗어나면 `null`) |
+
+오류는 422이며 `error.details.point`는 문제가 있는 점의 번호(0부터)다: `georef_unknown_sheet`, `georef_point_outside_sheet`(`old`가 도곽 밖), `georef_target_too_far`(`target`이 지금 자리에서 2km 넘게 떨어짐), `georef_point_out_of_range`(경위도가 경주 둘레 밖). 형식 오류는 `validation_error`다.
+
+### `GET /api/v1/graph`의 `result`
+
+`python -m chigis.graph`가 `data/graph/graph.json`으로 만든다([ADR-0010](DECISIONS/0010-heritage-graph.md)). 선은 "설명문이나 유산 이름에 그 이름이 나온다"와 "지정·보호구역이 겹치거나 500m 안에 있다"는 뜻일 뿐, 역사적 관계·인과·같은 시기를 증명하지 않는다. 모든 목록은 코드·ID 순이고 값이 없는 항목도 `null`로 담는다.
+
+| 항목 | 내용 |
+|---|---|
+| `schema_version` | 1 |
+| `created_at` | 만든 날짜(UTC, `YYYY-MM-DD`) |
+| `analysis_id` | 도형을 읽은 분석(`data/build/manifest.json`)의 ID |
+| `inputs` | `context_sha256`, `attributes_sha256`, `descriptions_sha256`(설명문을 코드 순으로 이은 것), `dictionary_sha256`, `dictionary_version` |
+| `spatial` | `near_distance_m`(500), `method`(`postgis`·`shapely`), `postgis_version`(PostGIS로 계산했을 때만), `verified`(PostGIS와 Shapely의 결과를 비교해 같았다) |
+| `heritage[]` | `code`, `name`, `designation`, `type`(`tomb`·`buddhist`·`fortress`·`living`·`null`), `era`, `lon`, `lat`(지정구역, 없으면 보호구역 안의 점. 소수 여섯째 자리), `relocated` |
+| `entities[]` | `id`(`person:…`·`temple:…`·`text:…`), `kind`, `name`, `role`·`dynasty`·`reign_start`(인물), `in_gyeongju`·`place`(절), `category`(문헌). 어느 유산에도 나오지 않는 이름은 담지 않는다 |
+| `sentences` | 유산 코드 → 근거 문장(설명문의 태그를 지우고 공백만 정리). 근거로 쓴 문장만 담는다 |
+| `mentions[]` | `heritage`, `entity`, `via`(목록. `name`은 유산 이름, `text`는 설명문에 나옴), `occurrences[]`(이름에만 나오면 빈 목록){`sentence`(그 유산의 문장 번호, 0부터), `start`·`end`(글자 위치, 끝은 제외), `regnal_year`(글에 적힌 재위 연도), `year`(함께 적힌 서기), `ok`(연표로 계산한 해와 서기가 맞는지)} |
+| `relations[]` | `a`, `b`, `kind`(`overlap`·`inside`(a가 b 안)·`same`·`near`), `value`(`overlap`은 겹친 넓이 ㎡, `near`는 거리 m, 소수 첫째 자리. 나머지는 `null`). `method`가 `postgis`여도 적는 값은 검산이 끝난 Shapely의 값이다 |
+| `summary` | `heritage_count`, `entity_count`, `mention_count`, `relation_count`, `ambiguous_names[]`{`name`, `count`}(누구인지 가를 수 없어 잇지 않은 이름), `regnal_checked`, `regnal_mismatched`, `heritage_without_mention`(대상이 없는 유산), `heritage_without_relation`(대상도 도형 관계도 없는 유산) |
+| `notes[]` | 읽는 법과 한계(한국어). 화면에 그대로 보인다 |
+
+글자 위치는 유니코드 코드 포인트 단위다. 지금 자료에는 기본 평면(BMP) 밖의 글자가 없어 JavaScript의 `slice`로 그대로 쓸 수 있다.
+
+### `GET /api/v1/embedding`의 `result`
+
+`python -m chigis.embedding`이 `data/embedding/embedding.json`으로 만든다([ADR-0011](DECISIONS/0011-satellite-embedding-comparison.md)). 비율은 빼 놓은 유산 가운데 그 면적에 들어온 비율(%)이며 확률이 아니다. 서버는 이 결과가 지금 분석의 것인지 검사하지 않으므로, 화면은 `analysis_id`가 `GET /api/v1/meta`와 다르면 알려야 한다.
+
+| 항목 | 내용 |
+|---|---|
+| `schema_version`, `created_at`, `analysis_id`, `model_version` | 1, 만든 날짜(UTC), 비교한 분석 |
+| `site_count`, `block_count`, `block_size_m`, `interval_percent`, `bootstrap_runs`, `seed`, `package_versions` | 비교 조건 |
+| `source` | `dataset_id`, `title`, `year`, `license`, `attribution[]`, `source_url`, `resolution_m`, `dimensions`, `file_sha256` |
+| `features` | `cells`, `ring_inner_m`, `ring_outer_m`, `zone_share_limit_percent`, `zone_not_excluded_cells`, `ring_valid_pixels_min`, `ring_valid_pixels_median`, `zone_pixel_percent` |
+| `models[]` | `key`(`current`·`ring`·`own`), `name`, `description`, `judged`(채택 기준을 적용했는지), `settings` |
+| `by_buffer[]` | `buffer_m`, `full`(전체 지수)·`environment_only`(환경 요소만): 모델마다 `[{area_percent, site_percent, low, high}]`. `differences.full`·`differences.environment_only`: `ring`·`own`마다 `[{area_percent, difference, low, high}]`(지금 방식과의 차이 %p) |
+| `adoption` | `rule`, `models[]`(`ring`: `met`, `reasons[]`), `not_applied[]`(`own`: `reason`) |
+| `findings[]`, `caveats[]` | 결과 문장과 주의할 점(화면에 그대로 보인다) |
+
+### `GET /api/v1/oldmap`의 `result`
+
+`python -m chigis.oldmap`이 `data/oldmap/oldmap.json`으로 만든다([ADR-0012](DECISIONS/0012-oldmap-reading.md)). 비율은 `[값, 아래 끝, 위 끝]`(0–100, 소수 1자리, 90% 범위)이다. 라벨은 AI가 읽었으므로 이 비율을 정확도라고 부르지 않는다.
+
+| 항목 | 내용 |
+|---|---|
+| `schema_version`, `created_at`, `title` | 1, 만든 시각, 화면 제목 |
+| `cell_m`, `levels` | 100, 확실함 단계의 경계 `[0.5, 0.7]` |
+| `classes[]` | 옛 땅 쓰임: `id`(`paddy`·`dry`·`village`·`forest`·`waste`·`sand`), `name`, `legend`(지도 범례의 원래 이름과 뜻), `cells`(지도에 보인 칸), `few_tests`(시험 칸이 15곳보다 적음) |
+| `symbols[]` | 기호: `id`(`paddy`·`waste`·`pine`·`conifer`·`broadleaf`·`trig`), `name`, `count`(찾은 수), `shown`(점으로 보임), `labels`, `found`, `matched`, `precision`, `recall`. 라벨이 30개보다 적으면 두 비율은 `null` |
+| `test` | `sure`·`known`(확실한 칸, 읽은 칸 모두): `{cells, matched, share, kappa}`, `terrain_only`, `most_common`(읽은 칸 모두에서 두 기준선의 비율), `unread`, `matrix`(줄 = 라벨, 칸 = 지도, 차례는 `classes`), `levels[]`(`level` 1–3, `name`, `cells`, `matched`) |
+| `sample` | 무작위 칸의 라벨로 잰 시 전체: `cells`, `read`, `ambiguous`, `old[]`(`class`, `cells`, `share`), `now[]`(`class`, `cells`, `to[]`{`cover`, `cells`, `share`}). 옛 쓰임의 칸이 30곳보다 적으면 `to[].share`는 `null` |
+| `covers[]` | 지금의 땅: `id`(`forest`·`cropland`·`built`·`water`·`other`), `name` |
+| `changes[]` | 변화 지도의 종류: `id`(0–4), `name`, `cells` |
+| `land_tiles`, `symbol_tiles` | 타일 파일의 `sha256`, `size_bytes`, `count`, `min_zoom`, `max_zoom`, `layer`, `bounds` |
+| `labels` | 라벨을 누가 읽었는지: `reader`(`ai`), `expert_review`(`false`), `train_cells`, `test_cells`, `test_windows`, `random_cells` |
+| `model` | `name`, `parameters`, `weights_sha256`, `classifier_sha256` |
+| `notes[]`, `attribution[]`, `license` | 한계 문구(화면에 그대로 보인다), 출처, 이용 조건 |
+
+### `GET /tiles/oldmap.pmtiles`, `GET /tiles/oldmap-symbols.pmtiles`
+
+벡터 타일이다. 주소의 `v`는 각 `sha256`의 앞 12자리이고, 없거나 깨진 파일의 처리와 캐시는 `georef.pmtiles`와 같다.
+
+- `oldmap`: 레이어 `land`, 100m 격자의 면. 속성 `k`(옛 쓰임, `classes`의 차례 0–5), `l`(확실함 1–3), `n`(지금의 땅, `covers`의 차례 0–4), `c`(변화 0–4, 확실함이 3일 때만)
+- `oldmap-symbols`: 레이어 `symbols`, 점. 속성 `k`(`symbols`의 차례 0–5, `shown`인 것만). 줌 12부터 나온다
+
+## 11. 주소로 위치 찾기
+
+`python -m chigis.address`가 만든 `data/address/`를 읽는다([ADR-0013](DECISIONS/0013-address-search.md)). 분석 결과가 없어도 응답하고, 위험도 계산에는 쓰지 않는다. 입력한 글자는 로그에 남기지 않는다.
+
+### `GET /api/v1/addresses/search?q=&limit=`
+
+`q`는 1–100자, `limit`는 1–20(기본 10)이다.
+
+```json
+{
+  "available": true,
+  "outcome": "found",
+  "query": { "kind": "road", "name": "시험로", "number": "14-2" },
+  "total": 1,
+  "matches": [
+    {
+      "id": "471300000001-14-2",
+      "road_address": "시험로 14-2",
+      "lot_address": "가상동 12-3",
+      "matched_lot": null,
+      "building_name": null,
+      "postal_code": "00000",
+      "place": {
+        "source": "estimate",
+        "basis": "road_shape",
+        "lon": 129.2,
+        "lat": 35.8,
+        "within_m": 150,
+        "bounds": [129.19834, 35.79865, 129.20166, 35.80135],
+        "area_name": null
+      }
+    }
+  ],
+  "roads": []
+}
+```
+
+(지어낸 예다)
+
+| 항목 | 내용 |
+|---|---|
+| `available` | 주소 자료를 만들지 않았으면 `false`이고 `outcome`은 `none`, 목록은 비어 있다. 파일이 깨졌으면 503 `data_not_ready` |
+| `outcome` | `found`: 적은 것과 맞는 주소. `near`: 도로나 동·리는 맞지만 그 번호가 없어 가까운 번호를 준다(5건까지, `total`은 준 수). `none`: 없음 |
+| `query` | 서버가 알아들은 것. `kind`는 `road`(도로명), `lot`(지번), `building`(건물 이름). `number`는 적지 않았으면 `null`. `none`이면 `query`도 `null`일 수 있다 |
+| `total` | 맞는 주소의 전체 수. `matches`는 `limit`까지만 담는다 |
+| `matches[].road_address` | "경상북도 경주시"를 뺀 도로명주소. 읍·면은 앞에 붙인다(`감포읍 …`). 지하나 공중의 주소는 번호 앞에 `지하`, `공중`을 적는다 |
+| `matches[].lot_address` | 대표 지번(`안강읍 산대리 산 12-3`). `matched_lot`은 대표 지번이 아닌 관련 지번으로 찾았을 때 그 지번, 아니면 `null` |
+| `place.source` | `official`(출입구 좌표), `building`(상가정보의 건물 좌표), `estimate`(어림), `area`(범위만 앎) |
+| `place.basis` | `entrance`, `shops`, `same_number`(같은 번호의 다른 건물), `road_shape`(도로 모양), `neighbours`(앞뒤 번호), `lots`(가까운 지번), `town`(법정동·리의 범위), `district`(읍·면·동의 범위), `withheld`(공식 자료가 위치를 공개하지 않음) |
+| `place.lon`, `lat` | WGS84, 소수 6자리. `area`면 `null` |
+| `place.within_m` | 시험에서 열에 아홉 넘게 든 거리: `building` 100, `estimate` 150·300·500. `official`과 `area`는 `null` |
+| `place.bounds` | `[서, 남, 동, 북]`. 점이면 `within_m`(`official`은 100m)의 네모, `area`면 범위 |
+| `place.area_name` | `area`일 때 그 범위의 이름(`인왕동`), 아니면 `null` |
+| `roads[]` | 번호 없이 도로 이름의 앞부분만 적었을 때, 그 글자로 시작하는 도로 이름(8개까지) |
+
+알아듣는 모양: `첨성로 140-25`, `첨성로140-25`, `경상북도 경주시 감포읍 감포로2길 5`, `원효로 181번길 5`, `첨성로 140-25 (황남동)`, `첨성로 140-25, 2층`, `황남동 118-4`, `산대리 산 12-3`, 건물 이름의 일부(두 글자부터).
+
+### `GET /api/v1/addresses`
+
+자료의 규모, 근거별 비율, 시험 결과, 출처를 담은 요약이다. 틀은 10장과 같다(`available`, `result`).
+
+| 항목 | 내용 |
+|---|---|
+| `schema_version`, `created_at` | 1, 만든 날짜 |
+| `address_count` | 주소 수 |
+| `places[]` | `source`, `within_m`, `count`, `percent`. 근거와 거리마다 하나, `official`부터 `area`까지 여섯 줄 |
+| `checks.hidden` | `trials`와 `bands[]`{`within_m`, `count`, `inside_percent`}: 아는 주소를 숨기고 다시 찾은 시험. `count`가 0이면 `inside_percent`는 `null` |
+| `checks.independent` | `count`와 `groups[]`{`source`, `within_m`, `count`, `inside_count`, `median_m`}: OSM 번지와 견준 결과. `count`가 0이면 `median_m`은 `null` |
+| `official` | 공식 파일을 썼으면 `{ "matched", "withheld", "unmatched", "sha256" }`, 아니면 `null` |
+| `sources[]` | `dataset_id`, `title`, `source_org`, `license`, `valid_time`, `attribution` |
+| `notes[]` | 화면에 그대로 보일 한계 |
+
+## 12. 언어
+
+설계와 이유는 [ADR-0014](DECISIONS/0014-two-languages.md)에 있다.
+
+- `/api/v1/`의 JSON 응답(오류 포함)은 `Accept-Language`에 따라 한국어나 영어로 온다. 타일과 정적 파일은 언어와 관계없다.
+- 고르는 법: `ko`·`ko-*`와 `en`·`en-*` 가운데 q값이 가장 큰 것, 같으면 먼저 적힌 것이다. 머리글이 없거나, 다른 언어나 `*`뿐이거나, 200자를 넘으면 한국어다.
+- 응답에는 `Content-Language: ko` 또는 `en`과 `Vary: Accept-Language`가 붙는다.
+- 모양, 수, 코드, 순서는 같고 글만 다르다. 한국어 응답은 이 기능이 생기기 전과 바이트까지 같다. 영어 글의 음수 부호는 `−`(U+2212)다.
+- 영어 이름으로 바뀐 유산·인물·절·문헌에는 `name_ko`(원래 이름)가 더해진다. 한국어 응답에는 없다.
+- 영어 응답에서도 한국어로 남는 것: 사용자가 붙인 구역 이름, 주소와 주소 찾기의 답 전체, 국가유산청 설명문의 원문과 인용, 법령 링크가 가리키는 글, `id`
+- 번역 표에 없는 글(새로 지정된 유산, 새 문장)은 한국어로 오고, 서버 기록에 그 자리의 이름만 남는다. 옮기다 문제가 생기면 요청을 실패시키지 않고 한국어를 `Content-Language: ko`로 보낸다.
+- 유산과 법령의 영어 이름은 참고용이며 공식 이름이 아니다.
+
+### `GET /api/v1/heritage-names`
+
+지도 타일처럼 유산 코드만 있는 곳에 영어 이름을 붙일 때 쓴다. 분석 결과가 없으면 503 `data_not_ready`다.
+
+```json
+{
+  "names": { "<유산 코드>": "<영어 이름>" },
+  "note": "영어 이름은 참고용이며 공식 이름이 아닙니다."
+}
+```
+
+`names`는 어느 언어로 요청해도 같다. 영어 이름이 없는 유산은 빠지므로 화면은 한국어 이름을 쓴다. `note`는 요청한 언어로 온다.

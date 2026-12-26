@@ -8,7 +8,7 @@ import type {
   ProximityComponent,
   RuleComponent,
 } from "@/lib/api";
-import { evidenceMessages } from "@/lib/cell-evidence/messages.ko";
+import { evidenceMessages } from "@/lib/cell-evidence/messages";
 import { nearestText } from "@/lib/cell-evidence/sentences";
 import { formatMeasure } from "@/lib/format";
 import { classOf } from "@/lib/metrics";

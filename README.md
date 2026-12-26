@@ -7,14 +7,17 @@
 ## 무엇을 하는 도구인가
 
 - **지도**: 경주시를 이동·확대하며 배경지도를 고르고, 좌표와 축척을 봅니다. 배경지도 서버가 끊기면 단색 배경으로 바꾸고 계속 동작합니다.
+- **주소로 찾기**: 도로명주소, 지번, 건물 이름을 적으면 그 자리로 갑니다. 건물의 자리를 모르는 주소는 어림한 원이나 동·리의 범위로 보이고 그렇게 알립니다. [주소 자료를 만들어야](#주소로-위치-찾기) 씁니다.
 - **분석 결과**: 종합·유형별 위험도, 환경 유사도, 데이터 신뢰도, 예측 불확실성을 하나씩 골라 5단계나 연속 색으로 보고, 지정구역·하천·시 경계를 겹쳐 봅니다. 지도를 누르면 그 격자(100m)의 세 지표를 따로 보여 줍니다.
-- **점수의 근거**: 유형별 점수에 쓰인 조건과 그 조건에 유산이 얼마나 있는지, 신뢰도가 깎인 이유, 계산에 쓰지 못한 자료, 한계와 출처를 선택한 격자 패널에서 펼쳐 봅니다. 검증 방법과 결과, 기계학습 모델로 바꿔 본 결과는 "안내"에 있습니다.
-- **개발 구역**: 지도에 다각형·원·자유형으로 그리거나 좌표로 만들고, 모양을 고치고, 개발 조건을 넣어 분석합니다. 구역 안과 주변의 세 지표, 굴착될 수 있는 면적, 겹치는 지정유산, 법령에서 확인할 사항을 따로 보입니다. 구역은 **이 브라우저에만** 저장됩니다.
+- **점수의 근거**: 유형별 점수에 쓰인 조건과 그 조건에 유산이 얼마나 있는지, 신뢰도가 깎인 이유, 계산에 쓰지 못한 자료, 한계와 출처를 선택한 격자 패널에서 펼쳐 봅니다. 검증 방법과 결과, 기계학습 모델로 바꿔 본 결과는 "정보"의 "한계점"에 있습니다.
+- **개발 구역**: 지도에 다각형·원·자유형으로 그리거나 주소나 좌표로 만들고, 모양을 고치고, 개발 조건을 넣어 분석합니다. 구역 안과 주변의 세 지표, 굴착될 수 있는 면적, 겹치는 지정유산, 법령에서 확인할 사항을 따로 보입니다. 구역은 **이 브라우저에만** 저장됩니다.
 - **구역 파일**: QGIS 등에서 경위도(EPSG:4326) GeoJSON으로 저장한 면을 개발 구역으로 가져오고, 만든 구역의 모양·개발 조건·분석 요약을 GeoJSON으로 내보냅니다. 가져온 파일은 서버로 보내지 않고 브라우저 안에서만 읽습니다. 속성의 뜻은 [구역 파일 형식](docs/API.md#8-구역-파일-geojson)에 있습니다.
 - **과거 지도(선택)**: 1936–1937년에 고친 1:50,000 지형도를 지금 지도 위에 불투명도를 바꿔 가며 겹쳐 봅니다. 보기만 하며 위험도 계산에는 쓰지 않습니다. 따로 [만들어야](#과거-지도-겹쳐-보기선택) 보입니다.
 - **구역 비교**: 분석한 구역 2–3개의 세 지표, 지정유산, 개발 영향, 확인할 사항을 표 하나에 나란히 놓습니다. 순위나 추천은 만들지 않습니다.
 - **보고서**: 분석한 구역의 사전 검토 보고서를 새 탭에서 열어 작성자 의견을 적고, 브라우저의 인쇄에서 PDF로 저장합니다.
-- **자료 품질과 이용 조건**: 분석에 쓴 자료의 출처, 받은 날짜, 이용 조건, 검사 결과와 분석에 넣지 못한 자료를 한 화면(`/quality/`)에서 봅니다. "안내"에서 엽니다. 합친 품질 점수는 만들지 않습니다.
+- **자료 품질과 이용 조건**: 분석에 쓴 자료의 출처, 받은 날짜, 이용 조건, 검사 결과와 분석에 넣지 못한 자료를 한 화면(`/quality/`)에서 봅니다. "정보"에서 엽니다. 합친 품질 점수는 만들지 않습니다.
+- **정보**: 안내(하는 일과 쓰는 방법), 유의사항, 한계점, 지도 정보(옛 지형도·배경지도·표고), 자료 출처를 한 패널에 모았습니다.
+- **영어와 한국어**: 화면은 **영어로 열리고**, 오른쪽 위의 스위치(EN/KO)로 한국어와 바꿉니다. 지도 위치와 만든 구역은 그대로 남고, 고른 언어는 이 브라우저가 기억합니다. 유산과 법령의 영어 이름은 공식 이름이 아닙니다. 이 문서들은 한국어 화면에 보이는 이름으로 적었습니다.
 
 위험도, 데이터 신뢰도, 예측 불확실성은 **서로 다른 값**이며 합치지 않습니다. 계산 방법과 검증 결과는 [모델 카드](docs/MODEL_CARD.md)에 있습니다.
 
@@ -52,6 +55,7 @@ cd CHIGIS/backend
 uv sync --locked            # 백엔드 설치
 uv run chigis fetch         # 자료 받기
 uv run chigis build         # 분석 결과 만들기
+uv run python -m chigis.address  # 주소 찾기 자료 만들기
 cd ../frontend
 npm ci                      # 화면 패키지 설치
 npm run build               # 화면 빌드
@@ -68,6 +72,7 @@ uv run chigis serve         # 서버 실행. 끝낼 때는 Ctrl+C
 | `uv sync --locked` | 1초 안 | 패키지가 uv 캐시에 있을 때 |
 | `uv run chigis fetch` | 26초 | 유산 상세 242건을 미리 받아 둔 상태. 처음부터 받으면 약 8분([자료 받기](#자료-받기)) |
 | `uv run chigis build` | 3분 5초 | 메모리 최대 약 1.3GB |
+| `uv run python -m chigis.address` | 39초 | 2026-12-24, CPU 4개로 제한 |
 | `npm ci` | 10초 | 패키지가 npm 캐시에 있을 때 |
 | `npm run build` | 9초 | |
 | `uv run chigis serve` | 2초 안에 접속 | |
@@ -88,10 +93,10 @@ uv run chigis fetch --only khs_designated_boundary
 uv run chigis fetch --help                       # 모든 옵션
 ```
 
-- 국가유산청의 지정·보호구역 경계와 유산 분류, 행정경계·하천, 표고, 토지피복을 받아 검사하고 출처를 기록합니다. `data/raw/`에 저장하며 저장소에 커밋하지 않습니다.
+- 국가유산청의 지정·보호구역 경계와 유산 분류, 행정경계·하천, 표고, 토지피복, 주소 찾기 자료를 받아 검사하고 출처를 기록합니다. `data/raw/`에 저장하며 저장소에 커밋하지 않습니다.
 - 처음에는 유산 242건의 상세 정보를 한 건씩 요청합니다. 국가유산청 서버에 부담을 주지 않으려고 요청 사이에 1.5초 이상 쉽니다. 요청 한 건에 약 1.9초로 재어 전체는 약 8분으로 계산됩니다. 받은 응답은 보관하므로 다시 실행하면 없는 것만 요청합니다.
 - 서버가 거부하면 바로 멈춥니다. 받은 자료는 남아 있으니 30분 이상 지난 뒤 같은 명령을 다시 실행하면 이어서 받습니다.
-- 행정경계와 하천은 저장소에 담은 OpenStreetMap 스냅샷(`data/snapshots/`)으로 만들고, 표고와 토지피복은 공개 저장소에서 경주시 범위만 읽습니다(약 19MB).
+- 행정경계와 하천, 주소 찾기에 쓰는 주소·건물 위치·도로는 저장소에 담은 스냅샷(`data/snapshots/`)으로 만들고, 표고와 토지피복은 공개 저장소에서 경주시 범위만 읽습니다(약 19MB).
 - 이용 조건과 품질 검사 결과는 [데이터 카탈로그](docs/DATA_CATALOG.md)와 화면의 "자료 품질과 이용 조건"(`/quality/`), `GET /api/v1/datasets`에서 봅니다.
 
 ### 자료가 바뀌었는지 확인하기
@@ -105,7 +110,7 @@ uv run chigis check-updates --again              # 마지막 확인에서 20시�
 - 달라진 유산의 이름과 코드, 다음에 할 일을 알려 줍니다. **받아 둔 자료와 분석은 바꾸지 않습니다.** 새 자료로 다시 분석하면 분석 ID와 점수가 바뀔 수 있어, 반영할지는 사람이 정합니다.
 - 끝내는 코드는 0(바뀐 것 없음), 3(바뀐 것 있음), 2(서버가 거부함), 1(그 밖의 오류)입니다.
 - 받은 파일과 결과는 `data/updates/`에 남습니다(한 번에 약 2MB). 필요 없으면 지워도 됩니다.
-- 표고·토지피복은 판이 정해진 파일이고 행정경계·하천은 저장소에 담은 사본을 쓰므로 확인하지 않습니다.
+- 표고·토지피복은 판이 정해진 파일이고 행정경계·하천과 주소 찾기 자료는 저장소에 담은 사본을 쓰므로 확인하지 않습니다.
 
 매일 확인하려면 예약 실행에 등록합니다. `<저장소>`는 실제 위치로 바꿉니다. 아래 두 예는 예약으로 등록해 돌려 보지는 않았습니다.
 
@@ -135,9 +140,23 @@ uv run chigis compare-models                     # 선택: 랜덤 포레스트·
 ```
 
 - 확인한 PC에서 3분 5초가 걸렸습니다. 진행 상황은 다섯 단계로 표시됩니다.
-- `chigis fetch`로 받은 다섯 가지 자료가 모두 필요합니다. 빠진 파일이 있으면 이름을 알리고 멈추며, 이때 이전 결과는 그대로 남습니다.
+- `chigis fetch`로 받은 자료 가운데 다섯 가지(경계, 유산 속성, 행정경계·하천, 표고, 토지피복)가 모두 필요합니다. 빠진 파일이 있으면 이름을 알리고 멈추며, 이때 이전 결과는 그대로 남습니다.
 - 같은 자료와 설정으로 다시 만들면 분석 ID와 점수가 같습니다. 2026-12-23 기준 분석 ID는 `R1-cae9fed240`이며, 원본 자료가 바뀌면 달라질 수 있습니다.
-- `chigis compare-models`는 실행하지 않아도 됩니다. 위험도를 바꾸지 않고, 비교 결과를 [모델 비교](docs/MODEL_COMPARISON.md) 문서와 화면의 "안내"에 보입니다(실행하지 않았으면 화면에 나오지 않습니다). 확인한 PC에서 다른 작업과 함께 돌렸을 때 약 8분이 걸렸고, 메모리는 최대 약 2.5GB(모든 프로세스의 합)였습니다.
+- `chigis compare-models`는 실행하지 않아도 됩니다. 위험도를 바꾸지 않고, 비교 결과를 [모델 비교](docs/MODEL_COMPARISON.md) 문서와 화면의 "정보" 가운데 "한계점"에 보입니다(실행하지 않았으면 화면에 나오지 않습니다). 확인한 PC에서 다른 작업과 함께 돌렸을 때 약 8분이 걸렸고, 메모리는 최대 약 2.5GB(모든 프로세스의 합)였습니다.
+
+### 주소로 위치 찾기
+
+도로명주소, 지번, 건물 이름으로 자리를 찾는 표를 만듭니다. 위험도 계산에는 쓰지 않으며, 만들지 않으면 찾을 때 만드는 방법이 나옵니다. `chigis fetch`를 한 뒤 `backend` 폴더에서 실행합니다.
+
+```bash
+uv run python -m chigis.address                  # data/address/에 주소 77,855건의 자리 만들기
+uv run python -m chigis.address --entrances <파일>  # 위치정보요약DB를 받았을 때
+```
+
+- **건물의 자리를 아는 주소는 14%뿐입니다.** 누구나 받을 수 있는 자료에 좌표가 있는 건물이 그만큼입니다. 65%는 도로의 모양과 번호로 어림해 150·300·500m 원으로 보이고, 20%는 동이나 리의 범위만 압니다. 어림한 자리에서는 지도에서 실제 자리를 눌러 확인하세요.
+- **모든 주소의 자리를 정확히 알려면** [주소기반산업지원서비스](https://business.juso.go.kr)에서 "위치정보요약DB"(경상북도)를 신청해 받은 뒤 `--entrances`로 지정합니다. 본인 인증과 이용 목적 심사가 있습니다. 이 파일은 저장소에 넣지 않습니다. 형식 설명서대로 만들고 지어낸 표본으로 시험했으며, 실제 파일로는 확인하지 못했습니다.
+- 찾기는 이 PC의 서버 안에서만 합니다. 적은 주소를 밖으로 보내거나 기록하지 않고, 인터넷이 없어도 됩니다.
+- 자리를 정한 방법과 확인한 결과는 [ADR-0013](docs/DECISIONS/0013-address-search.md)에 있습니다.
 
 ### 과거 지도 겹쳐 보기(선택)
 
@@ -151,6 +170,59 @@ uv run python -m chigis.histmap                  # data/histmap/에 지도 타�
 - 확인한 PC에서 받는 데 약 40초(요청 네 번), 만드는 데 2분 23초가 걸렸고 메모리는 최대 약 1.4GB였습니다.
 - 화면을 새로 고치면 "레이어" 패널에 "과거 지도"가 생깁니다. 서버를 다시 시작하지 않아도 됩니다.
 - 옛 지도의 위치는 수십 m 어긋날 수 있습니다(산봉우리 11곳에서 잰 차이의 중앙값 32m, 최대 68m). 시의 북쪽·남쪽·서쪽 끝에는 없습니다.
+
+### 지식 그래프(선택)
+
+지정유산의 이름·설명문과 지정·보호구역에서 유산과 인물·절·문헌, 유산과 유산 사이의 관계를 만듭니다. 위험도 계산에는 쓰지 않으며, 만들지 않아도 나머지는 그대로 동작합니다. `chigis build`를 한 뒤 `backend` 폴더에서 실행합니다.
+
+```bash
+uv run python -m chigis.graph                    # data/graph/graph.json 만들기
+```
+
+- PostGIS가 없어도 됩니다. 공간 관계를 Shapely로 계산합니다.
+- PostGIS가 있으면 `uv sync --group postgis`를 한 뒤 `CHIGIS_DATABASE_URL`을 지정해 실행합니다. 도형과 관계를 `chigis_graph` 스키마에 넣어 SQL로 공간 관계를 계산하고, Shapely의 결과와 다르면 파일을 만들지 않고 멈춥니다. 그 데이터베이스에 PostGIS 확장이 이미 있어야 하며, `chigis_graph` 스키마의 테이블만 지우고 새로 만듭니다.
+- 접속 주소에는 비밀번호가 들어갈 수 있으므로 화면과 오류 문구에는 호스트와 데이터베이스 이름만 적습니다. `.env`는 커밋하지 마세요.
+- 묶음 지정 없이 `uv sync`를 다시 실행하면 PostGIS 연결 라이브러리(psycopg)가 빠집니다.
+- 글의 관계와 공간 관계를 함께 묻는 SQL 예시는 `backend/src/chigis/graph/sql/examples.sql`에 있습니다.
+
+만든 뒤에는 지도 화면의 "정보" 패널에 "유산의 관계 찾아보기"가, 격자와 구역 결과의 유산마다 "관계 찾아보기"가 생깁니다. 누르면 새 탭에서 `/graph/`가 열립니다.
+
+- 유산이나 인물·절·문헌을 고르면 설명문에 나오는 이름, 겹치거나 500m 안에 있는 유산, 근거 문장과 위치를 보여 줍니다. 다른 항목까지 이어지는 길도 찾습니다.
+- 선은 이름이 나오거나 가깝다는 뜻입니다. 역사적 관계나 같은 시기를 증명하지 않습니다.
+
+### 옛 지도 자동 위치 맞춤(선택, 시험판)
+
+등고선의 모양을 표고 자료와 맞춰 옛 지도의 기준점을 자동으로 찾고, 좌표 변환 일곱 가지를 비교해 시험판 지도와 오차 지도를 만듭니다. 위험도 계산과 화면의 "과거 지도"에는 쓰지 않습니다. 옛 지도(`uv run chigis fetch --only stanford_topo50k_1936`)와 `chigis build`가 필요합니다. `backend` 폴더에서 실행합니다.
+
+```bash
+uv run python -m chigis.georef                   # data/georef/에 georef.json과 georef.pmtiles 만들기
+```
+
+- 확인한 PC에서(CPU 4개로 제한) 3분 35초가 걸렸고 메모리는 최대 약 1.4GB였습니다. 결과는 약 14MB입니다.
+- 끝에 도엽별 기준점 수, 변환 비교표, 따로 고른 봉우리에서 잰 판정을 출력합니다. 읽는 법은 [ADR-0009](docs/DECISIONS/0009-automatic-georeferencing.md)에 있습니다.
+
+### 옛 지도 읽기(선택)
+
+1936–1937년에 고친 지형도의 식생 기호를 찾아 100m 칸마다 옛 땅 쓰임(논, 밭·뜰, 마을, 숲, 황무지, 모래·물가)을 읽고, 지금의 토지피복(ESA WorldCover 2021)과 견줍니다. 맞는지 재는 데 쓴 라벨은 AI가 지도를 보고 읽었으며 **전문가의 검수를 받지 않았습니다.** 유산이나 유적의 기호는 찾지 않고, 위험도·신뢰도·불확실성 계산에도 쓰지 않습니다. 옛 지도(`uv run chigis fetch --only stanford_topo50k_1936`), `chigis build`, 바로 위의 자동 위치 맞춤이 먼저 필요합니다. `backend` 폴더에서 실행합니다.
+
+```bash
+uv run python -m chigis.oldmap --jobs 2          # data/oldmap/에 oldmap.json과 타일 두 개 만들기
+```
+
+- `--jobs`는 도엽을 나누어 계산할 프로세스 수입니다(기본 1). 몇으로 해도 결과가 같습니다. 확인한 PC에서(CPU 4개로 제한, `--jobs 2`) 13분이 걸렸고 메모리는 최대 약 2.5GB였습니다.
+- 끝에 시험 칸의 결과와 시 전체의 비율을 출력합니다. 읽는 법은 [ADR-0012](docs/DECISIONS/0012-oldmap-reading.md)에 있습니다.
+
+### 위성 임베딩 비교(선택)
+
+공개된 사전학습 위성 임베딩(AlphaEarth Foundations 2021, CC BY 4.0)과 경주의 지정유산 위치로 작은 분류기를 학습해, 지금 위험도와 같은 조건으로 비교합니다. 임베딩을 만든 모델은 고치지 않고, 위험도도 바꾸지 않습니다. `chigis build`를 한 뒤 `backend` 폴더에서 실행합니다.
+
+```bash
+uv run chigis fetch --only aef_embeddings_2021   # 약 1.3GB 내려받기(저장 1.1GB)
+uv run python -m chigis.embedding --jobs 4       # docs/EMBEDDING_COMPARISON.md와 data/embedding/embedding.json 만들기
+```
+
+- 확인한 PC에서 받는 데 10분 29초, 만드는 데(CPU 4개로 제한) 2분 10초가 걸렸고 메모리는 최대 약 1.9GB(모든 프로세스의 합)였습니다.
+- 결과는 [위성 임베딩 비교](docs/EMBEDDING_COMPARISON.md) 문서에 있습니다.
 
 ## 화면 빌드
 
@@ -201,19 +273,19 @@ npm run e2e:demo                                 # 시연 순서를 실제 서�
 
 ### 다른 PC로 옮겨 시연하기
 
-새 PC에 저장소를 받고 원래 PC의 세 폴더를 그대로 복사하면 자료 받기·분석·화면 빌드를 건너뜁니다.
+새 PC에 저장소를 받고 원래 PC의 네 폴더를 그대로 복사하면 자료 받기·분석·화면 빌드를 건너뜁니다.
 
 ```bash
 git clone https://github.com/civiljh/CHIGIS.git
 cd CHIGIS/backend
 uv sync --locked                                 # 인터넷(또는 uv 캐시)이 필요합니다
-# 원래 PC의 data/build, data/raw, frontend/out 폴더를 CHIGIS 안의 같은 자리에 복사한 뒤
+# 원래 PC의 data/build, data/address, data/raw, frontend/out 폴더를 CHIGIS 안의 같은 자리에 복사한 뒤
 uv run chigis serve                              # http://127.0.0.1:8000
 ```
 
-- 세 폴더는 같은 버전(커밋)의 코드로 만든 것을 씁니다.
-- 2026-12-23에 세 폴더만 복사한 새 폴더에서 네트워크를 완전히 끊고 서버를 띄워, 위의 시연 시험(둘째)이 통과하는 것을 확인했습니다. 같은 PC 안에서 옮긴 것이며, 다른 PC로 옮겨 보지는 않았습니다.
-- 과거 지도를 만들었다면 `data/histmap`도 함께 복사합니다.
+- 네 폴더는 같은 버전(커밋)의 코드로 만든 것을 씁니다.
+- 2026-12-23에 주소 찾기를 만들기 전의 세 폴더(`data/build`, `data/raw`, `frontend/out`)만 복사한 새 폴더에서 네트워크를 완전히 끊고 서버를 띄워, 위의 시연 시험(둘째)이 통과하는 것을 확인했습니다. 같은 PC 안에서 옮긴 것이며, 다른 PC로 옮겨 보지는 않았습니다.
+- 과거 지도나 다른 선택 결과를 만들었다면 `data/histmap`, `data/graph`, `data/georef`, `data/oldmap`, `data/embedding`도 함께 복사합니다.
 - `data/raw`가 없어도 지도와 분석은 되지만 "자료 품질과 이용 조건" 화면에 "아직 받지 않음"으로 나옵니다.
 - 시연만 하면 Node.js가 필요 없습니다. 새 PC에서 `npm run e2e:demo`까지 하려면 `frontend`에서 `npm ci`와 `npx playwright install chromium`(인터넷 필요)을 먼저 합니다.
 
@@ -227,6 +299,7 @@ uv run chigis serve                              # http://127.0.0.1:8000
 | `CHIGIS_FRONTEND_DIR` | 저장소의 `frontend/out/` | 화면 정적 파일 폴더 |
 | `CHIGIS_HOST` | `127.0.0.1` | 서버 주소 |
 | `CHIGIS_PORT` | `8000` | 서버 포트 (1~65535) |
+| `CHIGIS_DATABASE_URL` | 비움 | [지식 그래프](#지식-그래프선택)의 공간 관계를 PostGIS로 계산할 때의 접속 주소. 비우면 데이터베이스 없이 만듭니다 |
 
 상대 경로는 서버를 실행한 폴더 기준이므로 절대 경로를 권장합니다. 기본 경로는 `uv sync`로 만든 개발 환경(소스 폴더에 연결된 설치)에서 계산됩니다. 화면의 배경지도 주소(`NEXT_PUBLIC_BASEMAP_STYLE_URL`)는 빌드할 때 정해지며 [frontend/README.md](frontend/README.md#환경변수)에 있습니다.
 
@@ -267,6 +340,7 @@ npm run e2e:demo                                 # 시연 순서(실제 분석 �
 - [데이터 카탈로그](docs/DATA_CATALOG.md)
 - [모델 카드](docs/MODEL_CARD.md)
 - [모델 비교](docs/MODEL_COMPARISON.md): 랜덤 포레스트·XGBoost와 견준 결과
+- [위성 임베딩 비교](docs/EMBEDDING_COMPARISON.md): 사전학습 위성 임베딩 위에 분류기를 학습해 견준 결과
 - [시험 결과](docs/TEST_RESULTS.md): 새로 내려받아 설치하고 실행한 결과, 확인하지 못한 것
 - [API](docs/API.md)
 - [알려진 제약](docs/KNOWN_LIMITATIONS.md)
@@ -280,8 +354,12 @@ npm run e2e:demo                                 # 시연 순서(실제 분석 �
 | 행정경계·하천 | OpenStreetMap 기여자 | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | © OpenStreetMap contributors |
 | 표고 | Copernicus DEM GLO-30(유럽연합 코페르니쿠스 / ESA) | [Copernicus WorldDEM-30 이용 조건](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf) | 아래 두 문장 |
 | 토지피복 | ESA WorldCover 2021 | CC BY 4.0 | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium |
+| 주소와 지번(주소 찾기) | 행정안전부 도로명주소 | 공공데이터포털에 "이용허락범위 제한 없음" | 출처: 행정안전부 도로명주소 |
+| 건물 위치(주소 찾기) | 소상공인시장진흥공단 상가(상권)정보 | 공공데이터포털에 "이용허락범위 제한 없음" | 출처: 소상공인시장진흥공단 상가(상권)정보 |
+| 도로 모양과 번지(주소 찾기) | OpenStreetMap 기여자 | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | © OpenStreetMap contributors |
 | 배경지도(화면 표시 전용) | OpenFreeMap | 무료([약관](https://openfreemap.org/tos/)) | OpenFreeMap © OpenMapTiles Data from OpenStreetMap |
 | 과거 지도(화면 표시 전용, 선택) | 스탠퍼드대학교 도서관(원자료: 조선총독부·육지측량부) | [Public Domain Mark 1.0](https://creativecommons.org/publicdomain/mark/1.0/) | 의무는 없으며, 화면에 제공 기관을 표시합니다 |
+| 위성 임베딩(비교 전용, 선택) | Google / Google DeepMind, AlphaEarth Foundations 2021([Source Cooperative](https://source.coop/tge-labs/aef)에서 배포) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | The AlphaEarth Foundations Satellite Embedding dataset is produced by Google and Google DeepMind. |
 
 Copernicus DEM의 필수 고지(원문):
 
@@ -289,6 +367,6 @@ Copernicus DEM의 필수 고지(원문):
 
 > The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30
 
-화면의 "안내"와 분석 결과, 보고서는 분석에 쓴 자료의 고지와 수집일을 함께 보여 줍니다. 저장소의 `data/snapshots/`에는 OpenStreetMap 자료(© OpenStreetMap contributors, ODbL 1.0)가 들어 있습니다. 자세한 내용은 [데이터 카탈로그](docs/DATA_CATALOG.md)를 보세요.
+화면의 "정보"와 분석 결과, 보고서는 분석에 쓴 자료의 고지와 수집일을 함께 보여 줍니다. 저장소의 `data/snapshots/`에는 OpenStreetMap 자료(© OpenStreetMap contributors, ODbL 1.0)가 들어 있습니다. 자세한 내용은 [데이터 카탈로그](docs/DATA_CATALOG.md)를 보세요.
 
 코드는 MIT 라이선스입니다. [LICENSE](LICENSE)를 참고하세요.

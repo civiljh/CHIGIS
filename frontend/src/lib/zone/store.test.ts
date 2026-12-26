@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Api from "@/lib/api";
 import { ApiError, analyzeZone, type ApiErrorKind, type ZoneAnalysis } from "@/lib/api";
+import { setLanguage } from "@/lib/i18n/language";
 import { emptyConditionForm } from "@/lib/zone/conditions";
 import { STORAGE_KEY } from "@/lib/zone/storage";
 import { useZoneStore } from "@/lib/zone/store";
@@ -522,5 +523,71 @@ describe("여러 구역을 한 번에 더하기", () => {
     expect(signals()[0]?.aborted).toBe(true);
     expect(state().pendingId).toBeNull();
     expect(state().renaming).toBeNull();
+  });
+});
+
+describe("언어를 바꿀 때", () => {
+  // 언어를 되돌릴 때 다시 받지 않도록 구역을 먼저 비운다.
+  afterEach(() => {
+    state().reset();
+    setLanguage("ko");
+  });
+
+  /** 구역 하나를 한국어로 분석해 둔다. */
+  async function analyzed(): Promise<string> {
+    load();
+    const id = addZone();
+    analyze.mockResolvedValueOnce(makeZoneAnalysis());
+    await state().analyze(id);
+    return id;
+  }
+
+  /** 영어로 다시 받은 응답. 분석 시각은 새것이다. */
+  const translated = (analysisId?: string): ZoneAnalysis => {
+    const base = makeZoneAnalysis();
+    return makeZoneAnalysis({
+      analyzed_at: "2027-01-01T00:00:00Z",
+      recommendation: { key: "consult_first", text: "Consult before design.", notes: [] },
+      ...(analysisId === undefined ? {} : { analysis: { ...base.analysis, analysis_id: analysisId } }),
+    });
+  };
+
+  it("같은 요청으로 다시 받아 서버 문장만 바꾼다. 받는 동안은 앞의 결과를 두고 분석 시각은 처음 것이다", async () => {
+    const id = await analyzed();
+    const before = state().results[id]!;
+    const answer = deferred<ZoneAnalysis>();
+    analyze.mockReturnValueOnce(answer.promise);
+
+    setLanguage("en");
+
+    expect(analyze.mock.calls[1]?.[0]).toBe(before.request);
+    expect(state().results[id]).toBe(before);
+    answer.resolve(translated());
+    await vi.waitFor(() => expect(state().results[id]?.analysis.recommendation.text).toBe("Consult before design."));
+    expect(state().results[id]?.analysis.analyzed_at).toBe(before.analysis.analyzed_at);
+  });
+
+  it.each<[string, () => Promise<ZoneAnalysis>]>([
+    ["분석 ID가 다르면", () => Promise.resolve(translated("R2-1111111111"))],
+    ["받지 못하면", () => Promise.reject(new ApiError("network", "연결 실패"))],
+  ])("%s 앞의 결과를 그대로 둔다", async (_, answer) => {
+    const id = await analyzed();
+    const before = state().results[id];
+    analyze.mockImplementationOnce(answer);
+
+    setLanguage("en");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(analyze).toHaveBeenCalledTimes(2);
+    expect(state().results[id]).toBe(before);
+  });
+
+  it("분석한 뒤에 고쳐 다시 분석해야 하는 구역은 받지 않는다", async () => {
+    const id = await analyzed();
+    state().setCondition(id, "buildingArea", "10");
+
+    setLanguage("en");
+
+    expect(analyze).toHaveBeenCalledTimes(1);
   });
 });

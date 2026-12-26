@@ -1,7 +1,7 @@
 import { ComponentBlock } from "./component-blocks";
 import { Disclosure, LevelBadge, ScoreBar } from "@/components/ui";
 import type { CellType, HeritageTypeKey, LevelClass } from "@/lib/api";
-import { evidenceMessages } from "@/lib/cell-evidence/messages.ko";
+import { evidenceMessages } from "@/lib/cell-evidence/messages";
 import { isTypeOpen, useEvidenceOpenStore } from "@/lib/cell-evidence/open-state";
 import { basisSentences, farNoteText, usesEnvironment } from "@/lib/cell-evidence/sentences";
 

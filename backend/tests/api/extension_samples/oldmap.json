@@ -1,0 +1,746 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-01-01T00:00:00Z",
+  "title": "옛 지도에서 읽은 땅 쓰임",
+  "cell_m": 100,
+  "levels": [
+    0.5,
+    0.7
+  ],
+  "classes": [
+    {
+      "id": "paddy",
+      "name": "논",
+      "legend": "畓 (논)",
+      "cells": 1,
+      "few_tests": true
+    },
+    {
+      "id": "dry",
+      "name": "밭·뜰",
+      "legend": "畑又ハ庭地 (밭 또는 뜰, 범례에서 빈칸)",
+      "cells": 2,
+      "few_tests": false
+    },
+    {
+      "id": "village",
+      "name": "마을",
+      "legend": "범례에 없음 (집을 그린 자리)",
+      "cells": 3,
+      "few_tests": true
+    },
+    {
+      "id": "forest",
+      "name": "숲",
+      "legend": "鍼葉樹林·濶葉樹林·矮松地 (침엽수·활엽수·작은 소나무 땅)",
+      "cells": 4,
+      "few_tests": false
+    },
+    {
+      "id": "waste",
+      "name": "황무지",
+      "legend": "荒地 (황무지)",
+      "cells": 5,
+      "few_tests": true
+    },
+    {
+      "id": "sand",
+      "name": "모래·물가",
+      "legend": "沙地·礫地 (모래땅·자갈땅)와 물가",
+      "cells": 6,
+      "few_tests": false
+    }
+  ],
+  "symbols": [
+    {
+      "id": "paddy",
+      "name": "논",
+      "count": 1,
+      "shown": true,
+      "labels": 40,
+      "found": 30,
+      "matched": 20,
+      "precision": [
+        50.0,
+        40.0,
+        60.0
+      ],
+      "recall": [
+        50.0,
+        40.0,
+        60.0
+      ]
+    },
+    {
+      "id": "waste",
+      "name": "황무지",
+      "count": 2,
+      "shown": true,
+      "labels": 40,
+      "found": 30,
+      "matched": 20,
+      "precision": [
+        50.0,
+        40.0,
+        60.0
+      ],
+      "recall": [
+        50.0,
+        40.0,
+        60.0
+      ]
+    },
+    {
+      "id": "pine",
+      "name": "작은 소나무",
+      "count": 3,
+      "shown": true,
+      "labels": 40,
+      "found": 30,
+      "matched": 20,
+      "precision": [
+        50.0,
+        40.0,
+        60.0
+      ],
+      "recall": [
+        50.0,
+        40.0,
+        60.0
+      ]
+    },
+    {
+      "id": "conifer",
+      "name": "침엽수",
+      "count": 4,
+      "shown": true,
+      "labels": 40,
+      "found": 30,
+      "matched": 20,
+      "precision": [
+        50.0,
+        40.0,
+        60.0
+      ],
+      "recall": [
+        50.0,
+        40.0,
+        60.0
+      ]
+    },
+    {
+      "id": "broadleaf",
+      "name": "활엽수",
+      "count": 5,
+      "shown": false,
+      "labels": 40,
+      "found": 30,
+      "matched": 20,
+      "precision": [
+        50.0,
+        40.0,
+        60.0
+      ],
+      "recall": [
+        50.0,
+        40.0,
+        60.0
+      ]
+    },
+    {
+      "id": "trig",
+      "name": "삼각점",
+      "count": 6,
+      "shown": false,
+      "labels": 40,
+      "found": 30,
+      "matched": 20,
+      "precision": [
+        50.0,
+        40.0,
+        60.0
+      ],
+      "recall": [
+        50.0,
+        40.0,
+        60.0
+      ]
+    }
+  ],
+  "test": {
+    "sure": {
+      "cells": 4,
+      "matched": 2,
+      "share": [
+        50.0,
+        40.0,
+        60.0
+      ],
+      "kappa": 0.5
+    },
+    "known": {
+      "cells": 4,
+      "matched": 2,
+      "share": [
+        50.0,
+        40.0,
+        60.0
+      ],
+      "kappa": 0.5
+    },
+    "terrain_only": [
+      50.0,
+      40.0,
+      60.0
+    ],
+    "most_common": [
+      50.0,
+      40.0,
+      60.0
+    ],
+    "unread": 1,
+    "matrix": [
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "name": "낮음",
+        "cells": 2,
+        "matched": 1
+      },
+      {
+        "level": 2,
+        "name": "보통",
+        "cells": 2,
+        "matched": 1
+      },
+      {
+        "level": 3,
+        "name": "높음",
+        "cells": 2,
+        "matched": 1
+      }
+    ]
+  },
+  "sample": {
+    "cells": 12,
+    "read": 11,
+    "ambiguous": 1,
+    "old": [
+      {
+        "class": "paddy",
+        "cells": 2,
+        "share": [
+          50.0,
+          40.0,
+          60.0
+        ]
+      },
+      {
+        "class": "dry",
+        "cells": 2,
+        "share": [
+          50.0,
+          40.0,
+          60.0
+        ]
+      },
+      {
+        "class": "village",
+        "cells": 2,
+        "share": [
+          50.0,
+          40.0,
+          60.0
+        ]
+      },
+      {
+        "class": "forest",
+        "cells": 2,
+        "share": [
+          50.0,
+          40.0,
+          60.0
+        ]
+      },
+      {
+        "class": "waste",
+        "cells": 2,
+        "share": [
+          50.0,
+          40.0,
+          60.0
+        ]
+      },
+      {
+        "class": "sand",
+        "cells": 2,
+        "share": [
+          50.0,
+          40.0,
+          60.0
+        ]
+      }
+    ],
+    "now": [
+      {
+        "class": "paddy",
+        "cells": 2,
+        "to": [
+          {
+            "cover": "forest",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "cropland",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "built",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "water",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "other",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          }
+        ]
+      },
+      {
+        "class": "dry",
+        "cells": 2,
+        "to": [
+          {
+            "cover": "forest",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "cropland",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "built",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "water",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "other",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          }
+        ]
+      },
+      {
+        "class": "village",
+        "cells": 2,
+        "to": [
+          {
+            "cover": "forest",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "cropland",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "built",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "water",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "other",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          }
+        ]
+      },
+      {
+        "class": "forest",
+        "cells": 2,
+        "to": [
+          {
+            "cover": "forest",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "cropland",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "built",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "water",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "other",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          }
+        ]
+      },
+      {
+        "class": "waste",
+        "cells": 2,
+        "to": [
+          {
+            "cover": "forest",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "cropland",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "built",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "water",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "other",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          }
+        ]
+      },
+      {
+        "class": "sand",
+        "cells": 2,
+        "to": [
+          {
+            "cover": "forest",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "cropland",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "built",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "water",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          },
+          {
+            "cover": "other",
+            "cells": 1,
+            "share": [
+              50.0,
+              40.0,
+              60.0
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "covers": [
+    {
+      "id": "forest",
+      "name": "숲"
+    },
+    {
+      "id": "cropland",
+      "name": "농경지"
+    },
+    {
+      "id": "built",
+      "name": "시가지"
+    },
+    {
+      "id": "water",
+      "name": "물"
+    },
+    {
+      "id": "other",
+      "name": "그 밖"
+    }
+  ],
+  "changes": [
+    {
+      "id": 0,
+      "name": "그대로",
+      "cells": 0
+    },
+    {
+      "id": 1,
+      "name": "숲이 됨",
+      "cells": 1
+    },
+    {
+      "id": 2,
+      "name": "시가지가 됨",
+      "cells": 2
+    },
+    {
+      "id": 3,
+      "name": "농경지가 됨",
+      "cells": 3
+    },
+    {
+      "id": 4,
+      "name": "그 밖으로 바뀜",
+      "cells": 4
+    }
+  ],
+  "land_tiles": {
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "size_bytes": 1,
+    "count": 1,
+    "min_zoom": 9,
+    "max_zoom": 14,
+    "layer": "land",
+    "bounds": [
+      129.0,
+      35.7,
+      129.4,
+      36.0
+    ]
+  },
+  "symbol_tiles": {
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "size_bytes": 1,
+    "count": 1,
+    "min_zoom": 12,
+    "max_zoom": 14,
+    "layer": "symbols",
+    "bounds": [
+      129.0,
+      35.7,
+      129.4,
+      36.0
+    ]
+  },
+  "labels": {
+    "reader": "ai",
+    "expert_review": false,
+    "train_cells": 600,
+    "test_cells": 200,
+    "test_windows": 48,
+    "random_cells": 500
+  },
+  "model": {
+    "name": "example-model",
+    "parameters": 1,
+    "weights_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "classifier_sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+  },
+  "notes": [
+    "땅 쓰임은 AI가 지도의 기호를 읽어 나눈 것입니다. 견준 라벨도 AI가 읽었고 전문가의 검수를 받지 않았습니다.",
+    "지도의 빈칸은 범례에 따라 밭·뜰로 읽었습니다. 표시가 없어 빈칸인 곳도 섞여 있을 수 있습니다.",
+    "옛 지도의 위치는 수십 m 어긋날 수 있습니다. 100m 칸 하나하나보다 넓은 모습을 보세요.",
+    "지금의 모습은 위성으로 만든 토지피복 자료(ESA WorldCover 2021)이며, 그 자료의 틀림은 범위에 들어 있지 않습니다.",
+    "시 전체의 비율은 이 지도에서 세지 않고 무작위로 고른 칸 500곳을 읽어 쟀습니다.",
+    "절, 왕릉, 성터 같은 유산 기호는 찾지 않았습니다. 위험도 계산에도 쓰지 않습니다.",
+    "일제강점기에 군사 목적으로 만든 지도입니다."
+  ],
+  "attribution": [
+    "예시 출처(가짜 값)"
+  ],
+  "license": "예시 이용 조건(가짜 값)"
+}

@@ -9,10 +9,12 @@ import { Button } from "@/components/button";
 import { Disclosure, Notice } from "@/components/ui";
 import type { Bounds } from "@/lib/api";
 import { formatArea } from "@/lib/format";
+import { useLanguage } from "@/lib/i18n/language";
+import { mixedText } from "@/lib/i18n/mixed-text";
 import { useMapStore } from "@/lib/store";
 import { boundsOf } from "@/lib/zone/geometry";
 import { readZoneFile, type Candidate, type FileProblem, type ReadOutcome, type SkippedCounts } from "@/lib/zone/geojson/read";
-import { zoneMessages } from "@/lib/zone/messages.ko";
+import { zoneMessages } from "@/lib/zone/messages";
 import { MAX_ZONES } from "@/lib/zone/record";
 import { useZoneStore } from "@/lib/zone/store";
 
@@ -63,6 +65,7 @@ interface RowProps {
 }
 
 function CandidateRow({ candidate, checked, disabled, onToggle }: RowProps) {
+  const language = useLanguage();
   const id = useId();
   const detail = "block text-[13px] text-ink-2";
   return (
@@ -79,7 +82,7 @@ function CandidateRow({ candidate, checked, disabled, onToggle }: RowProps) {
         />
         <span className="min-w-0 flex-1 break-words">
           <span id={`${id}-name`} className="block font-medium">
-            {candidate.name ?? messages.unnamed(candidate.order)}
+            {candidate.name === null ? messages.unnamed(candidate.order) : mixedText(candidate.name, language)}
           </span>
           <span id={`${id}-detail`} className="block">
             {candidate.areaM2 !== null ? (

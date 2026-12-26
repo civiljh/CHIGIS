@@ -4,7 +4,7 @@
  */
 import type { Captured, ComparisonModelKey, ModelComparison, ModelDifference } from "@/lib/api";
 import { formatPercent } from "@/lib/format";
-import { evidenceMessages } from "./messages.ko";
+import { evidenceMessages } from "./messages";
 
 /** 화면에는 이 완충의 전체 지수를 이 두 면적 비율에서 보인다. */
 export const COMPARISON_BUFFER_M = 1000;
@@ -63,27 +63,20 @@ function signed(value: number): string {
 }
 
 export function differenceText(value: number): string {
-  return `${signed(value)}%p`;
+  return evidenceMessages.comparison.points(signed(value));
 }
 
-/** 음수가 섞이므로 `–`가 아니라 `~`로 잇는다. */
 export function differenceRangeText({ low, high }: ModelDifference): string {
-  return `${signed(low)}~${signed(high)}%p`;
+  return evidenceMessages.comparison.pointsRange(signed(low), signed(high));
 }
 
-/** 받침이 없거나 ㄹ 받침이면 "로", 다른 받침이면 "으로". 한글이 아닌 끝에는 "로"를 붙인다. */
-export function withDirectionParticle(word: string): string {
-  const code = word.charCodeAt(word.length - 1);
-  if (code < 0xac00 || code > 0xd7a3) return `${word}로`;
-  const final = (code - 0xac00) % 28;
-  return `${word}${final === 0 || final === 8 ? "로" : "으로"}`;
-}
+export { withDirectionParticle } from "@/lib/i18n/particles";
 
 /** 무엇으로 바꿔 보았는지와, 위험도에는 쓰지 않았다는 두 문장 */
 export function introSentences(comparison: ModelComparison): string[] {
   const messages = evidenceMessages.comparison;
   const names = comparison.models.filter((model) => model.key !== "current").map((model) => model.name);
-  return [messages.replaced(withDirectionParticle(names.join(", "))), messages.notUsed];
+  return [messages.replaced(names.join(", ")), messages.notUsed];
 }
 
 export function adoptionRows(comparison: ModelComparison): AdoptionRow[] {

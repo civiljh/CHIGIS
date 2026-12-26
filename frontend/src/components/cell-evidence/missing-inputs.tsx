@@ -1,5 +1,5 @@
 import type { MissingInput } from "@/lib/api";
-import { evidenceMessages } from "@/lib/cell-evidence/messages.ko";
+import { evidenceMessages } from "@/lib/cell-evidence/messages";
 
 export function MissingInputs({ items }: { items: readonly MissingInput[] }) {
   const messages = evidenceMessages.missing;

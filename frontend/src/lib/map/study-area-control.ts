@@ -29,9 +29,21 @@ function createIcon(): SVGSVGElement {
 export class StudyAreaControl implements IControl {
   private readonly options: StudyAreaControlOptions;
   private container: HTMLDivElement | null = null;
+  private label: string;
 
   constructor(options: StudyAreaControlOptions) {
     this.options = options;
+    this.label = options.label;
+  }
+
+  /** 언어를 바꿀 때 버튼의 이름을 고친다. */
+  setLabel(label: string): void {
+    this.label = label;
+    const button = this.container?.querySelector("button");
+    if (button) {
+      button.title = label;
+      button.setAttribute("aria-label", label);
+    }
   }
 
   onAdd(): HTMLElement {
@@ -42,8 +54,8 @@ export class StudyAreaControl implements IControl {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "chigis-ctrl-fit";
-    button.title = this.options.label;
-    button.setAttribute("aria-label", this.options.label);
+    button.title = this.label;
+    button.setAttribute("aria-label", this.label);
     button.append(createIcon());
     button.addEventListener("click", this.handleClick);
 

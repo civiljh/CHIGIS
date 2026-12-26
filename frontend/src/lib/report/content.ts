@@ -31,9 +31,9 @@ import {
   formatScore,
 } from "@/lib/format";
 import { analyzedShare } from "@/lib/zone/analyzed-share";
-import { DATA_STATUS_LABELS, DEVELOPMENT_TYPE_LABELS, ZONE_KIND_LABELS } from "@/lib/zone/messages.ko";
+import { DATA_STATUS_LABELS, DEVELOPMENT_TYPE_LABELS, ZONE_KIND_LABELS } from "@/lib/zone/messages";
 import type { ZoneReportInput } from "@/lib/zone/report-input";
-import { reportMessages as messages } from "./messages.ko";
+import { reportMessages as messages } from "./messages";
 
 export type Row = readonly [label: string, value: string];
 
@@ -237,7 +237,7 @@ export function conditionRows(conditions: Required<ZoneConditions>, bufferM: num
     [words.infrastructureArea, area(conditions.infrastructure_area_m2)],
     [words.floorsAbove, floors(conditions.floors_above)],
     [words.floorsBelow, floors(conditions.floors_below)],
-    [words.depth, depth === null ? words.notEntered : `${upToTwoDecimals.format(depth)}m`],
+    [words.depth, depth === null ? words.notEntered : words.depthValue(upToTwoDecimals.format(depth))],
     [words.buffer, formatDistance(bufferM)],
   ];
 }

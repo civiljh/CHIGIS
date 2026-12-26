@@ -1,5 +1,5 @@
 import type { DeductionBreakdown } from "@/lib/cell-evidence/deductions";
-import { evidenceMessages } from "@/lib/cell-evidence/messages.ko";
+import { evidenceMessages } from "@/lib/cell-evidence/messages";
 import { formatScore } from "@/lib/format";
 
 const messages = evidenceMessages.confidence;

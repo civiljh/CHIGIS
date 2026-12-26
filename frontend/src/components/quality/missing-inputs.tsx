@@ -1,5 +1,6 @@
+import { ServerText } from "@/components/zone/server-text";
 import type { Meta } from "@/lib/api";
-import { qualityMessages as text } from "@/lib/quality/messages.ko";
+import { qualityMessages as text } from "@/lib/quality/messages";
 import type { Loaded } from "@/lib/quality/use-request";
 import { LoadFailed } from "./load-failed";
 
@@ -11,8 +12,12 @@ function Inputs({ inputs }: { inputs: Meta["missing_inputs"] }) {
       <dl className="m-0 mt-2">
         {inputs.map((input) => (
           <div key={input.key} className="border-t border-line py-1.5 first:border-t-0">
-            <dt className="font-medium">{input.name}</dt>
-            <dd className="m-0 text-ink-2">{input.reason}</dd>
+            <dt className="font-medium">
+              <ServerText>{input.name}</ServerText>
+            </dt>
+            <dd className="m-0 text-ink-2">
+              <ServerText>{input.reason}</ServerText>
+            </dd>
           </div>
         ))}
       </dl>

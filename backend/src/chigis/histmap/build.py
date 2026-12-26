@@ -81,7 +81,7 @@ class HistmapError(Exception):
 
 
 @dataclass(frozen=True, eq=False)
-class _Area:
+class Area:
     city: BaseGeometry
     land_easting: IntArray
     land_northing: IntArray
@@ -98,7 +98,7 @@ class Summary:
     path: Path
 
 
-def _originals(data_dir: Path, sheets: tuple[Sheet, ...]) -> tuple[Manifest, list[Path]]:
+def originals(data_dir: Path, sheets: tuple[Sheet, ...]) -> tuple[Manifest, list[Path]]:
     """수집 기록과 그림의 경로. 받은 뒤 바뀐 그림은 쓰지 않는다."""
     folder = raw_dir(data_dir, DATASET_ID)
     missing = f"원본 지도가 없습니다. backend 폴더에서 {_FETCH_COMMAND}으로 받으세요."
@@ -117,7 +117,7 @@ def _originals(data_dir: Path, sheets: tuple[Sheet, ...]) -> tuple[Manifest, lis
     return manifest, paths
 
 
-def _load_gray(path: Path, sheet: Sheet) -> Gray:
+def load_gray(path: Path, sheet: Sheet) -> Gray:
     """JPEG를 회색(BT.601 밝기)으로 읽는다."""
     try:
         verify_image(path, sheet)
@@ -138,7 +138,7 @@ def _int_column(table: pa.Table, name: str) -> IntArray:
     return np.asarray(table.column(name).to_numpy(), dtype=np.int64)
 
 
-def _area(data_dir: Path) -> _Area:
+def load_area(data_dir: Path) -> Area:
     """시 경계와 분석 격자. 분석을 만든 것과 같은 표인지 확인하고 읽는다."""
     build_dir = data_dir / "build"
     try:
@@ -152,7 +152,7 @@ def _area(data_dir: Path) -> _Area:
         raise HistmapError(
             f"시 경계와 분석 격자가 필요합니다. {_BUILD_HINT} (원인: {error})"
         ) from error
-    return _Area(
+    return Area(
         city=city,
         land_easting=_int_column(land, "easting"),
         land_northing=_int_column(land, "northing"),
@@ -180,7 +180,7 @@ def _leaves(
     return tiles
 
 
-def _drawn_bounds(tiles: Mapping[Position, Tile], zoom: int) -> tuple[float, float, float, float]:
+def drawn_bounds(tiles: Mapping[Position, Tile], zoom: int) -> tuple[float, float, float, float]:
     """불투명한 화소가 있는 범위 (west, south, east, north), 도."""
     step = tile_span(zoom) / TILE_SIZE
     west = south = np.inf
@@ -202,7 +202,7 @@ def _drawn_bounds(tiles: Mapping[Position, Tile], zoom: int) -> tuple[float, flo
     )
 
 
-def _pyramid(
+def pyramid(
     leaves: Mapping[Position, Tile], quality: int, report: Report
 ) -> dict[pmtiles.TileKey, bytes]:
     """가장 큰 줌에서 아래로 줄여 가며 모든 타일을 WebP로 만든다."""
@@ -281,15 +281,15 @@ def build_history_map(
     report: Report = lambda _: None,
 ) -> Summary:
     """`data_dir`의 원본·경계·분석 격자로 과거 지도를 만든다. 실패하면 `HistmapError`."""
-    manifest, paths = _originals(data_dir, atlas.sheets)
-    area = _area(data_dir)
+    manifest, paths = originals(data_dir, atlas.sheets)
+    area = load_area(data_dir)
     try:
         check = position_check(atlas)
     except PositionMismatchError as error:
         raise HistmapError(str(error)) from error
     report(f"위치 확인: 지점 {check.points}곳, 차이 중앙값 {check.median_m}m, 최대 {check.max_m}m")
     report(f"원본 {len(paths)}장을 읽습니다.")
-    images = [_load_gray(path, sheet) for path, sheet in zip(paths, atlas.sheets, strict=True)]
+    images = [load_gray(path, sheet) for path, sheet in zip(paths, atlas.sheets, strict=True)]
     report("시 경계에서 바다를 뺍니다.")
     visible = to_mercator(
         visible_region(
@@ -302,8 +302,8 @@ def build_history_map(
     )
     leaves = _leaves(visible, atlas.sheets, images, report)
     del images
-    bounds = _drawn_bounds(leaves, MAX_ZOOM)
-    encoded = _pyramid(leaves, quality, report)
+    bounds = drawn_bounds(leaves, MAX_ZOOM)
+    encoded = pyramid(leaves, quality, report)
     content = pmtiles.pack(
         encoded, bounds=bounds, metadata={"name": TITLE, "attribution": ", ".join(ATTRIBUTION)}
     )

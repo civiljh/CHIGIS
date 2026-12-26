@@ -3,9 +3,9 @@
  * 판단으로 읽히는 말(허가, 적합, 안전)과 점수를 확률·정확도로 부르는 말은 쓰지 않는다.
  */
 import type { CheckStatus, DataStatus, DevelopmentType, ZoneKind } from "@/lib/api";
-import { messages } from "@/lib/messages.ko";
+import { messagesKo } from "@/lib/messages.ko";
 
-export const zoneMessages = {
+export const zoneKo = {
   panel: {
     /** 패널 제목이자 도구 막대 버튼 */
     title: "개발 구역",
@@ -154,8 +154,8 @@ export const zoneMessages = {
   },
 
   coordinates: {
-    title: "좌표로 만들기",
-    hint: "마우스 없이 중심 좌표와 크기를 넣어 사각형 구역을 만듭니다.",
+    title: "주소나 좌표로 만들기",
+    hint: "주소나 중심 좌표를 넣고 크기를 적어 사각형 구역을 만듭니다.",
     lon: "중심 경도",
     lat: "중심 위도",
     width: "가로(동서, m)",
@@ -213,6 +213,7 @@ export const zoneMessages = {
     previousTag: "이전 결과",
     recommendationTitle: "조사 우선순위 의견",
     partialTitle: "분석한 부분의 결과",
+    underTenthPercent: "0.1% 미만",
     analyzedSentence: (percent: string) =>
       `그린 구역 가운데 ${percent}${percent.endsWith("미만") ? "을" : "를"} 분석했습니다.`,
     notLegal: "참고 의견이며 법적 판단이 아닙니다.",
@@ -285,6 +286,7 @@ export const zoneMessages = {
     excavationRow: "굴착 예상 면적",
     excavationAssumed: "분석한 육지 전체를 굴착한다고 가정",
     volumeRow: "굴착 예상 부피",
+    volumeValue: (value: string) => `${value}㎥`,
     highAreaRow: "‘높음’ 이상 구간",
     overlapRangeRow: "겹쳐 굴착될 수 있는 범위",
     noHighArea: "‘높음’ 이상 구간이 없습니다.",
@@ -296,7 +298,7 @@ export const zoneMessages = {
 
     limitsHeading: "한계와 출처",
     sourcesHeading: "사용한 자료",
-    sourcesUnavailable: "자료 이름과 출처 표기를 불러오지 못했습니다. ‘안내’ 패널에서 확인할 수 있습니다.",
+    sourcesUnavailable: "자료 이름과 출처 표기를 불러오지 못했습니다. ‘정보’ 패널의 ‘자료 출처’에서 확인할 수 있습니다.",
     unknownSource: "이름을 알 수 없는 자료",
     retrievedOn: (date: string) => `수집 ${date}`,
     retrievedUnknown: "수집 기록 없음",
@@ -307,7 +309,15 @@ export const zoneMessages = {
 } as const;
 
 /** 개발 유형의 이름. 보고서도 같은 이름을 쓴다. */
-export const DEVELOPMENT_TYPE_LABELS: Readonly<Record<DevelopmentType, string>> = {
+/**
+ * 내보낸 GeoJSON 파일 안에 넣는 문구. 화면 문구(`zoneKo`)는 "확률"이라는 말을 아예 쓰지 않으므로,
+ * 그 말을 부정하는 이 안내는 따로 둔다.
+ */
+export const exportFileKo = {
+  notice: "참고 자료이며 법적 효력이 없습니다. 점수는 유산이 발견될 확률이 아닙니다.",
+};
+
+export const developmentTypeKo: Readonly<Record<DevelopmentType, string>> = {
   housing: "주택",
   commercial: "상업시설",
   industrial: "산업시설",
@@ -317,16 +327,16 @@ export const DEVELOPMENT_TYPE_LABELS: Readonly<Record<DevelopmentType, string>> 
   other: "기타",
 };
 
-export const CHECK_STATUS_LABELS: Readonly<Record<CheckStatus, string>> = {
+export const checkStatusKo: Readonly<Record<CheckStatus, string>> = {
   may_apply: "해당할 수 있음",
   not_indicated: "지금 자료로는 해당하지 않음",
   unknown: "확인 필요",
 };
 
-export const ZONE_KIND_LABELS: Readonly<Record<ZoneKind, string>> = {
+export const zoneKindKo: Readonly<Record<ZoneKind, string>> = {
   designated: "지정구역",
   protection: "보호구역",
 };
 
 /** 지도 화면과 같은 이름을 쓴다. 보고서도 여기서 가져간다. */
-export const DATA_STATUS_LABELS: Readonly<Record<DataStatus, string>> = messages.analysis.dataStatus;
+export const dataStatusKo: Readonly<Record<DataStatus, string>> = messagesKo.analysis.dataStatus;

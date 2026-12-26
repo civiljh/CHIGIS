@@ -184,12 +184,14 @@ function tableRow(table: Locator, header: string): Locator {
   return table.getByRole("row").filter({ has: table.page().getByRole("rowheader", { name: header, exact: true }) });
 }
 
-/** 3-3. "안내"의 검증 방법과 결과가 분석 정보의 수치와 같다. 시연 대본이 말하는 수치를 화면에서 확인한다. */
+/** 3-3. "정보"의 "한계점"에 있는 검증 방법과 결과가 분석 정보의 수치와 같다. 시연 대본이 말하는 수치를 화면에서 확인한다. */
 export async function showValidation(page: Page, meta: Meta): Promise<void> {
   const { validation } = meta;
   if (!validation) throw new Error("이 분석에는 검증 결과가 없습니다. --skip-validation 없이 다시 만드세요.");
-  await page.getByRole("button", { name: "안내", exact: true }).click();
-  const panel = page.getByRole("complementary", { name: "안내" });
+  await page.getByRole("button", { name: "정보", exact: true }).click();
+  const panel = page.getByRole("complementary", { name: "정보", exact: true });
+  const limits = panel.getByRole("button", { name: "한계점", exact: true });
+  if ((await limits.getAttribute("aria-expanded")) !== "true") await limits.click();
   await expect(panel.getByRole("heading", { name: "얼마나 맞는지 확인한 방법" })).toBeVisible();
   await expect(panel).toContainText(validation.method);
 

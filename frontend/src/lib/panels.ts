@@ -1,4 +1,4 @@
-/** info: 안내, cell: 선택한 격자, zone: 개발 구역. 셋은 오른쪽의 같은 자리를 쓴다. */
+/** info: 정보, cell: 선택한 격자, zone: 개발 구역. 셋은 오른쪽의 같은 자리를 쓴다. */
 export type PanelId = "layers" | "info" | "cell" | "zone";
 
 /**

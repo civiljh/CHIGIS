@@ -2,10 +2,14 @@ import type * as MapLibre from "maplibre-gl";
 import type { MapMouseEvent, MapOptions, StyleSpecification } from "maplibre-gl";
 import type { Bounds } from "@/lib/api";
 import type { LngLat } from "@/lib/coords";
-import { messages } from "@/lib/messages.ko";
+import { currentLanguage } from "@/lib/i18n/language";
+import { messages } from "@/lib/messages";
 import {
   createBlankStyle,
   loadBasemapStyle,
+  localizeLabels,
+  placeNameExpression,
+  referencesPlaceName,
   type StyleJson,
 } from "@/lib/map/basemap-style";
 import {
@@ -102,6 +106,25 @@ export function findLabelLayerId(layers: readonly { id: string; type: string }[]
   return (layers.slice(lastShape + 1).find(isSymbol) ?? layers.find(isSymbol))?.id;
 }
 
+/** 배경지도의 지명을 지금 언어로 고친다. 이 화면이 넣은 레이어는 각자 고친다. */
+function relabelPlaceNames(map: MapLibre.Map): void {
+  const next = placeNameExpression(currentLanguage());
+  for (const layer of map.getStyle().layers) {
+    if (layer.type !== "symbol" || layer.id.startsWith(LAYER_ID_PREFIX)) continue;
+    const field: unknown = layer.layout?.["text-field"];
+    if (!referencesPlaceName(field) || JSON.stringify(field) === JSON.stringify(next)) continue;
+    map.setLayoutProperty(layer.id, "text-field", next as never);
+  }
+}
+
+/** 지도에 붙은 버튼의 이름. MapLibre는 만들 때의 문구를 두므로 직접 고친다. */
+function renameControl(container: HTMLElement, selector: string, name: string): void {
+  const button = container.querySelector(selector);
+  if (!button) return;
+  button.setAttribute("aria-label", name);
+  button.setAttribute("title", name);
+}
+
 /**
  * MapLibre 지도 하나의 생명주기를 맡는다. 배경지도 스타일을 받아 지도를 만들고, 실패하면 단색 배경으로 바꾸며,
  * 화면에는 store 콜백으로만 알린다. React와 무관하므로 StrictMode의 이중 실행에서도 dispose()만 부르면 정리된다.
@@ -120,6 +143,7 @@ export class MapController {
   private readonly overlays: OverlayRegistry;
 
   private map: MapLibre.Map | null = null;
+  private studyArea: StudyAreaControl | null = null;
   private basemap: BasemapChoice;
   private mode: StyleMode = "standard";
   private cachedStyle: StyleJson | null = null;
@@ -229,6 +253,18 @@ export class MapController {
     void this.showStandard();
   }
 
+  /** 언어가 바뀐 뒤 지명, 지도 버튼과 지도의 이름을 지금 언어로 고친다. 지도를 다시 만들지 않는다. */
+  updateLanguage(): void {
+    const map = this.map;
+    if (!map) return;
+    if (this.styleReady) relabelPlaceNames(map);
+    map.getCanvas().setAttribute("aria-label", messages.map.label);
+    this.studyArea?.setLabel(messages.map.fitStudyArea);
+    renameControl(this.container, ".maplibregl-ctrl-zoom-in", messages.map.zoomIn);
+    renameControl(this.container, ".maplibregl-ctrl-zoom-out", messages.map.zoomOut);
+    renameControl(this.container, ".maplibregl-ctrl-attrib-button", messages.map.attributionToggle);
+  }
+
   /** 경주시 전체가 보이도록 이동한다. */
   fit(): void {
     this.map?.fitBounds(STUDY_AREA_BOUNDS, {
@@ -313,10 +349,8 @@ export class MapController {
     map.keyboard.disableRotation();
     map.touchZoomRotate.disableRotation();
     map.addControl(new this.maplibre.NavigationControl({ showCompass: false }), "top-right");
-    map.addControl(
-      new StudyAreaControl({ label: messages.map.fitStudyArea, onActivate: () => this.fit() }),
-      "top-right",
-    );
+    this.studyArea = new StudyAreaControl({ label: messages.map.fitStudyArea, onActivate: () => this.fit() });
+    map.addControl(this.studyArea, "top-right");
     // 아래쪽 모서리에 나중에 단 것은 위에 쌓인다. 출처 표기가 여러 줄이어도 축척 막대가 겹치지 않는다.
     map.addControl(new this.maplibre.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-right");
     if (this.describedBy) map.getCanvas().setAttribute("aria-describedby", this.describedBy);
@@ -340,7 +374,8 @@ export class MapController {
   /** 스타일을 받는다. 같은 스타일을 이미 받아 두었으면 fresh가 아닌 한 그것을 쓴다. */
   private async resolveStandardStyle(options: { fresh: boolean }): Promise<StyleResult> {
     if (!options.fresh && this.cachedStyle) {
-      return { kind: "style", style: structuredClone(this.cachedStyle) };
+      // 받아 둔 뒤에 언어를 바꿨을 수 있다.
+      return { kind: "style", style: localizeLabels(this.cachedStyle, currentLanguage()) };
     }
     this.abortInFlight();
     const controller = new AbortController();
@@ -397,6 +432,8 @@ export class MapController {
     map.once("style.load", () => {
       if (this.disposed || generation !== this.styleGeneration) return;
       this.styleReady = true;
+      // 스타일을 올리는 사이에 언어를 바꿨을 수 있다.
+      relabelPlaceNames(map);
       this.attachOverlays(map);
       // 배경지도 소스가 없으면 기다릴 것이 없다. 이 화면의 지도 파일은 기다리지 않는다.
       if (this.basemapSources.size === 0) this.settle();

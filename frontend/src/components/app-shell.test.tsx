@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "@/components/app-shell";
 import type * as LayersPanelModule from "@/components/layers-panel";
+import { initialHistoryState, useHistoryStore } from "@/lib/histmap/store";
+import { initialInfoState, useInfoStore } from "@/lib/info/store";
 import { STUDY_AREA_BOUNDS } from "@/lib/map/config";
 import { createBlankStyle } from "@/lib/map/basemap-style";
 import { clearSelection, selectCell } from "@/lib/selection";
@@ -104,6 +106,8 @@ beforeEach(() => {
   useMapStore.setState(initialMapState);
   useZoneStore.getState().reset();
   useDrawStore.setState(initialDrawState());
+  useHistoryStore.setState(initialHistoryState);
+  useInfoStore.setState(initialInfoState);
   engines.length = 0;
   window.localStorage.clear();
   stubBackends();
@@ -152,8 +156,8 @@ describe("화면 구성", () => {
 
     expect(toggle("레이어")).toHaveAttribute("aria-expanded", "true");
     expect(toggle("레이어")).toHaveAttribute("aria-controls", "panel-layers");
-    expect(toggle("안내")).toHaveAttribute("aria-expanded", "false");
-    expect(toggle("안내")).toHaveAttribute("aria-controls", "panel-info");
+    expect(toggle("정보")).toHaveAttribute("aria-expanded", "false");
+    expect(toggle("정보")).toHaveAttribute("aria-controls", "panel-info");
     expect(panel("layers")).toBeVisible();
     expect(panel("info")).not.toBeVisible();
     expect(panel("layers")).toHaveAttribute("data-explicit", "false");
@@ -162,46 +166,46 @@ describe("화면 구성", () => {
   it("aria-controls가 가리키는 요소가 실제로 있다", () => {
     render(<AppShell />);
 
-    for (const name of ["레이어", "안내"]) {
+    for (const name of ["레이어", "정보"]) {
       const id = toggle(name).getAttribute("aria-controls");
       expect(id).not.toBeNull();
       expect(document.getElementById(id ?? "")).toBeInTheDocument();
     }
   });
 
-  it("안내 버튼을 누르면 안내 패널이 열리고 초점이 패널 제목으로 간다", async () => {
+  it("정보 버튼을 누르면 정보 패널이 열리고 초점이 패널 제목으로 간다", async () => {
     const user = userEvent.setup();
     render(<AppShell />);
 
-    await user.click(toggle("안내"));
+    await user.click(toggle("정보"));
 
-    expect(toggle("안내")).toHaveAttribute("aria-expanded", "true");
+    expect(toggle("정보")).toHaveAttribute("aria-expanded", "true");
     expect(panel("info")).toBeVisible();
     expect(panel("info")).toHaveAttribute("data-explicit", "true");
     expect(panel("layers")).toBeVisible();
-    expect(within(panel("info")).getByRole("heading", { level: 2, name: "안내" })).toHaveFocus();
+    expect(within(panel("info")).getByRole("heading", { level: 2, name: "정보" })).toHaveFocus();
   });
 
-  it("키보드(Enter)로 안내를 열고 Esc로 닫으면 초점이 안내 버튼으로 돌아온다", async () => {
+  it("키보드(Enter)로 정보를 열고 Esc로 닫으면 초점이 정보 버튼으로 돌아온다", async () => {
     const user = userEvent.setup();
     render(<AppShell />);
-    toggle("안내").focus();
+    toggle("정보").focus();
 
     await user.keyboard("{Enter}");
     expect(panel("info")).toBeVisible();
-    expect(within(panel("info")).getByRole("heading", { name: "안내" })).toHaveFocus();
+    expect(within(panel("info")).getByRole("heading", { level: 2, name: "정보" })).toHaveFocus();
 
     await user.keyboard("{Escape}");
 
     expect(panel("info")).not.toBeVisible();
-    expect(toggle("안내")).toHaveAttribute("aria-expanded", "false");
-    expect(toggle("안내")).toHaveFocus();
+    expect(toggle("정보")).toHaveAttribute("aria-expanded", "false");
+    expect(toggle("정보")).toHaveFocus();
   });
 
   it("스페이스 키로도 열린다", async () => {
     const user = userEvent.setup();
     render(<AppShell />);
-    toggle("안내").focus();
+    toggle("정보").focus();
 
     await user.keyboard(" ");
 
@@ -211,12 +215,12 @@ describe("화면 구성", () => {
   it("패널 안의 닫기 버튼으로 닫으면 초점이 해당 버튼으로 돌아온다", async () => {
     const user = userEvent.setup();
     render(<AppShell />);
-    await user.click(toggle("안내"));
+    await user.click(toggle("정보"));
 
     await user.click(within(panel("info")).getByRole("button", { name: "닫기" }));
 
     expect(panel("info")).not.toBeVisible();
-    expect(toggle("안내")).toHaveFocus();
+    expect(toggle("정보")).toHaveFocus();
   });
 
   it("레이어 패널 안에서 누른 Esc는 레이어 패널을 닫는다", async () => {
@@ -234,7 +238,7 @@ describe("화면 구성", () => {
   it("도킹 패널이 열려 있어도 패널 밖에서 누른 Esc는 아무것도 하지 않는다", async () => {
     const user = userEvent.setup();
     render(<AppShell />);
-    await user.click(toggle("안내"));
+    await user.click(toggle("정보"));
     toggle("전체 보기").focus();
 
     await user.keyboard("{Escape}");
@@ -312,7 +316,7 @@ describe("좁은 화면(1024px 미만)", () => {
     render(<AppShell />);
 
     expect(toggle("레이어")).toHaveAttribute("aria-expanded", "false");
-    expect(toggle("안내")).toHaveAttribute("aria-expanded", "false");
+    expect(toggle("정보")).toHaveAttribute("aria-expanded", "false");
     expect(panel("layers")).not.toBeVisible();
     expect(panel("info")).not.toBeVisible();
   });
@@ -324,24 +328,24 @@ describe("좁은 화면(1024px 미만)", () => {
     await user.click(toggle("레이어"));
     expect(panel("layers")).toBeVisible();
 
-    await user.click(toggle("안내"));
+    await user.click(toggle("정보"));
 
     expect(panel("info")).toBeVisible();
     expect(panel("layers")).not.toBeVisible();
     expect(toggle("레이어")).toHaveAttribute("aria-expanded", "false");
-    expect(toggle("안내")).toHaveAttribute("aria-expanded", "true");
+    expect(toggle("정보")).toHaveAttribute("aria-expanded", "true");
   });
 
   it("겹쳐 열린 패널은 초점이 어디 있든 Esc로 닫히고 초점이 버튼으로 돌아간다", async () => {
     const user = userEvent.setup();
     render(<AppShell />);
-    await user.click(toggle("안내"));
+    await user.click(toggle("정보"));
     toggle("전체 보기").focus();
 
     await user.keyboard("{Escape}");
 
     expect(panel("info")).not.toBeVisible();
-    expect(toggle("안내")).toHaveFocus();
+    expect(toggle("정보")).toHaveFocus();
   });
 
   it("열린 패널이 없을 때 누른 Esc는 초점을 옮기지 않는다", async () => {
@@ -357,12 +361,12 @@ describe("좁은 화면(1024px 미만)", () => {
   it("넓은 화면으로 바뀌면 사용자가 정한 상태를 유지한 채 도킹된다", async () => {
     const user = userEvent.setup();
     render(<AppShell />);
-    await user.click(toggle("안내"));
+    await user.click(toggle("정보"));
 
     act(() => media.setWidth(1440));
 
     expect(panel("info")).toBeVisible();
-    expect(toggle("안내")).toHaveAttribute("aria-expanded", "true");
+    expect(toggle("정보")).toHaveAttribute("aria-expanded", "true");
   });
 });
 
@@ -418,10 +422,10 @@ describe("선택한 격자 패널", () => {
     expect(renders.layersPanel).toBe(before);
   });
 
-  it("어디서든 격자를 고르면 열리고, 안내 패널은 닫히며, 결과를 읽어 준다", async () => {
+  it("어디서든 격자를 고르면 열리고, 정보 패널은 닫히며, 결과를 읽어 준다", async () => {
     const user = userEvent.setup();
     render(<AppShell />);
-    await user.click(toggle("안내"));
+    await user.click(toggle("정보"));
 
     await act(() => selectCell({ lon: 129.3, lat: 35.9 }));
 
@@ -484,13 +488,13 @@ describe("개발 구역", () => {
       "레이어",
       "개발 구역",
       "전체 보기",
-      "안내",
+      "정보",
     ]);
     expect(toggle("개발 구역")).toHaveAttribute("aria-controls", "panel-zone");
     expect(toggle("개발 구역")).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("열면 제목에 초점을 주고, 안내와 같은 자리를 써서 하나만 열린다. Esc로 닫으면 버튼으로 돌아온다", async () => {
+  it("열면 제목에 초점을 주고, 정보와 같은 자리를 써서 하나만 열린다. Esc로 닫으면 버튼으로 돌아온다", async () => {
     const user = userEvent.setup();
     render(<AppShell />);
 
@@ -498,7 +502,7 @@ describe("개발 구역", () => {
     expect(panel("zone")).toBeVisible();
     expect(within(panel("zone")).getByRole("heading", { level: 2, name: "개발 구역" })).toHaveFocus();
 
-    await user.click(toggle("안내"));
+    await user.click(toggle("정보"));
     expect(panel("zone")).not.toBeVisible();
 
     await user.click(toggle("개발 구역"));

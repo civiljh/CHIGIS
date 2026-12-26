@@ -2,13 +2,13 @@
  * 인쇄용 사전 검토 보고서의 문구. 서버가 만든 문장(의견, 경고, 확인 사항, 한계, 출처 표기)은 여기에 두지 않고 그대로 보인다.
  * 구역 화면, 검증 안내와 같은 것은 같은 이름으로 보이도록 그쪽 문구를 가리킨다.
  */
-import { evidenceMessages } from "@/lib/cell-evidence/messages.ko";
-import { zoneMessages } from "@/lib/zone/messages.ko";
+import { evidenceKo } from "@/lib/cell-evidence/messages.ko";
+import { zoneKo } from "@/lib/zone/messages.ko";
 
-const zone = zoneMessages.result;
-const validation = evidenceMessages.validation;
+const zone = zoneKo.result;
+const validation = evidenceKo.validation;
 
-export const reportMessages = {
+export const reportKo = {
   documentName: "문화유산 사전 검토 보고서(초안)",
   notLegal: "참고 자료, 법적 효력 없음",
   intro:
@@ -33,6 +33,8 @@ export const reportMessages = {
     print: "인쇄 또는 PDF로 저장",
     preparing: "자료를 불러오는 중이라 잠시 뒤에 인쇄할 수 있습니다.",
     metaFailed: "자료 이름과 검증 요약을 받지 못했습니다. 새로 고치면 다시 받습니다.",
+    /** 다른 언어로 보는 보고서의 분석을 다시 받지 못해 서버 문장이 만들 때의 언어로 남을 때 */
+    relocalizeFailed: "분석을 다시 불러오지 못해 일부 문장이 영어로 보입니다.",
     storageNote:
       "이 보고서는 만든 브라우저에서만 열립니다. 브라우저 저장소를 지우면 함께 사라지므로, 남기거나 전달하려면 PDF로 저장해 주세요.",
   },
@@ -71,6 +73,8 @@ export const reportMessages = {
     heritagePoint: "지정·보호구역 위치",
     outside: "색 없음: 분석 범위(경주시) 밖",
     scale: "축척",
+    scaleMeters: (meters: number) => `${meters}m`,
+    scaleKilometers: (kilometers: number) => `${kilometers}km`,
     north: "위쪽이 북쪽입니다",
     attribution: "지도 출처",
   },
@@ -166,6 +170,7 @@ export const reportMessages = {
     floorsAbove: "지상 층수",
     floorsBelow: "지하 층수",
     depth: "굴착 깊이",
+    depthValue: (value: string) => `${value}m`,
     buffer: "주변 거리",
     notEntered: "입력하지 않음",
     floors: (count: string) => `${count}층`,

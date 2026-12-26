@@ -12,9 +12,9 @@ import {
   DEVELOPMENT_TYPE_LABELS,
   ZONE_KIND_LABELS,
   zoneMessages,
-} from "@/lib/zone/messages.ko";
+} from "@/lib/zone/messages";
 import type { ZoneReportInput } from "@/lib/zone/report-input";
-import { compareMessages } from "./messages.ko";
+import { compareMessages } from "./messages";
 
 export type CompareCell =
   | { readonly kind: "text"; readonly lines: readonly string[] }
@@ -59,6 +59,8 @@ export interface Comparison {
   readonly groups: readonly CompareGroup[];
   readonly analysisId: string;
   readonly analyzedOn: string;
+  /** 유산 이름이 표에 나오는지(영어 화면의 비공식 영어 이름 안내) */
+  readonly hasHeritageNames: boolean;
 }
 
 const words = compareMessages;
@@ -323,5 +325,6 @@ export function buildComparison(entries: readonly ZoneReportInput[]): Comparison
     ],
     analysisId: first.analysis.analysis.analysis_id,
     analyzedOn: analyzedOnOf(entries),
+    hasHeritageNames: entries.some(({ analysis }) => analysis.heritage.overlaps.length > 0),
   };
 }

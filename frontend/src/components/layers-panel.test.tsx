@@ -6,7 +6,7 @@ import { mapColor } from "@/components/ui/fill";
 import { initialHistoryState, useHistoryStore } from "@/lib/histmap/store";
 import { makeHistoryMap } from "@/lib/histmap/testing";
 import { loadMeta } from "@/lib/meta-loader";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 import { PALETTES } from "@/lib/metrics";
 import { initialMapState, useMapStore } from "@/lib/store";
 import { makeMeta } from "@/test-utils/api-fixtures";

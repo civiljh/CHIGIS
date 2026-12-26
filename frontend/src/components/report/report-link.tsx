@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { currentLanguage } from "@/lib/i18n/language";
 import { createReportId, reportHref, saveReport } from "@/lib/report/handoff";
-import { reportMessages } from "@/lib/report/messages.ko";
+import { reportMessages } from "@/lib/report/messages";
+import { analysisLanguage } from "@/lib/zone/analysis-language";
 import type { ZoneReportInput } from "@/lib/zone/report-input";
 import { browserStorage } from "@/lib/zone/storage";
 
@@ -24,7 +26,9 @@ export function ReportLink({ input }: { input: ZoneReportInput }) {
 
   function prepare(anchor: HTMLAnchorElement): boolean {
     const id = createReportId();
-    const saved = saveReport(browserStorage(), id, input, new Date().toISOString());
+    // 화면의 언어가 아니라 분석의 서버 문장을 받은 언어를 적는다(다시 받기 전에 누를 수 있다).
+    const language = analysisLanguage(input.analysis) ?? currentLanguage();
+    const saved = saveReport(browserStorage(), id, input, new Date().toISOString(), language);
     anchor.setAttribute("href", saved ? reportHref(id) : UNPREPARED);
     setFailed(!saved);
     return saved;

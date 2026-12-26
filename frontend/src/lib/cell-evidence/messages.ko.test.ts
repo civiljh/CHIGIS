@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evidenceMessages } from "@/lib/cell-evidence/messages.ko";
+import { evidenceKo as evidenceMessages } from "@/lib/cell-evidence/messages.ko";
 
 /** 문장을 만드는 함수는 시험 값을 넣어 문장을 만든 뒤 검사한다. */
 function collectStrings(value: unknown, path = "messages"): [string, string][] {

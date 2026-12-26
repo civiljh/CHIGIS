@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
+import { LanguageSwitch } from "@/components/language-switch";
+import { useDocumentTitle } from "@/components/report/use-document-title";
 import { getDatasets, getMeta } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n/language";
 import { datasetSections } from "@/lib/quality/content";
-import { qualityMessages as text } from "@/lib/quality/messages.ko";
+import { qualityMessages as text } from "@/lib/quality/messages";
 import { useRequest } from "@/lib/quality/use-request";
 import type { Folds } from "./check-list";
 import { DatasetDetails } from "./dataset-details";
@@ -38,6 +41,9 @@ function useFolds(printing: boolean): Folds {
 
 /** 자료 목록과 분석 정보는 따로 받는다. 분석 결과가 없어도 자료 목록은 보인다. */
 export function QualityScreen() {
+  // 언어가 바뀌면 이 화면 전체를 다시 그린다(글은 그릴 때 읽는다).
+  useLanguage();
+  useDocumentTitle(text.documentTitle);
   const datasets = useRequest(getDatasets);
   const meta = useRequest(getMeta);
   const printing = usePrinting();
@@ -84,9 +90,12 @@ export function QualityScreen() {
 
   return (
     <main className="quality mx-auto w-full max-w-[72rem] px-3 py-4 sm:px-6 sm:py-6 print:max-w-none print:p-0">
-      <Link href="/" prefetch={false} className="inline-flex min-h-8 items-center text-ink underline underline-offset-2 print:hidden">
-        {text.back}
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+        <Link href="/" prefetch={false} className="inline-flex min-h-8 items-center text-ink underline underline-offset-2">
+          {text.back}
+        </Link>
+        <LanguageSwitch />
+      </div>
       <h1 className="m-0 mt-1 text-[18px] font-semibold">{text.title}</h1>
       {text.guide.map((line) => (
         <p key={line} className="m-0 mt-1">

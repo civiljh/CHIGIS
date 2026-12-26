@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from "react";
 import { Button } from "@/components/button";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 import type { PanelId } from "@/lib/panels";
 
 interface SidePanelProps {

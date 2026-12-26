@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setLanguage } from "@/lib/i18n/language";
 import { createBlankStyle, type StyleJson } from "@/lib/map/basemap-style";
+import { resetHeritageNames } from "@/lib/map/heritage-names";
 import { LAYER_IDS } from "@/lib/map/layer-specs";
 import { pictureBounds } from "@/lib/report/map-picture";
-import { SQUARE } from "@/lib/zone/testing";
+import { deferred, SQUARE } from "@/lib/zone/testing";
 import { makeMeta } from "@/test-utils/api-fixtures";
 import { FakeMap, addProtocol, setWorkerUrl } from "@/test-utils/fake-maplibre";
+import { jsonResponse, stubFetch } from "@/test-utils/fetch";
 import {
   BASEMAP_WAIT_MS,
   MAP_TIMEOUT_MS,
+  NAMES_WAIT_MS,
   renderMapImage,
   type MapImage,
   type MapImageDeps,
@@ -523,5 +527,79 @@ describe("숨은 탭과 취소", () => {
     await start();
 
     expect(maps()).toHaveLength(0);
+  });
+});
+
+describe("영어 그림의 유산 이름표", () => {
+  const NAMES = "/api/v1/heritage-names";
+  const answer = () => jsonResponse({ names: { "00000000000000001": "Test tomb" }, note: "Unofficial English titles." });
+  const nameField = (map: PictureMap) => JSON.stringify(map.getLayer(LAYER_IDS.heritageNames)?.layout?.["text-field"]);
+
+  beforeEach(() => {
+    resetHeritageNames();
+    setLanguage("en");
+  });
+
+  afterEach(() => {
+    resetHeritageNames();
+    vi.unstubAllGlobals();
+  });
+
+  /** 지도를 다 그리게 하고 결과를 돌려준다. */
+  async function finish(run: Awaited<ReturnType<typeof start>>) {
+    await vi.waitFor(() => expect(maps()).toHaveLength(1));
+    const map = maps()[0]!;
+    await load(map);
+    const field = nameField(map);
+    await idle(map);
+    return { result: run.current(), field };
+  }
+
+  it("이름이 늦게 와도 받은 뒤에 지도를 만들어 영어 이름표로 그린다", async () => {
+    const waiting = deferred<Response>();
+    stubFetch({ [NAMES]: () => waiting.promise });
+    const run = await start();
+    await vi.advanceTimersByTimeAsync(NAMES_WAIT_MS - 1);
+    expect(maps()).toHaveLength(0);
+
+    waiting.resolve(answer());
+    const { result, field } = await finish(run);
+
+    expect(field).toContain("Test tomb");
+    expect(result).toMatchObject({ status: "ready" });
+  });
+
+  it.each([
+    ["받지 못해도", () => jsonResponse({ detail: "Internal Server Error" }, { status: 500 })],
+    ["오지 않아도 정한 시간 뒤에는", () => new Promise<Response>(() => {})],
+  ])("이름을 %s 원래 이름으로 그림을 만든다", async (_when, route) => {
+    stubFetch({ [NAMES]: route });
+    const run = await start();
+    await vi.advanceTimersByTimeAsync(NAMES_WAIT_MS);
+
+    const { result, field } = await finish(run);
+
+    expect(field).toBe(JSON.stringify(["get", "name"]));
+    expect(result).toMatchObject({ status: "ready" });
+  });
+
+  it("이름을 기다리다 취소하면 지도를 만들지 않는다", async () => {
+    stubFetch({ [NAMES]: () => new Promise<Response>(() => {}) });
+    const run = await start();
+
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(NAMES_WAIT_MS);
+
+    expect(maps()).toHaveLength(0);
+    expect(run.current()).toEqual({ status: "failed", reason: "load" });
+  });
+
+  it("한국어 화면에서는 이름을 요청하지 않는다", async () => {
+    setLanguage("ko");
+    const fetchMock = stubFetch({ [NAMES]: answer });
+    const { result } = await finish(await start());
+
+    expect(result).toMatchObject({ status: "ready" });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

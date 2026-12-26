@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse, stubFetch } from "@/test-utils/fetch";
 import { cancelHistoryMapLoad, loadHistoryMap } from "./loader";
-import { historyMessages } from "./messages.ko";
+import { historyMessages } from "./messages";
 import { initialHistoryState, useHistoryStore } from "./store";
 import { makeHistoryMap } from "./testing";
 

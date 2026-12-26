@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { CellDetail, SourceInfo } from "@/lib/api";
-import { evidenceMessages } from "@/lib/cell-evidence/messages.ko";
+import { evidenceMessages } from "@/lib/cell-evidence/messages";
 import { findSource } from "@/lib/cell-evidence/sources";
 import { formatDate } from "@/lib/format";
 

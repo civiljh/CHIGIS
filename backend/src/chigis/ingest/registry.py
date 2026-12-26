@@ -4,8 +4,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
+from chigis.address.snapshot_files import JUSO_ID, ROADS_ID, SBIZ_ID
 from chigis.histmap.fetch import fetch_history
 from chigis.histmap.texts import DATASET_ID as HISTORY_ID
+from chigis.ingest.address_sources import fetch_buildings, fetch_juso, fetch_roads
+from chigis.ingest.aef import AEF_ID, fetch_aef
 from chigis.ingest.context import DatasetOutcome, FetchContext
 from chigis.ingest.khs_attributes import ATTRIBUTES_ID, fetch_attributes
 from chigis.ingest.khs_boundary import BOUNDARY_ID, fetch_boundary
@@ -23,13 +26,18 @@ class IngestSpec:
 
 
 # 앞 데이터셋의 결과를 뒤 데이터셋이 쓰므로 이 순서대로 실행한다. 속성은 경계의 유산 코드를,
-# OSM의 겹침 검사는 국가유산 경계를, 표고·토지피복은 OSM 경계의 범위를 쓴다. 과거 지도는 화면에
-# 겹쳐 보는 용도라 선택 항목이다.
+# OSM의 겹침 검사는 국가유산 경계를, 표고·토지피복·위성 임베딩은 OSM 경계의 범위를 쓴다. 과거 지도는
+# 화면에 겹쳐 보는 용도이고 위성 임베딩은 모델 비교에만 써서 선택 항목이다. 주소 찾기의 세 자료는
+# OSM 경계로 시 안인지 검사하며, 건물과 도로는 주소 목록과 견준다.
 REGISTRY: Final[tuple[IngestSpec, ...]] = (
     IngestSpec(BOUNDARY_ID, fetch_boundary),
     IngestSpec(ATTRIBUTES_ID, fetch_attributes),
     IngestSpec(OSM_ID, fetch_osm),
     IngestSpec(DEM_ID, fetch_dem),
     IngestSpec(LANDCOVER_ID, fetch_landcover),
+    IngestSpec(JUSO_ID, fetch_juso),
+    IngestSpec(SBIZ_ID, fetch_buildings),
+    IngestSpec(ROADS_ID, fetch_roads),
     IngestSpec(HISTORY_ID, fetch_history, optional=True),
+    IngestSpec(AEF_ID, fetch_aef, optional=True),
 )

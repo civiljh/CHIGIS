@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Meta, Validation, ZoneAnalysis } from "@/lib/api";
 import { analyzedShare } from "@/lib/zone/analyzed-share";
-import { DATA_STATUS_LABELS, DEVELOPMENT_TYPE_LABELS } from "@/lib/zone/messages.ko";
+import { DATA_STATUS_LABELS, DEVELOPMENT_TYPE_LABELS } from "@/lib/zone/messages";
 import type { ZoneReportInput } from "@/lib/zone/report-input";
 import { SQUARE } from "@/lib/zone/testing";
 import { makeMeta, makeZoneAnalysis } from "@/test-utils/api-fixtures";
@@ -24,7 +24,7 @@ import {
   typeRows,
   validationSentences,
 } from "./content";
-import { reportMessages } from "./messages.ko";
+import { reportMessages } from "./messages";
 
 type Zone = ZoneAnalysis["zone"];
 type Impact = ZoneAnalysis["impact"];

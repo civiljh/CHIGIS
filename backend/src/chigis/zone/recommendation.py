@@ -13,6 +13,7 @@ from chigis.zone.context import MetricKey
 from chigis.zone.geometry import AREA_NOISE_M2
 from chigis.zone.heritage import SiteRef
 from chigis.zone.models import ClassArea, ClassDefinition, Recommendation, RecommendationKey
+from chigis.zone.texts import ZoneTexts
 
 HIGH_PERCENT: Final = 25  # '높음' 이상이 이 비율 이상
 MIDDLE_PERCENT: Final = 50  # '보통' 이상이 이 비율 이상
@@ -63,6 +64,7 @@ def recommend(
     weak_m2: float,
     weak_rows: int | None,
     classes: Mapping[MetricKey, Sequence[ClassDefinition]],
+    wording: ZoneTexts = texts,
 ) -> Recommendation:
     """`risk_classes`는 응답에 싣는 구역 내부의 위험도 등급표다.
 
@@ -76,17 +78,17 @@ def recommend(
     note: str
     if overlapping:
         key = "consult_first"
-        listing = texts.format_heritage_list([(s.name, s.designation) for s in overlapping])
-        note = texts.recommendation_note_consult(listing)
+        listing = wording.format_heritage_list([(s.name, s.designation) for s in overlapping])
+        note = wording.recommendation_note_consult(listing)
     elif high >= HIGH_PERCENT * _TENTHS:
         key = "onsite_review_first"
-        note = texts.recommendation_note_high(_label(risk, HIGH_LEVEL), high / _TENTHS)
+        note = wording.recommendation_note_high(_label(risk, HIGH_LEVEL), high / _TENTHS)
     elif middle >= MIDDLE_PERCENT * _TENTHS:
         key = "onsite_review_with_layout"
-        note = texts.recommendation_note_middle(_label(risk, MIDDLE_LEVEL), middle / _TENTHS)
+        note = wording.recommendation_note_middle(_label(risk, MIDDLE_LEVEL), middle / _TENTHS)
     else:
         key = "no_strong_signal"
-        note = texts.recommendation_note_none(
+        note = wording.recommendation_note_none(
             _label(risk, HIGH_LEVEL), high / _TENTHS, _label(risk, MIDDLE_LEVEL), middle / _TENTHS
         )
 
@@ -100,10 +102,10 @@ def recommend(
         more_than_half = weak_rows > WEAK_PERCENT * _TENTHS
     if more_than_half:
         notes.append(
-            texts.recommendation_note_weak_data(
+            wording.recommendation_note_weak_data(
                 _label(classes["confidence"], LOW_CONFIDENCE_LEVEL),
                 _label(classes["uncertainty"], HIGH_UNCERTAINTY_LEVEL),
                 weak,
             )
         )
-    return Recommendation(key=key, text=texts.RECOMMENDATION_TEXTS[key], notes=notes)
+    return Recommendation(key=key, text=wording.RECOMMENDATION_TEXTS[key], notes=notes)

@@ -2,16 +2,19 @@ import { useId, useState, type MouseEvent, type ReactNode } from "react";
 import { Button } from "@/components/button";
 import { CellEvidence } from "@/components/cell-evidence/cell-evidence";
 import { DataStatusChip } from "@/components/data-status";
+import { HeritageRelationLink, isFirstOfCode } from "@/components/graph/relation-link";
 import { SidePanel } from "@/components/side-panel";
 import { LevelBadge, Notice } from "@/components/ui";
 import type { CellDetail, HeritageRef, LevelValue, MetricKey } from "@/lib/api";
-import { evidenceMessages } from "@/lib/cell-evidence/messages.ko";
+import { evidenceMessages } from "@/lib/cell-evidence/messages";
 import { formatLngLat } from "@/lib/coords";
 import { formatDistance, formatScore } from "@/lib/format";
-import { messages } from "@/lib/messages.ko";
+import { useLanguage } from "@/lib/i18n/language";
+import { messages } from "@/lib/messages";
 import { loadMeta } from "@/lib/meta-loader";
 import { retrySelection } from "@/lib/selection";
 import { useMapStore } from "@/lib/store";
+import { ENGLISH_NOTES } from "@/lib/zone/english-notes";
 
 const text = messages.cell;
 
@@ -59,6 +62,15 @@ function MetricBlock({ metric, heading, value, meaning, children }: MetricBlockP
 
 const describeHeritage = (heritage: HeritageRef): string => `${heritage.name} (${heritage.designation})`;
 
+/** 영어로 받은 유산의 원래 이름(`name_ko`). 영어 이름 아래에 작게 둔다. */
+function KoreanName({ heritage }: { heritage: HeritageRef }) {
+  return heritage.name_ko ? (
+    <span lang="ko" className="block text-[13px] text-ink-2">
+      {heritage.name_ko}
+    </span>
+  ) : null;
+}
+
 function DominantType({ cell }: { cell: CellDetail }) {
   const type = cell.types.find((item) => item.key === cell.risk.dominant_type) ?? cell.types[0];
   if (!type) return null;
@@ -79,12 +91,16 @@ function Nearest({ cell }: { cell: CellDetail }) {
   return (
     <Block heading={text.nearest}>
       {nearest ? (
-        <p className="m-0">
-          {describeHeritage(nearest)}
-          <span className="block text-[13px] text-ink-2">
-            {text.zones[nearest.zone]} · {text.distance(formatDistance(nearest.distance_m))}
-          </span>
-        </p>
+        <>
+          <p className="m-0">
+            {describeHeritage(nearest)}
+            <KoreanName heritage={nearest} />
+            <span className="block text-[13px] text-ink-2">
+              {text.zones[nearest.zone]} · {text.distance(formatDistance(nearest.distance_m))}
+            </span>
+          </p>
+          <HeritageRelationLink code={nearest.code} name={nearest.name} />
+        </>
       ) : (
         <p className="m-0 text-ink-2">{text.nearestNone}</p>
       )}
@@ -143,6 +159,9 @@ function Evidence({ cell }: { cell: CellDetail }) {
 function CellSummary({ cell, onClear }: { cell: CellDetail; onClear: CellPanelProps["onClear"] }) {
   const { lng, lat } = formatLngLat({ lng: cell.center.lon, lat: cell.center.lat });
   const { overlaps } = cell.heritage;
+  // 영어 유산 이름을 보이면 이 화면에 한 번 알린다.
+  const language = useLanguage();
+  const englishNames = language === "en" && [...overlaps, cell.heritage.nearest].some((item) => item?.name_ko);
   const environment = [formatScore(cell.environment.score), cell.environment.label] as const;
   const names = messages.analysis.options;
 
@@ -151,9 +170,11 @@ function CellSummary({ cell, onClear }: { cell: CellDetail; onClear: CellPanelPr
       {overlaps.length > 0 ? (
         <Notice tone="warn" title={text.overlaps}>
           <ul className="m-0 list-none p-0">
-            {overlaps.map((heritage) => (
+            {overlaps.map((heritage, index) => (
               <li key={`${heritage.code}-${heritage.zone}`}>
                 {describeHeritage(heritage)} · {text.zones[heritage.zone]}
+                <KoreanName heritage={heritage} />
+                {isFirstOfCode(overlaps, index) ? <HeritageRelationLink code={heritage.code} name={heritage.name} /> : null}
               </li>
             ))}
           </ul>
@@ -197,6 +218,7 @@ function CellSummary({ cell, onClear }: { cell: CellDetail; onClear: CellPanelPr
       <DominantType cell={cell} />
       {overlaps.length === 0 ? <Nearest cell={cell} /> : null}
 
+      {englishNames ? <p className="m-0 text-[13px] text-ink-2">{ENGLISH_NOTES.names}</p> : null}
       <p className="m-0 text-[13px] text-ink-2">{text.gridNote}</p>
       <Evidence cell={cell} />
     </div>

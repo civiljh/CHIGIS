@@ -1,5 +1,5 @@
 import type { SourceInfo, TerrainValue } from "@/lib/api";
-import { evidenceMessages } from "@/lib/cell-evidence/messages.ko";
+import { evidenceMessages } from "@/lib/cell-evidence/messages";
 import { findSource } from "@/lib/cell-evidence/sources";
 import { formatMeasure } from "@/lib/format";
 

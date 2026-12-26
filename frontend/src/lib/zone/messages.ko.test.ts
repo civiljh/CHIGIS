@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { messages } from "@/lib/messages.ko";
+import { messagesKo as messages } from "@/lib/messages.ko";
 import {
-  CHECK_STATUS_LABELS,
-  DATA_STATUS_LABELS,
-  DEVELOPMENT_TYPE_LABELS,
-  ZONE_KIND_LABELS,
-  zoneMessages,
+  checkStatusKo as CHECK_STATUS_LABELS,
+  dataStatusKo as DATA_STATUS_LABELS,
+  developmentTypeKo as DEVELOPMENT_TYPE_LABELS,
+  zoneKindKo as ZONE_KIND_LABELS,
+  zoneKo as zoneMessages,
 } from "@/lib/zone/messages.ko";
 
 /** 함수로 만드는 문구는 예시 값을 넣어 모은다. */

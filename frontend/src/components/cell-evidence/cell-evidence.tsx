@@ -7,7 +7,7 @@ import { TypeResults } from "./type-results";
 import { Section } from "@/components/ui";
 import type { CellDetail, Meta } from "@/lib/api";
 import { deductionBreakdown } from "@/lib/cell-evidence/deductions";
-import { evidenceMessages } from "@/lib/cell-evidence/messages.ko";
+import { evidenceMessages } from "@/lib/cell-evidence/messages";
 import { autoOpenType, hasFarWarning } from "@/lib/cell-evidence/sentences";
 import { metricOf } from "@/lib/metrics";
 

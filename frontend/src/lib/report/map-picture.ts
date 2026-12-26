@@ -1,5 +1,6 @@
 /** 보고서에 넣는 지도 그림의 크기, 범위, 축척 막대. 지도를 다루지 않는 순수한 함수다. */
 import type { Bounds } from "@/lib/api";
+import { reportMessages } from "./messages";
 
 /**
  * 그림의 크기(CSS px)와 화소 배율. 너비 680px는 A4 좌우 여백 15mm를 뺀 본문 너비(180mm)와 같다.
@@ -47,7 +48,7 @@ export function scaleBar(metersAtMax: number): ScaleBar {
   const step = [5, 2, 1].find((factor) => factor * unit <= metersAtMax) ?? 1;
   const meters = step * unit;
   return {
-    label: meters >= 1000 ? `${meters / 1000}km` : `${meters}m`,
+    label: meters >= 1000 ? reportMessages.map.scaleKilometers(meters / 1000) : reportMessages.map.scaleMeters(meters),
     percent: (MAP_PICTURE.scaleMaxWidth * (meters / metersAtMax) * 100) / MAP_PICTURE.width,
   };
 }

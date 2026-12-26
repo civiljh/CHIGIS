@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PolygonGeometry } from "@/lib/api";
 import { DrawController, RESTORE_DELAY_MS, type DrawHost } from "@/lib/zone/draw-controller";
 import type { DrawEngine, DrawEngineEvents, DrawEngineFactory } from "@/lib/zone/draw-engine";
-import { initialDrawState, useDrawStore } from "@/lib/zone/draw-store";
+import { drawSentence, initialDrawState, useDrawStore } from "@/lib/zone/draw-store";
 import { rectangleAround } from "@/lib/zone/geometry";
 import { useZoneStore } from "@/lib/zone/store";
 import { OTHER_SQUARE, SQUARE, memoryStorage } from "@/lib/zone/testing";
@@ -52,7 +52,16 @@ const factory: DrawEngineFactory = (_map, events) => {
 const engine = () => engines.at(-1)!;
 
 const asMap = (map: DrawMap) => map as unknown as MapLibreMap;
-const draw = () => useDrawStore.getState();
+/** 저장한 알림의 종류를 지금 언어의 문장으로 만들어 본다. */
+const draw = () => {
+  const { session, problem, failure, announcement } = useDrawStore.getState();
+  return {
+    session,
+    problem: problem && drawSentence(problem),
+    failure: failure && drawSentence(failure),
+    announcement: { id: announcement.id, text: drawSentence(announcement.note) },
+  };
+};
 const zones = () => useZoneStore.getState().zones;
 
 const host = {

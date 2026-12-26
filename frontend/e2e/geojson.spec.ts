@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type BrowserContext, type Download, type Locator, type Page } from "@playwright/test";
 import type { ZoneAnalysis, ZoneRequest } from "../src/lib/api";
-import { reportMessages } from "../src/lib/report/messages.ko";
+import { reportKo as reportMessages } from "../src/lib/report/messages.ko";
 import { makeZoneAnalysis } from "../src/test-utils/api-fixtures";
 import {
   BASEMAP_HOST,

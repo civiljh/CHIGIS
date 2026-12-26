@@ -3,9 +3,12 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapView } from "@/components/map-view";
+import { MARK_LAYER_IDS, MARK_SOURCE_ID } from "@/lib/address/mark-layer";
+import { useAddressStore } from "@/lib/address/store";
+import { makeMatch } from "@/lib/address/testing";
 import { STUDY_AREA_BOUNDS } from "@/lib/map/config";
 import { createBlankStyle } from "@/lib/map/basemap-style";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 import { clearSelection } from "@/lib/selection";
 import { initialMapState, useMapStore } from "@/lib/store";
 import { FakeMap, addProtocol, setWorkerUrl } from "@/test-utils/fake-maplibre";
@@ -234,6 +237,57 @@ describe("조작", () => {
     act(() => notify([], {} as ResizeObserver));
 
     expect(map.resize).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("주소로 찾기", () => {
+  beforeEach(() => useAddressStore.setState({ choice: null }));
+
+  const marks = (map: FakeMap) => (map.getSource(MARK_SOURCE_ID)?.data as { features: unknown[] } | undefined)?.features;
+
+  async function ready(): Promise<FakeMap> {
+    stubFetch({ [STYLE_ROUTE]: () => jsonResponse(STYLE) });
+    render(<MapView />);
+    const map = await waitForMap();
+    settle(map);
+    await waitFor(() => expect(mapState()).toBe("ready"));
+    return map;
+  }
+
+  it("찾는 칸은 지도 캔버스 뒤, 왼쪽 위 알림 묶음의 맨 앞에 둔다", async () => {
+    const map = await ready();
+
+    const search = screen.getByRole("search", { name: "주소로 찾기" });
+    expect(map.canvas.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const box = screen.getByTestId("map-address-search");
+    expect(box.parentElement?.firstElementChild).toBe(box);
+    expect(box.parentElement).toHaveClass("top-3", "right-14", "pointer-events-none");
+    expect(box).toHaveClass("pointer-events-auto", "max-w-[320px]");
+  });
+
+  it("고른 주소를 지도에 표시하고 범위로 옮기며, 배경을 바꿔도 남고, 지우면 비운다", async () => {
+    const map = await ready();
+    const match = makeMatch("shops");
+
+    act(() => useAddressStore.getState().choose(match, "map"));
+
+    expect(marks(map)).toHaveLength(2);
+    const [west, south, east, north] = match.place.bounds;
+    expect(map.fitBounds.mock.calls.at(-1)?.[0]).toEqual([
+      [west, south],
+      [east, north],
+    ]);
+
+    act(() => useMapStore.getState().setBasemap("none"));
+    settle(map);
+    await waitFor(() => expect(mapState()).toBe("ready"));
+
+    expect(marks(map)).toHaveLength(2);
+    expect(MARK_LAYER_IDS.every((id) => map.getLayer(id))).toBe(true);
+
+    act(() => useAddressStore.getState().clear());
+
+    expect(marks(map)).toHaveLength(0);
   });
 });
 

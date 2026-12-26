@@ -1,6 +1,6 @@
 /** 개발 조건과 주변 거리의 입력값. 입력한 글자를 그대로 두고, 보낼 때 읽어 확인한다. */
 import type { DevelopmentType, ZoneConditions } from "@/lib/api";
-import { zoneMessages } from "./messages.ko";
+import { zoneMessages } from "./messages";
 import { parseNumber } from "./numbers";
 
 export const DEVELOPMENT_TYPES: readonly DevelopmentType[] = [
@@ -51,12 +51,13 @@ interface Range {
   min: number;
   max: number;
   integer: boolean;
-  message: string;
+  /** 범위를 벗어났을 때의 문장. 확인할 때 읽는다. */
+  message: "areaRange" | "floorsRange" | "depthRange" | "bufferRange";
 }
 
 const messages = zoneMessages.conditions;
-const AREA: Range = { min: 0, max: 100_000_000, integer: false, message: messages.areaRange };
-const FLOORS: Range = { min: 0, max: 200, integer: true, message: messages.floorsRange };
+const AREA: Range = { min: 0, max: 100_000_000, integer: false, message: "areaRange" };
+const FLOORS: Range = { min: 0, max: 200, integer: true, message: "floorsRange" };
 
 /** 허용 범위는 API.md 6장의 표와 같다. */
 const RANGES: Readonly<Record<NumberField, Range>> = {
@@ -64,8 +65,8 @@ const RANGES: Readonly<Record<NumberField, Range>> = {
   infrastructureArea: AREA,
   floorsAbove: FLOORS,
   floorsBelow: FLOORS,
-  excavationDepth: { min: 0, max: 1000, integer: false, message: messages.depthRange },
-  buffer: { min: 100, max: 1000, integer: true, message: messages.bufferRange },
+  excavationDepth: { min: 0, max: 1000, integer: false, message: "depthRange" },
+  buffer: { min: 100, max: 1000, integer: true, message: "bufferRange" },
 };
 
 export type ParsedConditions =
@@ -81,7 +82,7 @@ export function parseConditions(form: ConditionForm): ParsedConditions {
     const value = parseNumber(form[field]);
     if (value === null) return null;
     if (value === undefined) errors[field] = messages.notNumber;
-    else if (value < min || value > max || (integer && !Number.isInteger(value))) errors[field] = message;
+    else if (value < min || value > max || (integer && !Number.isInteger(value))) errors[field] = messages[message];
     else return value;
     return null;
   };

@@ -58,7 +58,7 @@ _COMPARE_HINT: Final = "backend 폴더에서 `uv run chigis compare-models`를 �
 _PROGRESS_EVERY: Final = 25
 
 
-def _read_json(build_dir: Path, name: str, hint: str = _BUILD_HINT) -> dict[str, Any]:
+def read_json(build_dir: Path, name: str, hint: str = _BUILD_HINT) -> dict[str, Any]:
     path = build_dir / name
     if not path.is_file():
         raise CompareError(f"{name}이 없습니다: {path}. {hint}")
@@ -71,16 +71,16 @@ def _read_json(build_dir: Path, name: str, hint: str = _BUILD_HINT) -> dict[str,
     return document
 
 
-def _read_build(build_dir: Path) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+def read_build(build_dir: Path) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     """manifest, risk_model, validation. 한 번의 분석에서 나온 것인지 확인한다."""
-    manifest = _read_json(build_dir, MANIFEST_FILE)
+    manifest = read_json(build_dir, MANIFEST_FILE)
     if not (build_dir / VALIDATION_FILE).is_file():
         raise CompareError(
             f"{VALIDATION_FILE}이 없습니다. 견줄 검증 수치가 있어야 하므로 `--skip-validation` "
             f"없이 만드세요. {_BUILD_HINT}"
         )
-    model = _read_json(build_dir, MODEL_FILE)
-    validation = _read_json(build_dir, VALIDATION_FILE)
+    model = read_json(build_dir, MODEL_FILE)
+    validation = read_json(build_dir, VALIDATION_FILE)
     ids = {manifest.get("analysis_id"), model.get("analysis_id"), validation.get("analysis_id")}
     recorded = manifest.get("outputs", {})
     changed = [
@@ -93,7 +93,7 @@ def _read_build(build_dir: Path) -> tuple[dict[str, Any], dict[str, Any], dict[s
     return manifest, model, validation
 
 
-def _check_inputs(inputs: RiskInputs, manifest: Mapping[str, Any], model: Mapping[str, Any]) -> str:
+def check_inputs(inputs: RiskInputs, manifest: Mapping[str, Any], model: Mapping[str, Any]) -> str:
     """지금 자료로 계산한 분석 ID가 `data/build`의 것과 같은지 확인하고 ID를 돌려준다."""
     try:
         runs = int(model["parameters"]["uncertainty"]["runs"])
@@ -161,10 +161,10 @@ def run_comparison(data_dir: Path, jobs: int, report: Report) -> Payload:
     """입력을 읽고 비교를 실행해 결과 파일의 내용을 만든다. 아무 파일도 쓰지 않는다."""
     versions = require_packages()
     build_dir = data_dir / "build"
-    manifest, model, validation = _read_build(build_dir)
+    manifest, model, validation = read_build(build_dir)
     report("입력을 읽습니다.")
     inputs = load_inputs(data_dir / "raw", build_dir)
-    analysis = _check_inputs(inputs, manifest, model)
+    analysis = check_inputs(inputs, manifest, model)
     context = prepare_context(inputs, jobs)
     started = time.perf_counter()
     current = run_tasks(context, current_tasks(context.block_count), jobs)
@@ -217,8 +217,8 @@ def check_document(data_dir: Path, docs_dir: Path) -> str | None:
     다르면 처음 다른 줄을 알리는 문장, 같으면 None.
     """
     build_dir = data_dir / "build"
-    manifest = _read_json(build_dir, MANIFEST_FILE)
-    document = _read_json(build_dir, COMPARISON_FILE, _COMPARE_HINT)
+    manifest = read_json(build_dir, MANIFEST_FILE)
+    document = read_json(build_dir, COMPARISON_FILE, _COMPARE_HINT)
     if document.get("analysis_id") != manifest.get("analysis_id"):
         raise CompareError(
             f"{COMPARISON_FILE}은 다른 분석({document.get('analysis_id')})의 비교입니다. "

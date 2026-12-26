@@ -8,12 +8,16 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, JsonValue
 from starlette.exceptions import HTTPException
 
+from chigis.i18n.language import is_translated_path, language_of
+
 logger = logging.getLogger(__name__)
 
 NOT_FOUND_MESSAGE: Final = "요청한 API를 찾을 수 없습니다."
 METHOD_NOT_ALLOWED_MESSAGE: Final = "허용되지 않은 요청 방식입니다."
 VALIDATION_MESSAGE: Final = "요청 형식이 올바르지 않습니다."
 INTERNAL_ERROR_MESSAGE: Final = "서버에서 오류가 발생했습니다."
+# 처리하지 못한 예외의 응답은 언어 미들웨어 밖에서 나가므로 영어 문장을 여기에도 둔다.
+INTERNAL_ERROR_MESSAGE_EN: Final = "A server error occurred."
 HTTP_ERROR_MESSAGE: Final = "요청을 처리할 수 없습니다."
 
 
@@ -146,7 +150,13 @@ async def handle_validation_error(request: Request, exc: RequestValidationError)
 async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
     # 예외 내용은 서버 로그에만 남기고 응답에는 넣지 않는다.
     logger.error("처리되지 않은 예외: %s %s", request.method, request.url.path, exc_info=exc)
-    return error_response(500, "internal_error", INTERNAL_ERROR_MESSAGE)
+    # 이 응답은 언어 미들웨어를 거치지 않으므로 여기서 언어를 고른다(ADR-0014).
+    if not is_translated_path(request.scope["path"]):
+        return error_response(500, "internal_error", INTERNAL_ERROR_MESSAGE)
+    language = language_of(request.scope)
+    message = INTERNAL_ERROR_MESSAGE_EN if language == "en" else INTERNAL_ERROR_MESSAGE
+    headers = {"Vary": "Accept-Language", "Content-Language": language}
+    return error_response(500, "internal_error", message, headers=headers)
 
 
 def install_error_handlers(app: FastAPI) -> None:

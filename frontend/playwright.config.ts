@@ -4,6 +4,12 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env["CHIGIS_E2E_PORT"] ?? 8123);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 
+/** 저장해 둔 언어를 한국어로 두고 시작한다. 화면의 처음 언어는 영어이고, 이 시험들은 한국어 화면을 본다. */
+export const koreanStorage = (origin: string) => ({
+  cookies: [],
+  origins: [{ origin, localStorage: [{ name: "chigis.language.v1", value: "ko" }] }],
+});
+
 export default defineConfig({
   testDir: "e2e",
   outputDir: "test-results",
@@ -16,6 +22,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: ORIGIN,
+    storageState: koreanStorage(ORIGIN),
     viewport: { width: 1440, height: 900 },
     locale: "ko-KR",
     launchOptions: {

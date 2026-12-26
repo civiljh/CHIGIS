@@ -1,7 +1,7 @@
 import type { Level, MetricKey } from "@/lib/api";
 import { formatScore } from "@/lib/format";
 import { PRINT_COLORS, levelFill } from "./fill";
-import { uiMessages } from "./messages.ko";
+import { uiMessages } from "./messages";
 
 export interface ScoreBarProps {
   metric: MetricKey;

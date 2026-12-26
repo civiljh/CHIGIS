@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { QualityScreen } from "@/components/quality/quality-screen";
-import { qualityMessages } from "@/lib/quality/messages.ko";
+import { qualityMessages } from "@/lib/quality/messages";
 import "./quality.css";
 
 export const metadata: Metadata = {

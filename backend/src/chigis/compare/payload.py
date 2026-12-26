@@ -83,7 +83,7 @@ def by_buffer_of(document: Entry, buffer_m: int) -> Entry:
 # --- 수치 ---------------------------------------------------------------------------------------
 
 
-class _Estimates:
+class Estimates:
     """(완충, 결과 이름, 방법)마다 한 번만 구한다."""
 
     def __init__(self, folds: Sequence[Fold], context: Context) -> None:
@@ -108,7 +108,7 @@ class _Estimates:
         )
 
 
-def _by_buffer(estimates: _Estimates) -> list[Payload]:
+def _by_buffer(estimates: Estimates) -> list[Payload]:
     result: list[Payload] = []
     for buffer_m in VALIDATION_BUFFERS_M:
         entry: Payload = {"buffer_m": buffer_m}
@@ -126,7 +126,7 @@ def _by_buffer(estimates: _Estimates) -> list[Payload]:
     return result
 
 
-def _sensitivity(estimates: _Estimates, plan: Plan) -> list[Payload]:
+def _sensitivity(estimates: Estimates, plan: Plan) -> list[Payload]:
     result: list[Payload] = []
     for candidate in plan.sensitivity:
         buffer_m = SENSITIVITY_BUFFER_M
@@ -181,7 +181,7 @@ def _range_words(entry: Entry) -> str:
     return "범위가 모두 0보다 크다" if entry["low"] > 0 else "범위가 모두 0보다 작다"
 
 
-def _gain_reasons(document: Entry, key: str) -> tuple[bool, list[str]]:
+def gain_reasons(document: Entry, key: str) -> tuple[bool, list[str]]:
     """1km 완충의 상위 15%·65% 차이가 90% 범위까지 모두 0보다 큰지와 그 근거."""
     differences = by_buffer_of(document, ADOPTION_BUFFER_M)["differences"][FULL][key]
     met, reasons = True, []
@@ -195,7 +195,7 @@ def _gain_reasons(document: Entry, key: str) -> tuple[bool, list[str]]:
     return met, reasons
 
 
-def _harm_reasons(document: Entry, key: str) -> tuple[bool, list[str]]:
+def harm_reasons(document: Entry, key: str) -> tuple[bool, list[str]]:
     """3km·5km 완충의 네 면적에 90% 범위가 모두 0보다 작은 항목이 없는지와 그 근거."""
     harms = [
         f"{_km(buffer_m)} 완충 상위 {entry['area_percent']}% 면적: "
@@ -214,8 +214,8 @@ def adoption_of(document: Entry) -> Payload:
     """미리 정한 채택 기준을 충족하는지만 계산한다. 충족해도 지수는 바꾸지 않는다."""
     models = []
     for key in COMPARED_MODELS:
-        gained, gain = _gain_reasons(document, key.value)
-        unharmed, harm = _harm_reasons(document, key.value)
+        gained, gain = gain_reasons(document, key.value)
+        unharmed, harm = harm_reasons(document, key.value)
         models.append({"key": key.value, "met": gained and unharmed, "reasons": gain + harm})
     return {"rule": ADOPTION_RULE, "models": models}
 
@@ -369,7 +369,7 @@ def build_payload(
     versions: Mapping[str, str],
 ) -> Payload:
     """`folds`는 지금 방식과 모델의 모든 블록 결과다."""
-    estimates = _Estimates(folds, context)
+    estimates = Estimates(folds, context)
     site_count, block_count = len(context.sites), context.block_count
     document: Payload = {
         "analysis_id": analysis_id,

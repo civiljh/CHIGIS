@@ -9,16 +9,19 @@ import {
   type FocusEvent,
   type KeyboardEvent,
 } from "react";
+import { MapAddressSearch } from "@/components/address/map-address-search";
 import { PatternNotice, TileNotice, ZoomNotice } from "@/components/analysis-notices";
 import { BasemapNotice } from "@/components/basemap-notice";
 import { DataStatusBadge } from "@/components/data-status";
 import { useAnalysisLayers } from "@/hooks/use-analysis-layers";
+import { useAddressMark } from "@/lib/address/use-address-mark";
 import type { LngLat } from "@/lib/coords";
 import { useHistoryLayer } from "@/lib/histmap/use-history-layer";
+import { useLanguage } from "@/lib/i18n/language";
 import { BASEMAP_STYLE_URL } from "@/lib/map/config";
 import { MapController, type MapLibreModule } from "@/lib/map/controller";
 import { registerPmtiles } from "@/lib/map/pmtiles";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 import { clearSelection, selectCell } from "@/lib/selection";
 import { useMapStore } from "@/lib/store";
 
@@ -30,6 +33,11 @@ const importMapLibre = (): Promise<LoadedMapLibre> => import("maplibre-gl");
 function selectAt(point: LngLat): void {
   if (useMapStore.getState().cellSelectionEnabled) void selectCell({ lon: point.lng, lat: point.lat });
 }
+
+/** 지도를 아예 보이지 못한 까닭. 문장은 그릴 때 지금 언어로 만든다(모르는 값은 그대로 보인다). */
+type FatalKey = "fatal" | "loadFailed";
+const isFatalKey = (value: string): value is FatalKey => value === "fatal" || value === "loadFailed";
+const fatalSentence = (value: string): string => (isFatalKey(value) ? messages.map[value] : value);
 
 /** 지도의 그림판(캔버스). 지도 버튼이나 출처 표기는 해당하지 않는다. */
 const isCanvas = (target: EventTarget): boolean => target instanceof HTMLCanvasElement;
@@ -73,6 +81,8 @@ export function MapView({ loadMaplibre = importMapLibre }: MapViewProps = {}) {
 
   useAnalysisLayers();
   useHistoryLayer();
+  useAddressMark();
+  const language = useLanguage();
 
   useEffect(() => {
     const container = containerRef.current;
@@ -102,7 +112,7 @@ export function MapView({ loadMaplibre = importMapLibre }: MapViewProps = {}) {
             onPointer: store.setPointer,
             onViewport: store.setViewport,
             onClick: selectAt,
-            onFatal: store.setFatalError,
+            onFatal: () => store.setFatalError("fatal"),
           },
         });
         controllerRef.current = controller;
@@ -112,7 +122,7 @@ export function MapView({ loadMaplibre = importMapLibre }: MapViewProps = {}) {
       .catch((error: unknown) => {
         if (cancelled) return;
         console.error("지도 구성요소를 불러오지 못했습니다.", error);
-        useMapStore.getState().setFatalError(messages.map.loadFailed);
+        useMapStore.getState().setFatalError("loadFailed");
       });
 
     return () => {
@@ -141,6 +151,11 @@ export function MapView({ loadMaplibre = importMapLibre }: MapViewProps = {}) {
   useEffect(() => {
     controllerRef.current?.setBasemap(basemap);
   }, [basemap]);
+
+  // 지명, 지도 버튼, 지도의 이름을 새 언어로. 지도는 그대로 둔다.
+  useEffect(() => {
+    controllerRef.current?.updateLanguage();
+  }, [language]);
 
   useEffect(() => {
     if (fitRequest > 0) controllerRef.current?.fit();
@@ -201,12 +216,13 @@ export function MapView({ loadMaplibre = importMapLibre }: MapViewProps = {}) {
       {phase === "loading" && !fatalError ? (
         <p
           aria-hidden="true"
-          className="chigis-delayed pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 whitespace-nowrap rounded-[3px] border border-line bg-surface px-3 py-1.5 text-[14px] text-ink-2 shadow-md"
+          className="chigis-delayed pointer-events-none absolute left-1/2 top-32 z-10 -translate-x-1/2 whitespace-nowrap rounded-[3px] border border-line bg-surface px-3 py-1.5 text-[14px] text-ink-2 shadow-md"
         >
           {messages.map.loading}
         </p>
       ) : null}
       <div className="pointer-events-none absolute inset-x-3 right-14 top-3 z-10 flex flex-col gap-2">
+        <MapAddressSearch />
         <DataStatusBadge />
         <BasemapNotice onRetry={() => void controllerRef.current?.retry()} />
         <TileNotice />
@@ -216,7 +232,7 @@ export function MapView({ loadMaplibre = importMapLibre }: MapViewProps = {}) {
       {fatalError ? (
         <div className="absolute inset-0 z-10 grid place-items-center bg-surface-2 p-4">
           <p role="alert" className="m-0 max-w-md rounded-[3px] border border-warn-ink/40 bg-warn-soft p-3 text-[14px] text-warn-ink">
-            {fatalError}
+            {fatalSentence(fatalError)}
           </p>
         </div>
       ) : null}

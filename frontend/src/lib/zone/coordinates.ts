@@ -1,7 +1,7 @@
 /** "좌표로 만들기"의 입력값 확인 */
 import type { Bounds, LonLat } from "@/lib/api";
 import { measurePolygon, rectangleAround } from "./geometry";
-import { zoneMessages } from "./messages.ko";
+import { zoneMessages } from "./messages";
 import { parseNumber } from "./numbers";
 import { MAX_AREA_M2, MIN_AREA_M2, exceedsAreaLimit } from "./shape";
 

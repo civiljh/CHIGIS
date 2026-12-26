@@ -44,7 +44,9 @@ describe("자료 품질 화면", () => {
     stubFetch({ "/api/v1/datasets": () => new Promise(() => {}), "/api/v1/meta": () => new Promise(() => {}) });
     render(<QualityScreen />);
 
-    expect(screen.getAllByRole("status").map((node) => node.textContent)).toEqual(["불러오는 중입니다.", "불러오는 중입니다."]);
+    // 빈 알림 영역(언어 스위치의 것)은 빼고 본다.
+    const announced = screen.getAllByRole("status").map((node) => node.textContent).filter(Boolean);
+    expect(announced).toEqual(["불러오는 중입니다.", "불러오는 중입니다."]);
   });
 
   it("표를 쓴 자료와 쓰지 않은 자료로 나누고 모르는 값을 알려지지 않음이라 적는다", async () => {

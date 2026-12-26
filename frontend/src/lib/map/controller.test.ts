@@ -11,7 +11,7 @@ import {
 import { MAP_LOCALE } from "@/lib/map/locale";
 import { OverlayRegistry, type MapOverlay } from "@/lib/map/overlays";
 import { TileFailureTracker } from "@/lib/map/tile-failures";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 import {
   FakeMap,
   FakeNavigationControl,

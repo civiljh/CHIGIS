@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, analyzeZone, getCell, getCellAt, getMeta, isAbortError, type ZoneRequest } from "@/lib/api";
-import { apiMessages } from "@/lib/api/messages.ko";
+import { apiMessages } from "@/lib/api/messages";
 import { makeCell, makeMeta, makeZoneAnalysis } from "@/test-utils/api-fixtures";
 import { jsonResponse, stubFetch } from "@/test-utils/fetch";
 

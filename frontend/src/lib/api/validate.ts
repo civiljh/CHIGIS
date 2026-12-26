@@ -45,6 +45,11 @@ export function oneOf<const T extends string>(...values: readonly T[]): Check<T>
   return (value, path) => (values.includes(value as T) ? (value as T) : fail(path));
 }
 
+/** 없을 수 있는 항목. 있으면 `check`로 확인한다. */
+export function optional<T>(check: Check<T>): Check<T | undefined> {
+  return (value, path) => (value === undefined ? undefined : check(value, path));
+}
+
 export function nullable<T>(check: Check<T>): Check<T | null> {
   return (value, path) => (value === null ? null : check(value, path));
 }

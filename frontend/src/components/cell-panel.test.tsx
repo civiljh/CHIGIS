@@ -1,13 +1,16 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CellPanel } from "@/components/cell-panel";
 import type { CellDetail } from "@/lib/api";
 import { initialEvidenceOpenState, useEvidenceOpenStore } from "@/lib/cell-evidence/open-state";
+import type { FeatureStatus } from "@/lib/api/features";
+import { resetFeatures } from "@/lib/features/use-feature";
 import { loadMeta } from "@/lib/meta-loader";
 import { retrySelection } from "@/lib/selection";
 import { initialMapState, useMapStore } from "@/lib/store";
 import { makeCell, makeMeta } from "@/test-utils/api-fixtures";
+import { jsonResponse, stubFetch } from "@/test-utils/fetch";
 
 vi.mock("@/lib/selection", () => ({ retrySelection: vi.fn(), clearSelection: vi.fn(), selectCell: vi.fn() }));
 vi.mock("@/lib/meta-loader", () => ({ loadMeta: vi.fn() }));
@@ -16,7 +19,13 @@ beforeEach(() => {
   useMapStore.setState(initialMapState);
   useEvidenceOpenStore.setState(initialEvidenceOpenState);
   vi.mocked(loadMeta).mockClear();
+  resetFeatures();
 });
+
+const serveFeatures = (graph: FeatureStatus) =>
+  stubFetch({
+    "/api/v1/features": () => jsonResponse({ georef: "missing", graph, oldmap: "missing", embedding: "missing" }),
+  });
 
 const POINT = { lon: 129.3, lat: 35.9 };
 
@@ -340,5 +349,49 @@ describe("선택 해제의 자리", () => {
 
     expect(clearButtons()).toHaveLength(1);
     expect(follows(screen.getByText(content), clearButtons()[0]!)).toBe(true);
+  });
+});
+
+describe("선택한 격자: 관계 화면으로 가는 링크", () => {
+  const links = () => screen.queryAllByRole("link", { name: /관계 찾아보기$/ });
+
+  it("겹치는 유산마다 한 번씩 그 유산의 관계 화면을 여는 링크를 둔다", async () => {
+    serveFeatures("available");
+    const cell = makeCell();
+    const first = cell.heritage.overlaps[0]!;
+    renderCell(
+      makeCell({
+        heritage: {
+          ...cell.heritage,
+          overlaps: [first, { ...first, zone: "protection" }, { ...first, code: "00000000000000002", name: "시험용 유산 2" }],
+        },
+      }),
+    );
+
+    await screen.findByRole("link", { name: "시험용 유산 1 관계 찾아보기" });
+    expect(links().map((link) => [link.textContent, link.getAttribute("href"), link.getAttribute("target")])).toEqual([
+      ["시험용 유산 1 관계 찾아보기", "/graph/#id=00000000000000001", "_blank"],
+      ["시험용 유산 2 관계 찾아보기", "/graph/#id=00000000000000002", "_blank"],
+    ]);
+  });
+
+  it("겹치지 않으면 가장 가까운 유산에 둔다", async () => {
+    serveFeatures("broken");
+    const cell = makeCell();
+    const nearest = { ...cell.heritage.overlaps[0]!, name: "시험용 가까운 유산", distance_m: 30 };
+    renderCell(makeCell({ heritage: { overlaps: [], nearest } }));
+
+    const link = await screen.findByRole("link", { name: "시험용 가까운 유산 관계 찾아보기" });
+    expect(block("가장 가까운 유산")).toContainElement(link);
+    expect(link).toHaveAttribute("href", "/graph/#id=00000000000000001");
+  });
+
+  it("관계 자료가 없으면 링크를 두지 않는다", async () => {
+    const fetchMock = serveFeatures("missing");
+    renderCell();
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await act(async () => undefined);
+    expect(links()).toEqual([]);
   });
 });

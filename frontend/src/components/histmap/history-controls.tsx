@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Button } from "@/components/button";
-import { Disclosure, ExternalLink, Notice } from "@/components/ui";
+import { Notice } from "@/components/ui";
 import type { HistoryMap } from "@/lib/api";
-import { formatDate, formatDistance, formatPercent } from "@/lib/format";
+import { formatDistance, formatPercent } from "@/lib/format";
 import { cancelHistoryMapLoad, loadHistoryMap } from "@/lib/histmap/loader";
-import { historyMessages as text } from "@/lib/histmap/messages.ko";
+import { historyMessages as text } from "@/lib/histmap/messages";
 import { useHistoryStore } from "@/lib/histmap/store";
 import { useMapStore } from "@/lib/store";
 
@@ -81,49 +81,6 @@ function ShownNotices({ minZoom }: { minZoom: number }) {
   );
 }
 
-function Details({ map }: { map: HistoryMap }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <Disclosure id="history-map-details" title={text.details} open={open} onToggle={setOpen}>
-      <div className="flex flex-col gap-2 text-[13px]">
-        <p className="m-0">{map.title}</p>
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          {map.sheets.map((sheet) => (
-            <li key={sheet.id}>
-              <span className="font-medium">{text.sheet(sheet.name_ko, sheet.name)}</span>
-              <span className="text-ink-2"> · {text.sheetYears(sheet.surveyed, sheet.revised)} · </span>
-              <ExternalLink href={sheet.source_url}>
-                {/* 공백은 span 밖에 둔다. 안에 두면 이름이 붙여 읽히는 도구가 있다. */}
-                <span className="sr-only">{sheet.name_ko}</span> {text.original}
-              </ExternalLink>
-            </li>
-          ))}
-        </ul>
-        <ul className="m-0 flex list-disc flex-col gap-1 pl-4">
-          {map.notes.map((note) => (
-            <li key={note}>{note}</li>
-          ))}
-        </ul>
-        <dl className="m-0 text-ink-2">
-          <div>
-            <dt className="inline">{text.source}: </dt>
-            <dd className="m-0 inline">{map.attribution.join(", ")}</dd>
-          </div>
-          <div>
-            <dt className="inline">{text.license}: </dt>
-            <dd className="m-0 inline">{map.license}</dd>
-          </div>
-          <div>
-            <dt className="inline">{text.retrieved}: </dt>
-            <dd className="m-0 inline">{formatDate(map.retrieved_at)}</dd>
-          </div>
-        </dl>
-      </div>
-    </Disclosure>
-  );
-}
-
 function HistoryGroup({ map }: { map: HistoryMap }) {
   const shown = useHistoryStore((state) => state.shown);
   const setShown = useHistoryStore((state) => state.setShown);
@@ -145,10 +102,9 @@ function HistoryGroup({ map }: { map: HistoryMap }) {
       {shown ? <OpacityControl /> : null}
       {/* 왜 안 보이는지 알리는 말은 켜는 곳 바로 아래에 둔다. 패널 아래로 밀리면 보이지 않는다. */}
       {shown ? <ShownNotices minZoom={map.tiles.min_zoom} /> : null}
-      <p className="m-0 my-2 text-[13px] text-ink-2">
+      <p className="m-0 mt-2 text-[13px] text-ink-2">
         {text.coverage(formatDistance(median_m), formatDistance(max_m), formatPercent(map.land_covered_percent))}
       </p>
-      <Details map={map} />
     </fieldset>
   );
 }

@@ -6,15 +6,12 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import type { Bounds, PolygonGeometry } from "@/lib/api";
 import type { ReleasableOverlay } from "@/lib/map/overlays";
 import type { DrawEngine, DrawEngineEvents, DrawEngineFactory } from "./draw-engine";
-import { announce, useDrawStore, type DrawSession, type DrawingKind } from "./draw-store";
+import { announce, useDrawStore, type DrawNote, type DrawSession, type DrawingKind } from "./draw-store";
 import { boundsOf } from "./geometry";
-import { zoneMessages } from "./messages.ko";
 import { MAX_ZONES } from "./record";
 import { sameGeometry } from "./request";
 import { MAX_VERTICES, cleanRing, findShapeProblem, simplifyRing } from "./shape";
 import { useZoneStore } from "./store";
-
-const messages = zoneMessages.drawing;
 
 export type DrawOutcome = "created" | "saved" | "unchanged" | "cancelled" | "failed";
 
@@ -50,13 +47,13 @@ export class DrawController implements ReleasableOverlay {
   private readonly events: DrawEngineEvents = {
     onFinish: (geometry) => this.complete(geometry),
     onChange: () => useDrawStore.setState({ problem: null }),
-    onNotice: (notice) => this.warn(messages.notices[notice]),
+    onNotice: (notice) => this.warn({ kind: "notice", notice }),
   };
 
   async start(shape: DrawingKind): Promise<void> {
     if (useZoneStore.getState().zones.length >= MAX_ZONES) return;
     this.begin({ type: "draw", shape });
-    announce(messages.hints[shape]);
+    announce({ kind: "hint", hint: shape });
     await this.mount();
   }
 
@@ -69,7 +66,7 @@ export class DrawController implements ReleasableOverlay {
     this.working = zone.geometry;
     useZoneStore.getState().selectZone(zoneId);
     this.frame(zone.geometry);
-    announce(messages.hints.edit);
+    announce({ kind: "hint", hint: "edit" });
     await this.mount();
   }
 
@@ -83,13 +80,13 @@ export class DrawController implements ReleasableOverlay {
     }
     const geometry = this.engine.current();
     if (geometry) this.complete(geometry);
-    else if (session.shape === "polygon") this.warn(messages.notices.needThreePoints);
+    else if (session.shape === "polygon") this.warn({ kind: "notice", notice: "needThreePoints" });
   }
 
   cancel(): void {
     const { session } = useDrawStore.getState();
     if (!session) return;
-    this.end("cancelled", session.type === "draw" ? messages.notices.drawCancelled : messages.notices.editCancelled);
+    this.end("cancelled", { kind: "notice", notice: session.type === "draw" ? "drawCancelled" : "editCancelled" });
   }
 
   setDeleting(deleting: boolean): void {
@@ -97,7 +94,7 @@ export class DrawController implements ReleasableOverlay {
     if (session?.type !== "edit") return;
     useDrawStore.setState({ session: { ...session, deleting }, problem: null });
     this.engine?.setDeleting(deleting);
-    announce(deleting ? messages.hints.delete : messages.hints.edit);
+    announce({ kind: "hint", hint: deleting ? "delete" : "edit" });
   }
 
   dismiss(): void {
@@ -118,7 +115,7 @@ export class DrawController implements ReleasableOverlay {
     if (!useDrawStore.getState().session) return;
     if (this.lostDraft) {
       this.lostDraft = false;
-      this.warn(messages.notices.basemapChanged);
+      this.warn({ kind: "notice", notice: "basemapChanged" });
     }
     void this.mount();
   }
@@ -194,16 +191,16 @@ export class DrawController implements ReleasableOverlay {
     const problem = findShapeProblem(shaped);
     if (problem) {
       this.engine.reset();
-      this.warn(messages.problems[problem]);
+      this.warn({ kind: "problem", problem, editing: false });
       return;
     }
     const id = useZoneStore.getState().addZone(shaped);
     const zone = useZoneStore.getState().zones.find((item) => item.id === id);
     if (!zone) {
-      this.fail(zoneMessages.list.full(MAX_ZONES));
+      this.fail({ kind: "full", max: MAX_ZONES });
       return;
     }
-    this.end("created", messages.notices.created(zone.name));
+    this.end("created", { kind: "created", name: zone.name });
   }
 
   private save(zoneId: string, engine: DrawEngine): void {
@@ -211,12 +208,12 @@ export class DrawController implements ReleasableOverlay {
     const shaped: PolygonGeometry = { type: "Polygon", coordinates: [cleanRing(geometry.coordinates[0] ?? [])] };
     const problem = findShapeProblem(shaped);
     if (problem) {
-      this.warn(messages.editProblems[problem]);
+      this.warn({ kind: "problem", problem, editing: true });
     } else if (this.original && sameGeometry(this.original, shaped)) {
-      this.end("unchanged", messages.notices.unchanged);
+      this.end("unchanged", { kind: "notice", notice: "unchanged" });
     } else {
       useZoneStore.getState().updateGeometry(zoneId, shaped);
-      this.end("saved", messages.notices.saved);
+      this.end("saved", { kind: "notice", notice: "saved" });
     }
   }
 
@@ -233,16 +230,16 @@ export class DrawController implements ReleasableOverlay {
     }
   }
 
-  private warn(problem: string): void {
+  private warn(problem: DrawNote): void {
     useDrawStore.setState({ problem });
     announce(problem);
   }
 
-  private fail(message: string = messages.notices.unavailable): void {
-    if (useDrawStore.getState().session) this.end("failed", message, message);
+  private fail(note: DrawNote = { kind: "notice", notice: "unavailable" }): void {
+    if (useDrawStore.getState().session) this.end("failed", note, note);
   }
 
-  private end(outcome: DrawOutcome, announcement: string, failure: string | null = null): void {
+  private end(outcome: DrawOutcome, announcement: DrawNote, failure: DrawNote | null = null): void {
     this.generation += 1;
     this.destroyEngine();
     this.original = null;

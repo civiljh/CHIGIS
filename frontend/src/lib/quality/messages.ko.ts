@@ -15,7 +15,7 @@ const license: Readonly<Record<Dataset["license_status"], string>> = {
 
 const checkStatus: Readonly<Record<QualityStatus, string>> = { fail: "실패", warn: "확인 필요", pass: "통과" };
 
-export const qualityMessages = {
+export const qualityKo = {
   title: "자료 품질과 이용 조건",
   documentTitle: "자료 품질과 이용 조건 · CHIGIS",
   back: "지도로 돌아가기",
@@ -23,7 +23,7 @@ export const qualityMessages = {
     "분석에 쓰는 자료의 출처, 검사 결과, 빈 값을 보여 줍니다.",
     "검사 결과는 자료를 읽을 때 조심할 곳을 알려 주는 것이며, 합친 품질 점수는 만들지 않습니다.",
   ],
-  /** 안내 패널에서 이 화면을 여는 링크 */
+  /** 정보 패널에서 이 화면을 여는 링크 */
   infoLink: "자료 품질과 이용 조건 자세히 보기",
   unknown: "알려지지 않음",
   notFetched: "아직 받지 않음",
@@ -51,6 +51,8 @@ export const qualityMessages = {
     },
   },
   license,
+  /** 수량과 서버가 준 단위(건, 화소, 장) */
+  recordCount: (count: string, unit: string) => `${count}${unit}`,
   counts: (warn: number, fail: number, pass: number) => `확인 필요 ${warn} · 실패 ${fail} · 통과 ${pass}`,
   groups: {
     used: "분석에 쓴 자료",

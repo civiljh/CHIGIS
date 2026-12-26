@@ -465,7 +465,13 @@ test.describe("개발 구역", () => {
 
     await zonePanel(page).getByRole("button", { name: "좌표로 만들기" }).focus();
     await page.keyboard.press("Enter");
+    // 안내 문장 아래의 주소 칸과 "찾기"를 지나 중심 경도로 간다.
     await page.keyboard.press("Tab");
+    await expect(zonePanel(page).getByRole("textbox", { name: "주소로 찾기" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(zonePanel(page).getByRole("button", { name: "찾기", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(zonePanel(page).getByLabel("중심 경도")).toBeFocused();
     await page.keyboard.type("129.3");
     await page.keyboard.press("Tab");
     await page.keyboard.type("35.85");
@@ -786,7 +792,10 @@ test.describe("개발 구역: 휴대전화 크기", () => {
     await openApp(page);
     const banner = page.getByRole("banner");
     expect(await overflow(banner)).toBe(0);
-    for (const name of ["레이어", "개발 구역", "전체 보기", "안내"]) {
+    // 480px 아래에서는 언어 스위치의 자리를 내려고 도구 막대의 "전체 보기"를 감춘다. 지도 위의 같은 단추는 남는다.
+    await expect(banner.getByRole("button", { name: "전체 보기", exact: true, includeHidden: true })).toBeHidden();
+    await expect(page.getByRole("button", { name: "경주시 전체 보기" })).toBeVisible();
+    for (const name of ["레이어", "개발 구역", "정보"]) {
       const box = (await toolbarButton(page, name).boundingBox())!;
       expect(box.x + box.width, name).toBeLessThanOrEqual(360);
     }

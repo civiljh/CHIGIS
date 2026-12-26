@@ -1,5 +1,5 @@
 /**
- * 자료 품질과 이용 조건 화면 `/quality/`. 안내 패널의 링크로 새 탭에서 열거나 주소로 연다.
+ * 자료 품질과 이용 조건 화면 `/quality/`. 정보 패널의 링크로 새 탭에서 열거나 주소로 연다.
  * 자료 목록, 분석 정보, 배경지도는 시험용 자료(data_status "simulated", 지어낸 값)로 대신한다.
  */
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
@@ -60,11 +60,12 @@ const UNUSED = DATASETS[1]!.title;
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-test("안내 패널의 링크가 새 탭에서 자료 품질 화면을 연다", async ({ page, context }) => {
+test("정보 패널의 링크가 새 탭에서 자료 품질 화면을 연다", async ({ page, context }) => {
   await serve(context);
   await page.goto("/");
-  const panel = page.getByRole("complementary", { name: "안내" });
-  if (await panel.isHidden()) await page.getByRole("button", { name: "안내" }).click();
+  const panel = page.getByRole("complementary", { name: "정보", exact: true });
+  if (await panel.isHidden()) await page.getByRole("button", { name: "정보", exact: true }).click();
+  await panel.getByRole("button", { name: "자료 출처", exact: true }).click();
   const link = panel.getByRole("link", { name: "자료 품질과 이용 조건 자세히 보기" });
 
   const opened = context.waitForEvent("page");

@@ -2,7 +2,7 @@
 import type { CellDetail, CellType, Factor, HeritageTypeKey } from "@/lib/api";
 import { formatCount, formatDistance, formatPercent } from "@/lib/format";
 import { boundText } from "./format";
-import { evidenceMessages } from "./messages.ko";
+import { evidenceMessages } from "./messages";
 
 export type ShareComparison = "more" | "less" | "same";
 
@@ -46,12 +46,7 @@ export function factorShares(factor: Factor): FactorShares | null {
   };
 }
 
-/** 받침이 있으면 "을", 없으면 "를" */
-export function withObjectParticle(word: string): string {
-  const code = word.charCodeAt(word.length - 1);
-  if (code < 0xac00 || code > 0xd7a3) return `${word}을(를)`;
-  return `${word}${(code - 0xac00) % 28 === 0 ? "를" : "을"}`;
-}
+export { withObjectParticle } from "@/lib/i18n/particles";
 
 /** 유형 점수를 어떻게 만들었는지. 실제로 쓴 요소만 적는다. */
 export function basisSentences(type: CellType): string[] {
@@ -59,7 +54,7 @@ export function basisSentences(type: CellType): string[] {
   const names = type.components.map((component) => component.name);
   const [only, ...others] = names;
   if (only === undefined) return [];
-  if (others.length > 0) return [messages.average(withObjectParticle(names.join(", ")))];
+  if (others.length > 0) return [messages.average(names.join(", "))];
   if (type.small_sample && type.components[0]?.key === "proximity") {
     return [messages.smallSample(formatCount(type.site_count)), messages.rankOnly];
   }

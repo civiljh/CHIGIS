@@ -133,6 +133,12 @@ export class FakeMap {
     for (const handler of once) handler(event as never);
   }
 
+  /** 실제 지도의 `fire`. 이 가짜는 `emit`과 같다. */
+  fire(type: string, event: object = {}): this {
+    this.emit(type, event);
+    return this;
+  }
+
   listenerCount(type: string): number {
     return (this.handlers.get(type)?.size ?? 0) + (this.onceHandlers.get(type)?.size ?? 0);
   }

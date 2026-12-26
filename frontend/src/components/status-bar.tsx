@@ -5,7 +5,7 @@ import { useServerStatus, type ServerStatusView } from "@/hooks/use-server-statu
 import { viewSpecOf } from "@/lib/analysis-view";
 import { formatLngLat } from "@/lib/coords";
 import { formatDate } from "@/lib/format";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 import { classOf, metricOf } from "@/lib/metrics";
 import { formatScale } from "@/lib/scale";
 import { useMapStore, type MapState } from "@/lib/store";

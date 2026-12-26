@@ -1,6 +1,6 @@
-"""`chigis fetch` 한 번으로 다섯 데이터셋을 모두 준비한다.
+"""`chigis fetch` 한 번으로 선택 항목이 아닌 여덟 데이터셋을 모두 준비한다.
 
-국가유산청은 가짜 서버, OSM은 시험용 스냅샷, 표고·토지피복은 작은 시험용 타일을 쓴다.
+국가유산청은 가짜 서버, OSM·주소 찾기 자료는 시험용 스냅샷, 표고·토지피복은 시험용 타일을 쓴다.
 """
 
 import shutil
@@ -25,6 +25,7 @@ from chigis.ingest.http import PoliteClient
 from chigis.ingest.osm_model import OsmData
 from chigis.ingest.osm_overpass import parse_boundary, parse_waterways
 from chigis.ingest.osm_snapshot import snapshot_folder, write_snapshot
+from tests.address.support import write_snapshots as write_address_snapshots
 from tests.data_support import FIXED_NOW, Rig, build_world, make_client, make_rig
 from tests.ingest import osm_support as support
 from tests.ingest.raster_support import quadrant_tiles
@@ -35,6 +36,9 @@ DATASETS = [
     "osm_gyeongju",
     "cop_dem_glo30",
     "esa_worldcover_2021",
+    "juso_addresses",
+    "sbiz_building_points",
+    "osm_roads",
 ]
 # 시험용 경계(129.02~129.42 × 35.65~36.0) ± 0.05°를 덮는 거친 타일
 WEST, NORTH, SPAN_LON, SPAN_LAT = 128.95, 36.08, 0.55, 0.51
@@ -90,6 +94,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[World]:
             parse_waterways(support.waterways_response(), support.WATERWAYS_QUERY, FIXED_NOW),
         ),
     )
+    write_address_snapshots(rig.data_dir)
     dem = make_tiles(
         tmp_path / "dem",
         step=DEM_STEP,
@@ -112,7 +117,7 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[World]:
         client.close()
 
 
-def test_one_command_prepares_all_five_and_a_second_one_sends_nothing(
+def test_one_command_prepares_every_default_dataset_and_a_second_one_sends_nothing(
     world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["fetch"]) == 0
@@ -122,7 +127,7 @@ def test_one_command_prepares_all_five_and_a_second_one_sends_nothing(
         assert f"- {dataset_id}: " in first.out
     assert "- osm_gyeongju: 저장된 원본으로 다시 만듦(요청 없음), 1006건" in first.out
     assert "- cop_dem_glo30: 서버에서 받음" in first.out
-    # 국가유산청 5건과 표고·토지피복 2건. OSM은 스냅샷으로 만들었으므로 세지 않는다.
+    # 국가유산청 5건과 표고·토지피복 2건. OSM·주소 찾기 자료는 스냅샷이라 세지 않는다.
     assert "요청 5건, 새로 저장한 파일 7건." in first.out
     assert first.err == ""
     assert len(world.rig.server.seen) == 5
@@ -130,7 +135,7 @@ def test_one_command_prepares_all_five_and_a_second_one_sends_nothing(
     assert main(["fetch"]) == 0
 
     second = capsys.readouterr()
-    assert second.out.count("이미 받아 둠(요청 없음)") == 5
+    assert second.out.count("이미 받아 둠(요청 없음)") == 8
     assert "요청 0건, 새로 저장한 파일 0건." in second.out
     assert second.err == ""
     assert len(world.rig.server.seen) == 5
@@ -152,16 +157,19 @@ def test_the_grid_build_can_read_what_was_prepared(world: World) -> None:
     assert set(np.unique(codes)) <= {10, 80}
 
 
-def test_the_listing_shows_all_five_as_fetched_without_quality_failures(world: World) -> None:
+def test_the_listing_shows_every_default_dataset_as_fetched_without_quality_failures(
+    world: World,
+) -> None:
     shutil.copytree(REPO_ROOT / "data" / "catalog", world.data_dir / "catalog")
 
     assert main(["fetch"]) == 0
 
     statuses = dataset_statuses(world.data_dir)
-    # 과거 지도는 선택 항목이라 기본 수집에서 받지 않는다.
-    assert [status.dataset_id for status in statuses] == [*DATASETS, "stanford_topo50k_1936"]
+    # 과거 지도와 위성 임베딩은 선택 항목이라 기본 수집에서 받지 않는다.
+    optional = ["stanford_topo50k_1936", "aef_embeddings_2021"]
+    assert [status.dataset_id for status in statuses] == [*DATASETS, *optional]
     fetched = [status for status in statuses if status.dataset_id in DATASETS]
     assert {status.fetched for status in fetched} == {True}
-    assert [status.fetched for status in statuses if status not in fetched] == [False]
-    assert [status.problem for status in statuses] == [None] * 6
+    assert [status.fetched for status in statuses if status not in fetched] == [False, False]
+    assert [status.problem for status in statuses] == [None] * 10
     assert all(status.quality and status.quality.summary["fail"] == 0 for status in fetched)

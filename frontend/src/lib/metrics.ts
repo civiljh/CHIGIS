@@ -1,4 +1,5 @@
 import type { LevelClass, Meta, Metric, MetricKey } from "@/lib/api";
+import { messages } from "@/lib/messages";
 
 /** 매우 낮음 → 매우 높음 */
 export type Palette = readonly [string, string, string, string, string];
@@ -45,8 +46,8 @@ export function classOf(score: number, classes: readonly LevelClass[]): LevelCla
 export function rangeLabel(item: LevelClass, classes: readonly LevelClass[]): string {
   const lowest = Math.min(...classes.map((other) => other.min));
   const highest = Math.max(...classes.map((other) => other.min));
-  if (item.min === lowest) return `${item.max} 미만`;
-  if (item.min === highest) return `${item.min} 이상`;
+  if (item.min === lowest) return messages.format.below(item.max);
+  if (item.min === highest) return messages.format.atLeast(item.min);
   return `${item.min}–${item.max}`;
 }
 

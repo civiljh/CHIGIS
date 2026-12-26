@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { reportMessages } from "@/lib/report/messages.ko";
+import { reportMessages } from "@/lib/report/messages";
 import { ReportSection } from "./report-parts";
 
 const BLANK_LINES = [1, 2, 3, 4, 5];

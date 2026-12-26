@@ -1,12 +1,12 @@
 /** 근거 화면의 구간 끝, 요인 값, 거리 표기. 공통 표기(`@/lib/format`)로는 어긋나 보이는 곳만 따로 적는다. */
-import { formatDistance, formatMeasure } from "@/lib/format";
+import { formatDistance, formatMeasure, withUnit } from "@/lib/format";
 
 const upToTwoDecimals = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 2 });
 const atLeastOneDecimal = new Intl.NumberFormat("ko-KR", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 
 /** 구간 끝값: "50m", "1,100m", "3°" */
 export function boundText(bound: number, unit: string): string {
-  return `${upToTwoDecimals.format(bound)}${unit}`;
+  return withUnit(upToTwoDecimals.format(bound), unit);
 }
 
 /**
@@ -15,7 +15,7 @@ export function boundText(bound: number, unit: string): string {
  */
 export function factorValueText(value: number, unit: string, rangeMax: number | null): string {
   if (unit === "m" && rangeMax !== null && value < rangeMax && Math.round(value) >= rangeMax) {
-    return `${atLeastOneDecimal.format(value)}${unit}`;
+    return withUnit(atLeastOneDecimal.format(value), unit);
   }
   return formatMeasure(value, unit);
 }
@@ -30,5 +30,5 @@ export function looksOutsideRange(value: number, rangeMax: number | null): boole
 
 /** 완충 거리: "1km", "500m" */
 export function bufferText(meters: number): string {
-  return meters >= 1000 ? `${upToTwoDecimals.format(meters / 1000)}km` : formatDistance(meters);
+  return meters >= 1000 ? withUnit(upToTwoDecimals.format(meters / 1000), "km") : formatDistance(meters);
 }

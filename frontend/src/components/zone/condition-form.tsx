@@ -2,6 +2,7 @@
 
 import { useId, type FormEvent } from "react";
 import { Button } from "@/components/button";
+import { useLanguage } from "@/lib/i18n/language";
 import {
   DEVELOPMENT_TYPES,
   isDevelopmentType,
@@ -9,10 +10,11 @@ import {
   type ConditionField,
   type FieldErrors,
 } from "@/lib/zone/conditions";
-import { DEVELOPMENT_TYPE_LABELS, zoneMessages } from "@/lib/zone/messages.ko";
+import { DEVELOPMENT_TYPE_LABELS, zoneMessages } from "@/lib/zone/messages";
 import type { ZoneRecord } from "@/lib/zone/record";
-import { useZoneStore } from "@/lib/zone/store";
+import { failureSentence, useZoneStore } from "@/lib/zone/store";
 import { SelectField, TextField } from "./field";
+import { foreignLang } from "./server-text";
 
 const messages = zoneMessages.conditions;
 
@@ -27,6 +29,7 @@ const ORDER: readonly ConditionField[] = [
 ];
 
 export function ConditionsForm({ zone, onAnalyze }: { zone: ZoneRecord; onAnalyze: () => void }) {
+  const language = useLanguage();
   const prefix = useId();
   const assumptionId = `${prefix}-assumption`;
   const revealed = useZoneStore((state) => state.revealed[zone.id] ?? false);
@@ -100,8 +103,14 @@ export function ConditionsForm({ zone, onAnalyze }: { zone: ZoneRecord; onAnalyz
       </p>
       {failure ? (
         <div role="alert" className="rounded-[3px] border border-warn-ink/40 bg-warn-soft px-3 py-2 text-warn-ink">
-          <p className="m-0">{failure.message}</p>
-          {failure.reason ? <p className="m-0">{failure.reason}</p> : null}
+          <p className="m-0" lang={foreignLang(failureSentence(failure), language)}>
+            {failureSentence(failure)}
+          </p>
+          {failure.reason ? (
+            <p className="m-0" lang={foreignLang(failure.reason, language)}>
+              {failure.reason}
+            </p>
+          ) : null}
           {failure.retryable ? (
             <Button onClick={() => submit()} className="mt-2">
               {zoneMessages.failure.retry}

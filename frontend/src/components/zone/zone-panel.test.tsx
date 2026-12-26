@@ -1,13 +1,14 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Api from "@/lib/api";
 import { ApiError, analyzeZone, type PolygonGeometry, type ZoneAnalysis } from "@/lib/api";
 import { ZoneDock } from "@/components/zone/zone-dock";
 import { ZonePanel } from "@/components/zone/zone-panel";
+import { setLanguage } from "@/lib/i18n/language";
 import { readReport, reportIdFromHash } from "@/lib/report/handoff";
-import { reportMessages } from "@/lib/report/messages.ko";
+import { reportMessages } from "@/lib/report/messages";
 import type { ConditionField, ConditionForm } from "@/lib/zone/conditions";
 import { initialDrawState, useDrawStore } from "@/lib/zone/draw-store";
 import { useZoneStore } from "@/lib/zone/store";
@@ -121,9 +122,13 @@ describe("개발 구역 패널: 빈 상태", () => {
 describe("개발 구역 패널: 만들고 분석하기", () => {
   it("키보드만으로 좌표를 넣어 구역을 만들고 분석한다", async () => {
     const { user } = renderPanel();
-    screen.getByRole("button", { name: "좌표로 만들기" }).focus();
+    screen.getByRole("button", { name: "주소나 좌표로 만들기" }).focus();
     await user.keyboard("{Enter}");
 
+    await user.tab();
+    expect(screen.getByRole("textbox", { name: "주소로 찾기" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "찾기" })).toHaveFocus();
     await user.tab();
     expect(screen.getByLabelText("중심 경도")).toHaveFocus();
     await user.keyboard("129.3");
@@ -479,7 +484,7 @@ describe("개발 구역 패널: 상태 유지", () => {
   it("패널이 사라졌다 돌아와도 입력과 결과가 남는다", async () => {
     const { user, unmount } = await analyzeSeeded();
     await user.type(screen.getByLabelText("굴착 깊이(m)"), "8");
-    await user.click(screen.getByRole("button", { name: "좌표로 만들기" }));
+    await user.click(screen.getByRole("button", { name: "주소나 좌표로 만들기" }));
     await user.type(screen.getByLabelText("중심 경도"), "129.2");
     unmount();
 
@@ -659,7 +664,7 @@ describe("개발 구역 패널: 목록", () => {
 
     expect(screen.getByText("구역은 10개까지 만들 수 있습니다. 하나를 지운 뒤 만들어 주세요.")).toBeVisible();
     expect(screen.getByRole("button", { name: "다각형 그리기" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "좌표로 만들기" }));
+    await user.click(screen.getByRole("button", { name: "주소나 좌표로 만들기" }));
     expect(screen.getByRole("button", { name: "사각형 만들기" })).toBeDisabled();
   });
 });
@@ -667,7 +672,7 @@ describe("개발 구역 패널: 목록", () => {
 describe("개발 구역 패널: 좌표로 만들기", () => {
   async function openForm(props: Partial<ComponentProps<typeof ZonePanel>> = {}) {
     const view = renderPanel(props);
-    await view.user.click(screen.getByRole("button", { name: "좌표로 만들기" }));
+    await view.user.click(screen.getByRole("button", { name: "주소나 좌표로 만들기" }));
     return view;
   }
 
@@ -726,7 +731,7 @@ describe("개발 구역 패널: 좌표로 만들기", () => {
 
     await user.click(screen.getByRole("button", { name: "사각형 만들기" }));
 
-    expect(screen.getByRole("button", { name: "좌표로 만들기" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "주소나 좌표로 만들기" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("heading", { name: "선택한 구역" })).toHaveFocus();
     expect(screen.getAllByRole("status").map((node) => node.textContent)).toContain("사각형 구역을 만들었습니다.");
     expect(screen.getByRole("group", { name: "선택한 구역" })).toHaveTextContent("면적 60,000㎡");
@@ -994,5 +999,50 @@ describe("개발 구역 패널: 분석을 마치면 결과의 첫머리가 보�
     });
 
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+describe("개발 구역 패널: 언어를 바꿀 때", () => {
+  // 언어를 되돌릴 때 다시 받지 않도록 화면과 구역을 먼저 비운다.
+  afterEach(() => {
+    cleanup();
+    state().reset();
+    setLanguage("ko");
+  });
+
+  const KOREAN = "시험용 권고 문장입니다.";
+  const ENGLISH = "Consult before design.";
+
+  const translated = (analysisId?: string) => {
+    const base = makeZoneAnalysis();
+    return makeZoneAnalysis({
+      recommendation: { key: "consult_first", text: ENGLISH, notes: [] },
+      ...(analysisId === undefined ? {} : { analysis: { ...base.analysis, analysis_id: analysisId } }),
+    });
+  };
+
+  it("분석 결과의 서버 문장을 새 언어로 다시 받아 바꾼다", async () => {
+    await analyzeSeeded();
+    analyze.mockResolvedValue(translated());
+
+    await act(async () => setLanguage("en"));
+
+    expect(screen.getByText(ENGLISH)).toBeInTheDocument();
+    expect(screen.queryByText(KOREAN)).not.toBeInTheDocument();
+  });
+
+  it("분석 ID가 다른 응답이 오면 앞의 결과를 한국어 문장 그대로 두고 lang을 붙인다", async () => {
+    await analyzeSeeded();
+    analyze.mockResolvedValue(translated("R2-1111111111"));
+
+    await act(async () => setLanguage("en"));
+
+    expect(analyze).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(KOREAN)).toHaveAttribute("lang", "ko");
+    expect(screen.queryByText(ENGLISH)).not.toBeInTheDocument();
+    // 막대와 표의 등급 이름(서버의 한국어)도 lang="ko" 안에 둔다.
+    const labels = screen.getAllByText("매우 낮음");
+    expect(labels.length).toBeGreaterThan(0);
+    for (const label of labels) expect(label.closest("[lang]")).toHaveAttribute("lang", "ko");
   });
 });

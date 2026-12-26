@@ -1,7 +1,7 @@
 /** 서버의 자료 목록을 화면에 놓을 모양으로 고른다. 값을 새로 만들거나 점수로 합치지 않는다. */
 import type { QualityStatus, Dataset, QualityCheck, SourceInfo } from "@/lib/api";
 import { formatCount, formatDate } from "@/lib/format";
-import { qualityMessages as text } from "./messages.ko";
+import { qualityMessages as text } from "./messages";
 
 export interface DatasetSection {
   key: "used" | "unused" | "all";
@@ -49,7 +49,7 @@ export function summaryValues(item: Dataset): Readonly<Record<SummaryColumn, str
     retrieved: item.retrieved_at === null ? absent(item) : formatDate(item.retrieved_at),
     validTime: known(item.valid_time),
     // 자료마다 세는 것이 달라(건, 화소, 장) 응답의 단위를 붙인다.
-    count: item.record_count === null ? absent(item) : `${formatCount(item.record_count)}${item.record_unit}`,
+    count: item.record_count === null ? absent(item) : text.recordCount(formatCount(item.record_count), item.record_unit),
     license: text.license[item.license_status],
     checks: quality === null ? absent(item) : text.counts(quality.summary.warn, quality.summary.fail, quality.summary.pass),
   };
@@ -73,12 +73,12 @@ export function expectedText(expected: unknown): string | null {
   return typeof expected === "string" && expected.trim() !== "" ? expected : null;
 }
 
-/** 서버가 긴 목록을 자르고 마지막에 덧붙이는 줄 (`catalog/quality.py`) */
-const OMITTED = /^… 외 (\d+)건$/;
+/** 서버가 긴 목록을 자르고 마지막에 덧붙이는 줄 (`catalog/quality.py`, 영어는 `i18n/phrases/quality.tsv`) */
+const OMITTED = /^… (?:외 (\d+)건|and (\d+) more)$/;
 
 export function splitItems(items: readonly string[]): { listed: readonly string[]; omitted: number | null } {
   const match = OMITTED.exec(items[items.length - 1] ?? "");
-  return match ? { listed: items.slice(0, -1), omitted: Number(match[1]) } : { listed: items, omitted: null };
+  return match ? { listed: items.slice(0, -1), omitted: Number(match[1] ?? match[2]) } : { listed: items, omitted: null };
 }
 
 /** 처음에 보이는 문제 항목의 수 */

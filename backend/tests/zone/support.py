@@ -14,6 +14,7 @@ from shapely.geometry import Polygon
 from shapely.geometry.base import BaseGeometry
 
 from chigis.geo.crs import analysis_to_lonlat_array
+from chigis.i18n.language import Language
 from chigis.zone.analyze import analyze_shape
 from chigis.zone.context import ZoneContext
 from chigis.zone.geometry import ZoneShape
@@ -264,6 +265,13 @@ def make_context(
 
 def analyze_polygon(context: ZoneContext, polygon: Polygon, **conditions: Any) -> ZoneAnalysis:
     """EPSG:5179 다각형을 경위도로 바꾸지 않고 분석한다. 면적이 정확해야 하는 시험에 쓴다."""
+    return analyze_polygon_in("ko", context, polygon, **conditions)
+
+
+def analyze_polygon_in(
+    language: Language, context: ZoneContext, polygon: Polygon, /, **conditions: Any
+) -> ZoneAnalysis:
+    """`analyze_polygon`과 같고 문장의 언어를 고른다."""
     shape = ZoneShape(
         polygon=polygon,
         area_m2=float(polygon.area),
@@ -280,4 +288,5 @@ def analyze_polygon(context: ZoneContext, polygon: Polygon, **conditions: Any) -
         ),
         context=context,
         now=datetime(2026, 12, 26, 3, 0, tzinfo=UTC),
+        language=language,
     )

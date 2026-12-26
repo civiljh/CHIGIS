@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BasemapNotice } from "@/components/basemap-notice";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 import { initialMapState, useMapStore } from "@/lib/store";
 
 beforeEach(() => {

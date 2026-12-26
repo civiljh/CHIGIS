@@ -1,0 +1,338 @@
+{
+  "schema_version": 1,
+  "title": "옛 지도 자동 위치 맞춤 (시험판)",
+  "settings": {
+    "window_m": 2457.6,
+    "step_m": 1280.0,
+    "search_m": 307.2,
+    "min_contrast": 5.0,
+    "min_ratio": 1.2,
+    "block_px": 1600,
+    "exclusion_px": 800
+  },
+  "sheets": [
+    {
+      "id": "jx966fj0824",
+      "name": "慶州",
+      "name_ko": "경주",
+      "windows": 2,
+      "used": 1,
+      "outline": [
+        [
+          129.0,
+          36.0
+        ],
+        [
+          129.01,
+          36.0
+        ],
+        [
+          129.01,
+          35.99
+        ],
+        [
+          129.0,
+          35.99
+        ]
+      ]
+    }
+  ],
+  "points": [
+    {
+      "id": "1-01-01",
+      "sheet": "jx966fj0824",
+      "pixel": [
+        1959.5,
+        1219.5
+      ],
+      "old": [
+        129.0201,
+        35.9801
+      ],
+      "target": [
+        129.0202,
+        35.9802
+      ],
+      "contrast": 12.51,
+      "used": true,
+      "reason": null,
+      "residual": [
+        1.5,
+        -2.0
+      ]
+    },
+    {
+      "id": "1-01-02",
+      "sheet": "jx966fj0824",
+      "pixel": [
+        2359.5,
+        1219.5
+      ],
+      "old": [
+        129.0301,
+        35.9801
+      ],
+      "target": [
+        129.0301,
+        35.9801
+      ],
+      "contrast": 3.2,
+      "used": false,
+      "reason": "weak",
+      "residual": null
+    }
+  ],
+  "transforms": [
+    {
+      "id": "corners",
+      "name": "지금 방식(네 모서리)",
+      "overall": {
+        "points": 1,
+        "median_m": 30.0,
+        "p90_m": 30.0,
+        "rmse_m": 30.0
+      },
+      "sheets": {
+        "jx966fj0824": {
+          "points": 1,
+          "median_m": 30.0,
+          "p90_m": 30.0,
+          "rmse_m": 30.0
+        }
+      }
+    },
+    {
+      "id": "similarity",
+      "name": "닮음",
+      "overall": {
+        "points": 1,
+        "median_m": 20.0,
+        "p90_m": 20.0,
+        "rmse_m": 20.0
+      },
+      "sheets": {
+        "jx966fj0824": {
+          "points": 1,
+          "median_m": 20.0,
+          "p90_m": 20.0,
+          "rmse_m": 20.0
+        }
+      }
+    },
+    {
+      "id": "affine",
+      "name": "아핀",
+      "overall": {
+        "points": 1,
+        "median_m": 18.0,
+        "p90_m": 18.0,
+        "rmse_m": 18.0
+      },
+      "sheets": {
+        "jx966fj0824": {
+          "points": 1,
+          "median_m": 18.0,
+          "p90_m": 18.0,
+          "rmse_m": 18.0
+        }
+      }
+    },
+    {
+      "id": "projective",
+      "name": "투영",
+      "overall": {
+        "points": 1,
+        "median_m": 17.0,
+        "p90_m": 17.0,
+        "rmse_m": 17.0
+      },
+      "sheets": {
+        "jx966fj0824": {
+          "points": 1,
+          "median_m": 17.0,
+          "p90_m": 17.0,
+          "rmse_m": 17.0
+        }
+      }
+    },
+    {
+      "id": "poly2",
+      "name": "2차 다항식",
+      "overall": {
+        "points": 1,
+        "median_m": 15.0,
+        "p90_m": 15.0,
+        "rmse_m": 15.0
+      },
+      "sheets": {
+        "jx966fj0824": {
+          "points": 1,
+          "median_m": 15.0,
+          "p90_m": 15.0,
+          "rmse_m": 15.0
+        }
+      }
+    },
+    {
+      "id": "poly3",
+      "name": "3차 다항식",
+      "overall": null,
+      "sheets": {
+        "jx966fj0824": null
+      }
+    },
+    {
+      "id": "tps",
+      "name": "얇은 판 스플라인",
+      "overall": {
+        "points": 1,
+        "median_m": 12.0,
+        "p90_m": 12.0,
+        "rmse_m": 12.0
+      },
+      "sheets": {
+        "jx966fj0824": {
+          "points": 1,
+          "median_m": 12.0,
+          "p90_m": 12.0,
+          "rmse_m": 12.0
+        }
+      }
+    }
+  ],
+  "trial": {
+    "transform": "tps",
+    "name": "얇은 판 스플라인"
+  },
+  "verification": {
+    "clear": {
+      "points": 3,
+      "blocks": 2,
+      "now": {
+        "median_m": 30.0,
+        "p90_m": 90.0,
+        "mean_m": 40.0
+      },
+      "trial": {
+        "median_m": 20.0,
+        "p90_m": 60.0,
+        "mean_m": 25.0
+      },
+      "change": {
+        "mean_m": -15.0,
+        "low_m": -25.0,
+        "high_m": -5.0
+      }
+    },
+    "all": {
+      "points": 3,
+      "blocks": 2,
+      "now": {
+        "median_m": 30.0,
+        "p90_m": 90.0,
+        "mean_m": 40.0
+      },
+      "trial": {
+        "median_m": 20.0,
+        "p90_m": 60.0,
+        "mean_m": 25.0
+      },
+      "change": {
+        "mean_m": -15.0,
+        "low_m": -25.0,
+        "high_m": -5.0
+      }
+    },
+    "better": true,
+    "statement": "시험용 판정 문장입니다.",
+    "note": null
+  },
+  "summits": [
+    {
+      "sheet": "jx966fj0824",
+      "printed_m": 100.0,
+      "old": [
+        129.02,
+        35.98
+      ],
+      "target": [
+        129.0201,
+        35.9801
+      ],
+      "clear": true,
+      "now_m": 32.0,
+      "trial_m": 12.0
+    }
+  ],
+  "error_map": {
+    "cell_m": 1000,
+    "unknown_beyond_m": 2000,
+    "cells": [
+      {
+        "corners": [
+          [
+            129.0,
+            36.0
+          ],
+          [
+            129.01,
+            36.0
+          ],
+          [
+            129.01,
+            35.99
+          ],
+          [
+            129.0,
+            35.99
+          ]
+        ],
+        "now_m": 31,
+        "trial_m": 12
+      },
+      {
+        "corners": [
+          [
+            129.0,
+            36.0
+          ],
+          [
+            129.01,
+            36.0
+          ],
+          [
+            129.01,
+            35.99
+          ],
+          [
+            129.0,
+            35.99
+          ]
+        ],
+        "now_m": null,
+        "trial_m": null
+      }
+    ]
+  },
+  "tiles": {
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "size_bytes": 1,
+    "count": 1,
+    "min_zoom": 9,
+    "max_zoom": 14,
+    "tile_size": 512,
+    "bounds": [
+      129.0,
+      35.8,
+      129.5,
+      36.0
+    ]
+  },
+  "notes": [
+    "시험용 안내 문장입니다."
+  ],
+  "attribution": [
+    "시험용 출처"
+  ],
+  "license": "시험용 이용 조건"
+}

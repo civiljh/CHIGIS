@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
+import { ServerText } from "@/components/zone/server-text";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { Dataset } from "@/lib/api";
 import {
@@ -10,7 +11,7 @@ import {
   type DatasetSection,
   type SummaryColumn,
 } from "@/lib/quality/content";
-import { qualityMessages as text } from "@/lib/quality/messages.ko";
+import { qualityMessages as text } from "@/lib/quality/messages";
 
 /** 이보다 좁으면 표 대신 자료마다 세로로 쌓는다(일곱 열이 읽히는 폭). */
 const TABLE_QUERY = "(min-width: 1024px)";
@@ -23,14 +24,20 @@ const ONE_LINE: ReadonlySet<SummaryColumn> = new Set(["retrieved", "license", "c
 function DatasetName({ item }: { item: Dataset }) {
   return (
     <>
-      <span className="font-medium">{item.title}</span>
+      <span className="font-medium">
+        <ServerText>{item.title}</ServerText>
+      </span>
       {item.data_status !== "real" ? (
         <>
           {" "}
           <span className={`inline-block text-[12px] ${CAUTION}`}>{text.details.status[item.data_status]}</span>
         </>
       ) : null}
-      {item.problem !== null ? <span className="mt-1 block text-warn-ink">{item.problem}</span> : null}
+      {item.problem !== null ? (
+        <span className="mt-1 block text-warn-ink">
+          <ServerText>{item.problem}</ServerText>
+        </span>
+      ) : null}
     </>
   );
 }
@@ -38,7 +45,8 @@ function DatasetName({ item }: { item: Dataset }) {
 function Value({ item, column, value }: { item: Dataset; column: SummaryColumn; value: string }) {
   const caution =
     (column === "license" && item.license_status === "unconfirmed") || (column === "checks" && hasProblemChecks(item));
-  return caution ? <span className={CAUTION}>{value}</span> : value;
+  const shown = <ServerText>{value}</ServerText>;
+  return caution ? <span className={CAUTION}>{shown}</span> : shown;
 }
 
 function SummaryTable({ sections }: { sections: readonly DatasetSection[] }) {

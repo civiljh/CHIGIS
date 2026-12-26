@@ -287,6 +287,8 @@ export interface MissingInputReason extends MissingInput {
 export interface HeritageRef {
   code: string;
   name: string;
+  /** 영어로 받은 응답에만 있는 원래 한국어 이름(docs/API.md 12장) */
+  name_ko?: string;
   designation: string;
   zone: ZoneKind;
   type: HeritageTypeKey | null;

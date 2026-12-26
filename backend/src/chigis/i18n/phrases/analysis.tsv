@@ -1,0 +1,63 @@
+# meta와 격자 상세의 이름과 설명(chigis.risk, chigis.geo.features)
+경주시	Gyeongju
+종합 위험도	Overall risk
+데이터 신뢰도	Data confidence
+예측 불확실성	Prediction uncertainty
+경주시 안에서 문화유산 관련 신호가 강한 순서. 발견 확률이 아니다.	How strong the heritage-related signal is, ranked within Gyeongju. It is not a probability of finding a site.
+입력 자료의 품질과 비교할 근거의 충분함. 위험도와 따로 계산한다.	Quality of the input data and how much evidence there is to compare with. Calculated separately from risk.
+모형의 가정을 바꿔 다시 계산했을 때 종합 위험도 순위가 흔들리는 폭(상위 10%와 하위 10%의 차이). 자료에 없는 유산으로 생기는 불확실성은 담지 못한다.	How far the overall risk rank moves when it is calculated again with changed model assumptions (the gap between the top 10% and the bottom 10%). It does not cover uncertainty caused by heritage that is not in the data.
+# 유형, 지형, 요소의 이름
+고분·묘	Tombs
+불교유산	Buddhist heritage
+성곽·관아	Fortresses and government offices
+생활·생산·기타	Settlement, production and other
+표고	Elevation
+경사	Slope
+주변 저지대와의 높이 차	Height above nearby low ground
+하천 거리	Distance to water
+가장 가까운 하천까지 거리	Distance to the nearest water
+환경 유사도	Environmental similarity
+근접도	Proximity
+입지 규칙	Siting rule
+이한동·김교원(2012)	Lee Han-dong and Kim Gyo-won (2012)
+# 분석에 넣지 못한 입력
+지질	Geology
+토양	Soil
+과거 수계	Former waterways
+옛길	Old roads
+과거 지도	Historical maps
+지표·발굴조사 이력	Survey and excavation history
+지질 자료를 확보하지 못했다. 값을 만들지 않는다.	No geology data was obtained. No values are made up.
+토양 자료를 확보하지 못했다. 값을 만들지 않는다.	No soil data was obtained. No values are made up.
+과거 수계 자료를 확보하지 못했다. 값을 만들지 않는다.	No data on former waterways was obtained. No values are made up.
+옛길 자료를 확보하지 못했다. 값을 만들지 않는다.	No data on old roads was obtained. No values are made up.
+과거 지도에서 뽑은 피처가 없다. 값을 만들지 않는다.	No features have been taken from historical maps. No values are made up.
+지표·발굴조사 이력 자료를 확보하지 못했다. 조사되지 않은 곳을 유적이 없는 곳으로 보지 않으며, 값을 만들지 않는다.	No survey and excavation history data was obtained. Unsurveyed places are not treated as places without archaeological sites, and no values are made up.
+# 신뢰도 감점 이유와 격자 경고
+지표·발굴조사 이력 자료가 없다	No survey and excavation history data
+지질·토양 자료가 없다	No geology or soil data
+과거 지도와 옛길을 계산에 반영하지 않았다	Historical maps and old roads are not part of the calculation
+표고 자료가 나무 높이를 포함한다	Elevation data includes tree height
+표고 자료가 건물 높이를 포함하고 지형이 바뀌었을 수 있다	Elevation data includes building height, and the terrain may have changed
+가까운 곳에 비교할 유산이 적다	Few heritage sites nearby to compare with
+3km 안에 지정유산이 없습니다. 위험도는 알려진 유산과의 거리를 함께 반영하므로 이런 곳에서는 낮게 나올 수 있습니다. 유산이 없다는 뜻이 아니며, 환경 유사도를 함께 확인하세요.	There is no designated heritage within 3 km. Risk also reflects the distance to known heritage sites, so it can be low in places like this. This does not mean there is no heritage. Check environmental similarity as well.
+# 분석의 한계(chigis.risk.document.LIMITATIONS)
+위험도는 경주시 안에서의 상대 순위이며 유적 발견 확률이나 정확도가 아니다.	Risk is a relative rank within Gyeongju. It is not a probability of finding an archaeological site or a measure of accuracy.
+점수가 낮다고 유적이 없다는 뜻은 아니다. 조사되지 않았거나 근거 자료가 부족할 수 있다.	A low score does not mean there is no archaeological site. The place may not have been surveyed, or there may be too little evidence.
+위험도의 높은 등급은 대부분 알려진 유산과의 거리에서 나온다. 알려진 유산에서 3km 넘게 떨어진 곳에서는 위험도가 낮게 나올 수 있으므로 환경 유사도를 함께 확인해야 한다.	High risk classes mostly come from the distance to known heritage sites. More than 3 km from known heritage sites, risk can be low, so check environmental similarity as well.
+근거로 쓴 유산은 모두 이미 지정된 것이라 탑·왕릉·사찰에 치우치며 땅속 생활유적을 대표하지 않는다.	All heritage sites used as evidence are already designated, so they lean towards pagodas, royal tombs and temples and do not represent buried settlement sites.
+지표·발굴조사 이력과 지질·토양 자료가 없고, 과거 지도와 옛길은 계산에 반영하지 않았다.	There is no survey and excavation history and no geology or soil data, and historical maps and old roads are not part of the calculation.
+표고 자료는 약 30m 해상도이고 나무와 건물 높이를 포함한다. 격자 100m는 계산 단위이며 위치 정확도를 뜻하지 않는다.	Elevation data has a resolution of about 30 m and includes tree and building heights. The 100 m cell is a unit of calculation and does not mean positional accuracy.
+입지 규칙은 이웃한 울산의 선사 생활유적 연구에서 가져온 것으로 신라 유산에 맞춘 규칙이 아니며, 지정유산으로는 효과를 확인하지 못했다.	The siting rule comes from a study of prehistoric settlement sites in neighboring Ulsan. It was not made for Silla heritage, and designated heritage did not confirm its effect.
+검증은 구조를 고를 때 쓴 지정유산으로 한 것이라 독립된 검증이 아니며, 지정되지 않은 유적을 얼마나 잘 찾는지는 알 수 없다.	The validation used the same designated heritage that was used to choose the structure, so it is not an independent validation. How well it finds undesignated archaeological sites is unknown.
+예측 불확실성은 모형의 가정을 바꿨을 때 순위가 흔들리는 폭만 나타낸다. 자료에 없는 유산 때문에 생기는 불확실성은 담지 못한다.	Prediction uncertainty shows only how far the rank moves when model assumptions are changed. It does not cover uncertainty caused by heritage that is not in the data.
+데이터 신뢰도와 위험도는 둘 다 알려진 유산까지의 거리를 쓰므로 함께 높아지는 경향이 있다.	Data confidence and risk both use the distance to known heritage sites, so they tend to rise together.
+조사 우선순위를 돕는 참고 자료다. 인허가·보존·법적 판단은 관계 기관과 전문가가 한다.	This is reference material to help set survey priority. Permits, preservation and legal judgments are made by the responsible authorities and experts.
+# 구역 분석의 한계(chigis.zone.texts.ZONE_LIMITATIONS)
+구역 분석은 그린 구역을 지금의 분석 결과에 겹쳐 본 계산이며, 개발 뒤의 변화를 예측하지 않는다.	Zone analysis lays the drawn zone over the current analysis results. It does not predict changes after development.
+굴착 면적과 '높음' 이상 구간의 겹침은 입력한 조건과 도형의 면적만 비교한 가정 기반 계산이다. 매장 깊이 자료가 없어 깊이별 영향이나 유산이 훼손될 가능성은 판단하지 않는다.	The overlap of the excavation area with areas rated 'High' or above is an assumption-based calculation that compares only the conditions you entered and the area of the shape. There is no burial depth data, so effects by depth and the chance of damage to heritage are not judged.
+격자 100m는 계산 단위이며 위치 정확도가 아니다. 격자 한 칸보다 작은 구역의 결과는 대략적이다.	The 100 m cell is a unit of calculation, not positional accuracy. Results for zones smaller than one cell are rough.
+확인할 사항은 관련 법령을 참고용으로 안내하는 것이며, 대상 여부나 허가 여부 같은 법적 판단을 하지 않는다. 최종 판단은 관계 기관과 전문가가 한다.	Things to check point to related laws for reference only and make no legal judgment, such as whether a law applies or whether a permit is needed. The final judgment is made by the responsible authorities and experts.
+지정구역과 보호구역 밖의 비지정 유적, 매장유산 유존지역과 고시 구역의 자료는 포함하지 않았다.	Data on undesignated archaeological sites outside designated areas and protection zones, areas with recorded buried heritage and areas designated by public notice is not included.
+# 영어 유산 이름 주소(GET /api/v1/heritage-names)
+영어 이름은 참고용이며 공식 이름이 아닙니다.	English names are unofficial.

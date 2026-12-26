@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import config from "../playwright.config";
 import type { CellDetail, Meta } from "../src/lib/api";
+import { makeAddressSummary } from "../src/lib/info/testing";
 import { makeCell, makeMeta } from "../src/test-utils/api-fixtures";
 import {
   FIXTURE_CELLS,
@@ -66,6 +67,11 @@ async function serveEvidence(page: Page): Promise<void> {
   await serveAnalysisFixtures(page);
   // 나중에 등록한 응답이 먼저 답한다.
   await page.route((url) => url.pathname === "/api/v1/meta", (route) => route.fulfill({ json: META }));
+  // 주소 자료는 없는 것으로 답해, "정보" 패널에서 세는 표가 늘지 않게 한다.
+  await page.route(
+    (url) => url.pathname === "/api/v1/addresses",
+    (route) => route.fulfill({ json: { available: false, result: null } }),
+  );
   await page.route(
     (url) => url.pathname === "/api/v1/cells/at",
     (route) => {
@@ -89,7 +95,15 @@ async function openMap(page: Page): Promise<void> {
 }
 
 const cellPanel = (page: Page) => page.getByRole("complementary", { name: "선택한 격자" });
-const infoPanel = (page: Page) => page.getByRole("complementary", { name: "안내" });
+const infoPanel = (page: Page) => page.getByRole("complementary", { name: "정보", exact: true });
+const infoButton = (page: Page) => page.getByRole("button", { name: "정보", exact: true });
+
+/** "정보" 패널의 접힌 묶음을 편다. */
+async function openGroup(panel: Locator, name: string): Promise<void> {
+  const group = panel.getByRole("button", { name, exact: true });
+  await group.click();
+  await expect(group).toHaveAttribute("aria-expanded", "true");
+}
 const scroller = (panel: Locator) => panel.locator(":scope > div.overflow-y-auto");
 const content = (panel: Locator, section: string) => panel.locator(`#evidence-${section}-content`);
 const cellIdLabel = (panel: Locator) => panel.getByText(/^100m_E\d+_N\d+$/);
@@ -262,12 +276,13 @@ test.describe("점수의 근거", () => {
     expect(errors.consoleErrors).toEqual([]);
   });
 
-  test("3. 안내 패널에 검증 방법과 표, 범위가 있다", async ({ page }) => {
+  test("3. 정보 패널의 '한계점'에 검증 방법과 표, 범위가 있다", async ({ page }) => {
     await openMap(page);
     const panel = infoPanel(page);
-    if (await panel.isHidden()) await page.getByRole("button", { name: "안내" }).click();
+    if (await panel.isHidden()) await infoButton(page).click();
+    await openGroup(panel, "한계점");
 
-    await expect(panel.getByRole("heading", { level: 3, name: "얼마나 맞는지 확인한 방법" })).toBeVisible();
+    await expect(panel.getByRole("heading", { level: 4, name: "얼마나 맞는지 확인한 방법" })).toBeVisible();
     await expect(panel).toContainText("유산 138건을 유산이 있는 블록 10곳으로 나눠 확인했습니다.");
     const table = panel.getByRole("table", { name: /숨긴 유산이 들어온 비율/ });
     await expect(table.getByRole("rowheader")).toHaveText(["5%", "15%", "35%", "65%"]);
@@ -293,9 +308,11 @@ test.describe("점수의 근거", () => {
     await expectNoOverflow(panel);
 
     await panel.getByRole("button", { name: "닫기" }).click();
-    await page.getByRole("button", { name: "안내" }).click();
+    await infoButton(page).click();
     const info = infoPanel(page);
+    await openGroup(info, "한계점");
     await expect(info.getByRole("table")).toHaveCount(2);
+    for (const name of ["유의사항", "지도 정보", "자료 출처"]) await openGroup(info, name);
     await expectNoOverflow(info);
   });
 
@@ -313,15 +330,16 @@ test.describe("점수의 근거", () => {
     await expect(panel.getByRole("status")).toHaveText(/격자 ID를 복사하지 못했습니다\./);
   });
 
-  test("6. 안내의 모델 비교를 펼치면 표 두 개가 보이고 360px에서 넘치지 않는다", async ({ page }) => {
+  test("6. 정보의 모델 비교를 펼치면 표 두 개가 보이고 360px에서 넘치지 않는다", async ({ page }) => {
     const errors = collectErrors(page);
     // 공용 시험 자료는 비교가 없는 분석이라 이 시험에서만 이 항목을 바꾼다. 나중에 등록한 응답이 먼저 답한다.
     const meta: Meta = { ...META, model_comparison: makeMeta().model_comparison };
     await page.route((url) => url.pathname === "/api/v1/meta", (route) => route.fulfill({ json: meta }));
     await page.setViewportSize({ width: 360, height: 800 });
     await openMap(page);
-    await page.getByRole("button", { name: "안내" }).click();
+    await infoButton(page).click();
     const info = infoPanel(page);
+    await openGroup(info, "한계점");
     const toggle = info.getByRole("button", { name: /기계학습 모델로 바꿔 본 결과/ });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(info.getByRole("table")).toHaveCount(2);
@@ -342,6 +360,29 @@ test.describe("점수의 근거", () => {
     await expect(info).toContainText("−20.0~−5.0%p");
     await expectNoOverflow(info);
     // 표의 칸 밖으로 글자가 넘쳐 옆 칸과 겹치지 않는다.
+    const spilled = await info
+      .locator("table th, table td")
+      .evaluateAll((cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth).map((cell) => cell.textContent));
+    expect(spilled).toEqual([]);
+    expect(errors.consoleErrors).toEqual([]);
+  });
+
+  test("7. 주소 자료의 표와 자료 이름이 있어도 360px에서 넘치지 않는다", async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.route(
+      (url) => url.pathname === "/api/v1/addresses",
+      (route) => route.fulfill({ json: { available: true, result: makeAddressSummary() } }),
+    );
+    await page.setViewportSize({ width: 360, height: 800 });
+    await openMap(page);
+    await infoButton(page).click();
+    const info = infoPanel(page);
+    for (const name of ["한계점", "자료 출처"]) await openGroup(info, name);
+
+    await expect(info.getByRole("table", { name: "거리마다 확인한 시험 결과" })).toBeVisible();
+    await expect(info.getByRole("table", { name: /자리를 찾은 근거/ })).toBeVisible();
+    await expect(info.getByRole("list", { name: "주소 찾기에 쓴 자료" })).toBeVisible();
+    await expectNoOverflow(info);
     const spilled = await info
       .locator("table th, table td")
       .evaluateAll((cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth).map((cell) => cell.textContent));

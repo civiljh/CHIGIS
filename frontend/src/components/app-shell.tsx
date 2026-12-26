@@ -5,6 +5,7 @@ import { CellPanel } from "@/components/cell-panel";
 import { InfoPanel } from "@/components/info-panel";
 import { LayersPanel } from "@/components/layers-panel";
 import { MapView } from "@/components/map-view";
+import { useDocumentTitle } from "@/components/report/use-document-title";
 import { SelectionAnnouncer } from "@/components/selection-announcer";
 import { StatusBar } from "@/components/status-bar";
 import { Toolbar } from "@/components/toolbar";
@@ -13,12 +14,19 @@ import { useZoneMap } from "@/components/zone/use-zone-map";
 import { ZoneDock } from "@/components/zone/zone-dock";
 import { DOCKED_QUERY, useMediaQuery } from "@/hooks/use-media-query";
 import type { Bounds } from "@/lib/api";
-import { cancelMetaLoad, loadMeta } from "@/lib/meta-loader";
+import { refreshHistoryMap } from "@/lib/histmap/loader";
+import { useLanguage } from "@/lib/i18n/language";
+import { refreshAddressSummary } from "@/lib/info/address-load";
+import { cancelMetaLoad, loadMeta, refreshMeta } from "@/lib/meta-loader";
 import { isPanelId, resolveOpen, topOverlay, type PanelId } from "@/lib/panels";
-import { clearSelection, selectCell } from "@/lib/selection";
+import { messages } from "@/lib/messages";
+import { clearSelection, refreshSelection, selectCell } from "@/lib/selection";
 import { useMapStore } from "@/lib/store";
 
 export function AppShell() {
+  // 언어가 바뀌면 이 화면 전체를 다시 그린다. 글은 그릴 때 읽으므로 아무것도 새로 만들지 않아,
+  // 지도 위치와 선택, 입력한 값, 초점이 그대로 남는다. 아래 컴포넌트는 따로 구독하지 않는다.
+  const language = useLanguage();
   // 서버에서 미리 그릴 때는 넓은 화면으로 가정하고, 브라우저에서 실제 폭으로 바뀐다.
   const docked = useMediaQuery(DOCKED_QUERY, true);
   const panels = useMapStore((state) => state.panels);
@@ -39,6 +47,19 @@ export function AppShell() {
     void loadMeta();
     return cancelMetaLoad;
   }, []);
+
+  // 지도 화면의 문서 제목. 다른 화면의 제목은 그 화면이 정한다. 한 번만 써 넣으면 Next가 빌드 때의 제목으로
+  // 덮으므로 다시 붙이는 훅을 쓴다.
+  useDocumentTitle(messages.app.documentTitle);
+
+  // 언어를 바꾸면 보이는 서버 자료를 새 언어로 조용히 다시 받는다(받는 동안 앞의 것을 둔다).
+  // 처음 뜰 때도 불러, 다른 화면에서 언어를 바꾸고 돌아온 경우를 맞춘다.
+  useEffect(() => {
+    void refreshMeta();
+    void refreshSelection();
+    void refreshHistoryMap();
+    refreshAddressSummary();
+  }, [language]);
 
   const focusTitle = (id: PanelId): void => {
     rootRef.current?.querySelector<HTMLElement>(`[data-panel-title="${id}"]`)?.focus();

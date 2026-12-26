@@ -1,8 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
-import { formatDate } from "@/lib/format";
-import { historyMessages } from "@/lib/histmap/messages.ko";
+import { historyMessages } from "@/lib/histmap/messages";
 import { initialHistoryState, useHistoryStore } from "@/lib/histmap/store";
 import { makeHistoryMap } from "@/lib/histmap/testing";
 import { initialMapState, useMapStore } from "@/lib/store";
@@ -92,26 +91,18 @@ describe("과거 지도 묶음", () => {
     expect(slider()).not.toBeInTheDocument();
   });
 
-  it("자세한 설명은 접혀 있고, 펴면 도엽, 설명, 출처를 응답 그대로 보인다", async () => {
+  it("설명으로 가는 단추나 원본 링크는 두지 않는다. 켜도 마찬가지다", async () => {
     const user = userEvent.setup();
-    const map = makeHistoryMap();
-    renderReady(map);
-    const button = screen.getByRole("button", { name: "자세한 설명" });
-    expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByText("시험용 설명 하나.")).not.toBeVisible();
+    renderReady();
+    const expectNone = () => {
+      expect(within(group()).queryByRole("button")).not.toBeInTheDocument();
+      expect(within(group()).queryByRole("link")).not.toBeInTheDocument();
+    };
+    expectNone();
 
-    await user.click(button);
+    await user.click(toggle());
 
-    expect(screen.getByText(map.title)).toBeVisible();
-    for (const note of map.notes) expect(screen.getByText(note)).toBeVisible();
-    expect(screen.getByText("시험갑(試驗甲)").closest("li")).toHaveTextContent("1900년 측도, 1903년 수정");
-    const link = screen.getByRole("link", { name: "시험갑 원본 보기" });
-    expect(link).toHaveAttribute("href", "https://purl.example.test/a");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(screen.getByRole("link", { name: "시험을 원본 보기" })).toHaveAttribute("href", "https://purl.example.test/b");
-    expect(screen.getByText("시험 도서관 <원자료>")).toBeVisible();
-    expect(screen.getByText("시험용 이용 조건")).toBeVisible();
-    expect(screen.getByText(formatDate(map.retrieved_at))).toBeVisible();
+    expectNone();
   });
 
   it("분석 결과를 칠하고 있을 때 켜면 가려진다고 알린다", () => {

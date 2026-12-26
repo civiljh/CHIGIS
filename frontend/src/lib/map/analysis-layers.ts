@@ -7,11 +7,14 @@ import type {
   LayerSpecification,
   Map as MapLibreMap,
   MapMouseEvent,
+  SourceSpecification,
 } from "maplibre-gl";
 import type { PolygonGeometry } from "@/lib/api";
 import { viewSpecOf } from "@/lib/analysis-view";
 import { cellIdOf } from "@/lib/cell-id";
+import { currentLanguage, onLanguageChange } from "@/lib/i18n/language";
 import { canvasPoint, screenSpot, type ScreenSpot } from "@/lib/map/cursor";
+import { loadHeritageNames, useHeritageNamesStore } from "@/lib/map/heritage-names";
 import {
   LAYER_IDS,
   LAYER_LIST,
@@ -24,6 +27,7 @@ import {
 } from "@/lib/map/layer-specs";
 import type { ReleasableOverlay } from "@/lib/map/overlays";
 import { PATTERN_PIXEL_RATIO, dotPattern, hatchPattern, type PatternImage } from "@/lib/map/patterns";
+import { messages } from "@/lib/messages";
 import { UNCERTAINTY_DOTS } from "@/lib/metrics";
 
 /** 마우스 아래 격자. 값은 지금 보는 지표의 타일 값(소수점 아래를 버린 정수)이다. */
@@ -94,6 +98,10 @@ export class AnalysisLayers implements ReleasableOverlay {
   private pointer: ScreenSpot | null = null;
   private frame: number | null = null;
   private hover: HoverInfo | null = null;
+  /** 지도에 넣은 소스의 출처 표기에 쓴 국가유산청의 이름(언어마다 다르다) */
+  private attributed: string | null = null;
+  /** 언어와 유산의 영어 이름이 바뀌면 다시 그리게 걸어 둔 것들 */
+  private unsubscribes: (() => void)[] = [];
 
   constructor(state: LayerState, callbacks: AnalysisLayersCallbacks) {
     this.state = state;
@@ -119,6 +127,15 @@ export class AnalysisLayers implements ReleasableOverlay {
     map.on("error", this.handleError);
     this.callbacks.onTileError(false);
     this.callbacks.onPatternError(!addPatterns(map));
+    this.attributed = null;
+    this.unsubscribes = [
+      onLanguageChange(() => {
+        this.wantNames();
+        this.apply();
+      }),
+      useHeritageNamesStore.subscribe(() => this.apply()),
+    ];
+    this.wantNames();
     this.apply();
   }
 
@@ -131,6 +148,8 @@ export class AnalysisLayers implements ReleasableOverlay {
     map.off("move", this.handleMove);
     map.off("idle", this.handleIdle);
     map.off("error", this.handleError);
+    for (const unsubscribe of this.unsubscribes) unsubscribe();
+    this.unsubscribes = [];
     this.map = null;
     this.cancelFrame();
     this.publishHover(null);
@@ -164,9 +183,27 @@ export class AnalysisLayers implements ReleasableOverlay {
       this.drawnSelection = this.state.selection;
     }
     if (!this.state.meta) return;
-    for (const [id, spec] of Object.entries(sourceSpecs(this.state.meta))) {
-      if (!map.getSource(id)) map.addSource(id, spec);
+    const specs = Object.entries(sourceSpecs(this.state.meta));
+    for (const [id, spec] of specs) if (!map.getSource(id)) map.addSource(id, spec);
+    this.relabelAttribution(map, specs);
+  }
+
+  /** 언어를 바꾸면 이미 넣은 소스의 출처 표기만 고친다. MapLibre는 `styledata`를 받으면 출처 표기를 다시 모은다. */
+  private relabelAttribution(map: MapLibreMap, specs: readonly (readonly [string, SourceSpecification])[]): void {
+    const { heritageAttribution } = messages.map;
+    if (this.attributed !== null && this.attributed !== heritageAttribution) {
+      for (const [id, spec] of specs) {
+        const source = map.getSource(id) as { attribution?: string } | undefined;
+        if (source && "attribution" in spec) source.attribution = spec.attribution;
+      }
+      map.fire("styledata", { dataType: "style" });
     }
+    this.attributed = heritageAttribution;
+  }
+
+  /** 영어 화면이면 유산 이름표에 쓸 영어 이름을 받는다. */
+  private wantNames(): void {
+    if (currentLanguage() === "en") void loadHeritageNames();
   }
 
   private drawSelection(map: MapLibreMap): void {

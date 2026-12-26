@@ -1,6 +1,6 @@
 /** 화면에 쓰는 수치 표기. 숫자가 유한하지 않으면 예외를 낸다. 값이 없음(`null`)과 0을 섞지 않는다. */
+import { messages } from "@/lib/messages";
 
-const NOT_AVAILABLE = "자료 없음";
 const SQUARE_METERS_PER_SQUARE_KM = 1_000_000;
 
 const whole = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
@@ -41,21 +41,21 @@ export function formatScore(score: number): string {
 /** 서버가 만든 문장의 면적(버림)과 어긋나지 않게 버린다. */
 export function formatArea(areaM2: number): string {
   const area = finite(areaM2);
-  if (area > 0 && area < 1) return "1㎡ 미만";
+  if (area > 0 && area < 1) return messages.format.underOneSquareMeter;
   const meters = positiveZero(Math.floor(area));
   if (meters >= SQUARE_METERS_PER_SQUARE_KM) {
     // ㎢의 소수 둘째 자리 = 1만㎡
-    return `${twoDecimals.format(Math.floor(meters / 10_000) / 100)}㎢`;
+    return messages.format.squareKilometers(twoDecimals.format(Math.floor(meters / 10_000) / 100));
   }
-  return `${whole.format(meters)}㎡`;
+  return messages.format.squareMeters(whole.format(meters));
 }
 
 export function formatDistance(distanceM: number): string {
   const distance = finite(distanceM);
   const meters = positiveZero(Math.round(distance));
   // 반올림한 뒤에 단위를 정해야 999.6m가 "1,000m"가 아니라 "1.0km"가 된다.
-  if (meters >= 1000) return `${oneDecimal.format(Math.round(distance / 100) / 10)}km`;
-  return `${whole.format(meters)}m`;
+  if (meters >= 1000) return messages.format.kilometers(oneDecimal.format(Math.round(distance / 100) / 10));
+  return messages.format.meters(whole.format(meters));
 }
 
 export function formatPercent(percent: number): string {
@@ -66,12 +66,19 @@ export function formatCount(count: number): string {
   return whole.format(positiveZero(Math.round(finite(count))));
 }
 
+/** 단위를 붙인다. 거리 단위는 언어의 모양으로(영어는 띄어 쓴다), 그 밖(`°`)은 붙여 쓴다. */
+export function withUnit(written: string, unit: string): string {
+  if (unit === "m") return messages.format.meters(written);
+  if (unit === "km") return messages.format.kilometers(written);
+  return `${written}${unit}`;
+}
+
 /** 지형 값: `m`은 정수, 그 밖(`°`)은 소수 첫째 자리 */
 export function formatMeasure(value: number | null, unit: string): string {
-  if (value === null) return NOT_AVAILABLE;
+  if (value === null) return messages.format.noData;
   const number = finite(value);
-  if (unit === "m") return `${whole.format(positiveZero(Math.round(number)))}m`;
-  return `${oneDecimal.format(positiveZero(Math.round(number * 10) / 10))}${unit}`;
+  if (unit === "m") return messages.format.meters(whole.format(positiveZero(Math.round(number))));
+  return withUnit(oneDecimal.format(positiveZero(Math.round(number * 10) / 10)), unit);
 }
 
 function koreaParts(iso: string): Record<string, string> {
@@ -81,13 +88,13 @@ function koreaParts(iso: string): Record<string, string> {
 }
 
 function dateText(parts: Record<string, string>): string {
-  return `${parts["year"]}. ${parts["month"]}. ${parts["day"]}.`;
+  return messages.format.date(parts["year"]!, parts["month"]!, parts["day"]!);
 }
 
 /** "2026. 12. 22. 13:27" (항상 한국 시간) */
 export function formatDateTime(iso: string): string {
   const parts = koreaParts(iso);
-  return `${dateText(parts)} ${parts["hour"]}:${parts["minute"]}`;
+  return messages.format.dateTime(dateText(parts), parts["hour"]!, parts["minute"]!);
 }
 
 /** "2026. 12. 22." (항상 한국 시간) */

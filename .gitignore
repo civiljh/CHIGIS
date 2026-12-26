@@ -7,6 +7,11 @@
 data/raw/
 data/build/
 data/histmap/
+data/georef/
+data/graph/
+data/oldmap/
+data/embedding/
+data/address/
 data/updates/
 
 # Python

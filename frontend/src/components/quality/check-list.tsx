@@ -3,9 +3,10 @@
 import { useId } from "react";
 import { Button } from "@/components/button";
 import { Disclosure } from "@/components/ui";
+import { ServerText } from "@/components/zone/server-text";
 import type { QualityStatus, QualityCheck } from "@/lib/api";
 import { ITEMS_AT_FIRST, expectedText, splitItems } from "@/lib/quality/content";
-import { qualityMessages as text } from "@/lib/quality/messages.ko";
+import { qualityMessages as text } from "@/lib/quality/messages";
 
 /** 접고 편 상태. 자료 묶음이 다시 나뉘어도 남도록 화면이 갖는다. */
 export interface Folds {
@@ -34,14 +35,18 @@ function CheckItem({ datasetId, check, folds }: { datasetId: string; check: Qual
         <span className={`mr-1 inline-block rounded-[3px] border px-1 ${TONES[check.status]}`}>
           {text.checks.status[check.status]}
         </span>{" "}
-        {check.message}
+        <ServerText>{check.message}</ServerText>
       </p>
-      {expected !== null ? <p className="m-0 mt-0.5 text-ink-2">{text.checks.expected(expected)}</p> : null}
+      {expected !== null ? (
+        <p className="m-0 mt-0.5 text-ink-2">
+          <ServerText>{text.checks.expected(expected)}</ServerText>
+        </p>
+      ) : null}
       {listed.length > 0 ? (
         <ul id={listId} className="m-0 mt-1 list-disc pl-5">
           {(all ? listed : listed.slice(0, ITEMS_AT_FIRST)).map((line, index) => (
             <li key={index} className="wrap-anywhere">
-              {line}
+              <ServerText>{line}</ServerText>
             </li>
           ))}
         </ul>

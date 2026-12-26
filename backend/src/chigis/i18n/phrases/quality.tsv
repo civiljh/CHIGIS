@@ -1,0 +1,152 @@
+# 공통 검사(chigis.catalog.quality)
+검사하지 못했습니다: {reason:phrase}	Not checked: {reason}
+열이 없습니다({columns:text})	missing columns ({columns})
+좌표계를 알 수 없습니다	the coordinate reference system is unknown
+면적 속성 열이 없습니다	there is no area attribute column
+경계의 유산 코드가 없습니다	the boundary has no heritage codes
+기하 열이 없습니다	there is no geometry column
+좌표계 검사가 통과하지 않았습니다	the coordinate reference system check did not pass
+레코드가 없습니다	there are no records
+목록 항목이 없습니다	there are no list items
+국가유산 경계 자료(khs_designated_boundary)가 없습니다	there is no heritage boundary data (khs_designated_boundary)
+경계 도형 검사가 통과하지 않았습니다	the boundary geometry check did not pass
+값이 있는 화소가 없습니다	there are no pixels with values
+주소 목록(juso_addresses)을 먼저 받아야 합니다	the address list (juso_addresses) has to be downloaded first
+경주시 경계(osm_gyeongju)를 먼저 받아야 합니다	the Gyeongju boundary (osm_gyeongju) has to be downloaded first
+… 외 {n}건	… and {n} more
+{n}건이 있습니다.	There {n|is|are} {n} {n|record|records}.
+레코드가 0건입니다. 요청한 지역 코드가 틀렸거나 서버가 빈 자료를 돌려줬을 수 있습니다.	There are 0 records. The requested area code may be wrong, or the server may have returned empty data.
+{n}건 이상	At least {n} {n|record|records}
+필수 열이 모두 있고 빈 값이 없음	All required columns present, no empty values
+필수 열이 없습니다: {columns:text}	Required columns are missing: {columns}
+빈 값이 있습니다({n}건).	There are empty values ({n}).
+필수 열이 모두 있고 비어 있지 않습니다.	All required columns are present and not empty.
+{column:column}: {n}건	{column}: {n} {n|record|records}
+유산 코드가 중복되지 않습니다.	Heritage codes are not duplicated.
+{group:column} 안에서 유산 코드가 중복되지 않습니다.	Heritage codes are not duplicated within each {group}.
+중복된 유산 코드가 {n}개 있습니다.	There {n|is|are} {n} duplicated heritage {n|code|codes}.
+{group:column} 안에서 중복된 유산 코드가 {n}개 있습니다.	Within {group}, there {n|is|are} {n} duplicated heritage {n|code|codes}.
+자동으로 합치지 않았습니다.	They were not merged automatically.
+{layer:layer}:{code:code} ×{n}	{layer}:{code} ×{n}
+모두 17자리 숫자	All 17-digit numbers
+유산 코드가 모두 17자리 숫자입니다.	All heritage codes are 17-digit numbers.
+17자리 숫자가 아닌 유산 코드가 {n}건 있습니다.	There {n|is|are} {n} heritage {n|code|codes} that {n|is|are} not 17-digit numbers.
+좌표계 정보를 읽을 수 없습니다.	The coordinate reference system information cannot be read.
+좌표계 정보가 없는 레이어가 있습니다. 좌표계를 추측하지 않으므로 실패로 처리합니다.	Some layers have no coordinate reference system information. It is not guessed, so the check fails.
+{crs:text}가 아닌 레이어가 있습니다.	Some layers are not in {crs}.
+모든 레이어의 좌표계가 {crs:text}입니다.	All layers are in {crs}.
+{layer:layer}: {crs:text}	{layer}: {crs}
+잘못된 기하가 없습니다.	There are no invalid geometries.
+잘못된 기하가 {n}건 있습니다.	There {n|is|are} {n} invalid {n|geometry|geometries}.
+자동으로 고치지 않았습니다.	They were not fixed automatically.
+경도 {w}–{e}, 위도 {s}–{north}	Longitude {w}–{e}, latitude {s}–{north}
+모든 항목이 경주시 범위 안에 있습니다.	All items are inside the Gyeongju extent.
+경주시 범위를 벗어난 항목이 {n}건 있습니다.	There {n|is|are} {n} {n|item|items} outside the Gyeongju extent.
+{code:code} ({layer:layer})	{code} ({layer})
+{code:code} ({layer:layer}): 속성 {a}㎡ / 계산 {c}㎡	{code} ({layer}): attribute {a} m² / calculated {c} m²
+{code:code} ({layer:layer}): {explain:text}	{code} ({layer}): {explain}
+차이 {p}% 이하	Difference of {p}% or less
+면적 속성이 계산값과 일치합니다.	The area attribute matches the calculated value.
+면적 속성이 계산값과 {p}% 넘게 다른 항목이 {n}건 있습니다.	There {n|is|are} {n} {n|item|items} whose area attribute differs from the calculated value by more than {p}%.
+면적 속성이 계산값과 {p}% 넘게 다른 항목이 {n}건 ({zones:list}) 있습니다.	There {n|is|are} {n} {n|item|items} ({zones}) whose area attribute differs from the calculated value by more than {p}%.
+{zone:column} {n}건	{zone} {n}
+그중 속성 면적이 0인 항목이 {n}건입니다.	Of these, {n} {n|item has|items have} an area attribute of 0.
+이전 수집보다 {p}% 넘게 줄지 않음	No drop of more than {p}% from the earlier download
+이전 수집 기록이 없어 비교하지 않았습니다.	Not compared, because there is no earlier download record.
+이전 수집보다 크게 줄지 않았습니다.	No large drop from the earlier download.
+이전 수집보다 {p}% 넘게 줄어든 항목이 있습니다.	Some items fell by more than {p}% from the earlier download.
+{key:column}: {a}건 → {b}건	{key}: {a} → {b} {b|record|records}
+{key:layer}: {a}건 → {b}건	{key}: {a} → {b} {b|record|records}
+경계 코드 {n}개 중 {m}개({p}%)에 속성이 연결되었습니다.	Attributes are linked to {m} of {n} boundary codes ({p}%).
+# OSM 경계·하천 검사(chigis.catalog.quality_osm)
+유효한 (Multi)Polygon 1건	1 valid (Multi)Polygon
+경계가 유효합니다.	The boundary is valid.
+경계가 유효한 다각형 1건이 아닙니다.	The boundary is not exactly 1 valid polygon.
+{low}–{high}㎢(바다 포함)	{low}–{high} km² (including sea)
+경계 면적은 {v}㎢입니다.	The boundary area is {v} km².
+경계 면적 {v}㎢가 기준 범위를 벗어났습니다.	The boundary area of {v} km² is outside the reference range.
+경계가 잘렸거나 다른 지역 자료일 수 있습니다.	The boundary may be cut off, or the data may be for another area.
+모든 지정·보호구역이 경계와 겹침	Every designated area and protection zone overlaps the boundary
+지정·보호구역 {n}건이 모두 경계와 겹칩니다.	{n|The|All} {n} designated {n|area or protection zone|areas and protection zones} {n|overlaps|overlap} the boundary.
+경계와 겹치지 않는 지정·보호구역이 {n}건 있습니다.	There {n|is|are} {n} designated {n|area or protection zone|areas and protection zones} that {n|does|do} not overlap the boundary.
+{code:code} ({name:heritage})	{code} ({name})
+하천 선 {n}건입니다.	{n} river {n|line|lines}.
+하천 선이 {n}건뿐입니다.	There {n|is|are} only {n} river {n|line|lines}.
+자료가 일부만 왔을 수 있습니다.	Only part of the data may have arrived.
+형산강·남천·북천	Hyeongsan River, Namcheon Stream, Bukcheon Stream
+형산강·남천·북천이 있습니다.	The Hyeongsan River, Namcheon Stream and Bukcheon Stream are present.
+주요 하천이 없습니다: {rivers:list}	Major rivers are missing: {rivers}
+형산강	Hyeongsan River
+남천	Namcheon Stream
+북천	Bukcheon Stream
+기록용(기준 없음)	For the record (no threshold)
+경계 안 하천의 총길이는 {v}km입니다.	The total length of rivers inside the boundary is {v} km.
+# 래스터 검사(chigis.catalog.quality_raster)
+요청 범위 {bounds:text}가 모두 타일 값으로 채워짐	The requested extent {bounds} is fully filled with tile values
+요청한 범위를 타일 값으로 모두 덮었습니다.	Tile values cover the whole requested extent.
+어느 타일도 덮지 않은 화소가 {n}개 있습니다.	There {n|is|are} {n} {n|pixel|pixels} not covered by any tile.
+결과 범위가 요청한 범위보다 좁습니다.	The result extent is narrower than the requested extent.
+격자 계산이 쓰는 범위(경계 바깥 3km 포함) {bounds:text}에 값이 있음	Values present in the extent used by the grid calculation {bounds} (including 3 km outside the boundary)
+경계 바깥 3km까지의 범위를 다 덮지 못합니다.	It does not cover the whole extent up to 3 km outside the boundary.
+경계 바깥 3km까지의 범위에 값이 없는 화소가 {n}개 있습니다.	There {n|is|are} {n} {n|pixel|pixels} without values within 3 km outside the boundary.
+경계 바깥 3km까지의 범위에 값이 있습니다.	There are values up to 3 km outside the boundary.
+값이 빈 화소가 없습니다.	There are no empty pixels.
+값이 빈 화소가 {n}개 있습니다.	There {n|is|are} {n} empty {n|pixel|pixels}.
+표고는 {low}m에서 {high}m입니다.	Elevation ranges from {low} m to {high} m.
+표고로 볼 수 없는 값이 있습니다({low}m ~ {high}m).	Some values cannot be elevations ({low} m to {high} m).
+첨성대 둘레 3×3 화소의 중앙값 {low}–{high}m	Median of the 3×3 pixels around Cheomseongdae: {low}–{high} m
+첨성대 둘레의 표고가 없습니다.	There is no elevation around Cheomseongdae.
+첨성대 둘레의 표고는 {v}m입니다.	The elevation around Cheomseongdae is {v} m.
+첨성대 둘레의 표고 {v}m가 평지의 값이 아닙니다.	The elevation around Cheomseongdae, {v} m, is not a value for flat land.
+좌표가 어긋났을 수 있습니다.	The coordinates may be off.
+WorldCover 분류 코드(10–100)와 0(값 없음)만 있음	Only WorldCover class codes (10–100) and 0 (no data)
+알려진 코드만 있습니다.	Only known codes are present.
+분류표에 없는 코드가 {n}종 있습니다.	There {n|is|are} {n} {n|code|codes} not in the class table.
+코드 {code}: {n}화소	Code {code}: {n} {n|pixel|pixels}
+값이 없는(0) 화소의 비율은 {p}%입니다.	The share of pixels with no data (0) is {p}%.
+# 주소 검사(chigis.address.checks)
+{problem:problem}: {n}건	{problem}: {n}
+{key:roadkey} 지하	{key} (underground)
+도로명코드·지하·본번·부번이 겹치지 않음	No duplicate road-name code, underground flag, main number and sub number
+겹치는 주소가 없습니다.	There are no duplicate addresses.
+모든 도로명코드가 이름 목록에 있음	Every road-name code is in the name list
+도로명코드의 이름이 모두 있습니다.	Every road-name code has a name.
+모든 법정동코드가 이름 목록에 있음	Every legal-district code is in the name list
+법정동코드의 이름이 모두 있습니다.	Every legal-district code has a name.
+우편번호가 다섯 자리 숫자	Postal codes are five-digit numbers
+우편번호가 모두 다섯 자리입니다.	All postal codes have five digits.
+관련 지번이 주소 목록에 있는 주소를 가리킴	Related lot numbers point to addresses in the address list
+관련 지번이 모두 주소를 가리킵니다.	All related lot numbers point to addresses.
+건물 좌표가 주소 목록에 있는 주소를 가리킴	Building coordinates point to addresses in the address list
+건물 좌표가 모두 주소를 가리킵니다.	All building coordinates point to addresses.
+건물 좌표가 모두 경주시 안	All building coordinates inside Gyeongju
+건물 좌표가 모두 경주시 안입니다.	All building coordinates are inside Gyeongju.
+번지 좌표가 모두 경주시 안	All lot-number coordinates inside Gyeongju
+번지 좌표가 모두 경주시 안입니다.	All lot-number coordinates are inside Gyeongju.
+도로 선의 이름이 주소 목록의 도로명임	Road line names are road names in the address list
+도로 선의 이름이 모두 주소 목록에 있습니다.	All road line names are in the address list.
+# 위성 임베딩 수집 검사(chigis.ingest.aef)
+타일의 좌표계가 맞습니다.	The tile coordinate reference system is correct.
+int8 64밴드, 자료 없음 -128, 10m, 남쪽에서 북쪽으로 놓인 행	int8 with 64 bands, no data −128, 10 m, rows from south to north
+타일의 형식이 맞습니다.	The tile format is correct.
+모든 타일의 화소 모서리가 10m 배수	Pixel corners of every tile are multiples of 10 m
+타일의 화소 격자가 서로 맞습니다.	The tile pixel grids line up.
+자료 없음이 64밴드에서 같은 화소입니다.	No-data pixels are the same in all 64 bands.
+밴드마다 자료 없음이 다른 화소가 있습니다.	Some pixels have no data in only some bands.
+경계 안에 값이 없는 화소가 너무 많습니다.	Too many pixels inside the boundary have no values.
+경계 안에 값이 없는 화소가 있습니다(바다 등).	Some pixels inside the boundary have no values (sea and so on).
+경계 안 화소에 값이 있습니다.	Pixels inside the boundary have values.
+{pass}% 이상(실패는 {fail}% 미만)	At least {pass}% (fails below {fail}%)
+# 과거 지도 수집 검사(chigis.histmap.fetch)
+모서리 픽셀을 읽은 그림과 바이트가 다른 도엽이 있습니다(크기는 같음).	Some sheets differ in bytes from the images used to read the corner pixels (the size is the same).
+만든 지도의 위치를 눈으로 확인하세요.	Check the position of the made map by eye.
+모서리 픽셀을 읽은 그림과 같은 파일입니다.	The same files as the images used to read the corner pixels.
+{n}장 모두 JPEG이고 위치를 맞춘 그림과 크기가 같습니다.	{n|The|All} {n} {n|sheet is|sheets are} JPEG with the same size as the aligned images.
+# 수집 기록 상태(chigis.catalog.status, manifest)
+수집 기록(manifest.json)을 쓸 수 없습니다: {reason:phrase}	The download record (manifest.json) cannot be used: {reason}
+파일을 읽을 수 없습니다({kind:text})	the file cannot be read ({kind})
+형식이 올바르지 않습니다(항목: {fields:list})	the format is not valid (fields: {fields})
+(전체)	(whole file)
+JSON 중첩이 너무 깊습니다	the JSON is nested too deeply
+수집 기록(manifest.json)의 dataset_id가 이 항목과 다릅니다.	The dataset_id in the download record (manifest.json) does not match this entry.
+수집 기록에 적힌 결과 파일이 없습니다: {files:text}	Result files listed in the download record are missing: {files}

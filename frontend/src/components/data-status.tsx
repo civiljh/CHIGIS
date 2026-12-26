@@ -1,5 +1,5 @@
 import type { DataStatus } from "@/lib/api";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 import { useMapStore } from "@/lib/store";
 
 /** 실제 관측·조사 자료로 만든 결과가 아닌 것은 눈에 띄게 적는다. */

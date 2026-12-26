@@ -2,7 +2,8 @@ import { useId } from "react";
 import { Notice } from "@/components/ui";
 import type { ZoneAnalysis } from "@/lib/api";
 import { analyzedShare } from "@/lib/zone/analyzed-share";
-import { DATA_STATUS_LABELS, zoneMessages } from "@/lib/zone/messages.ko";
+import { DATA_STATUS_LABELS, zoneMessages } from "@/lib/zone/messages";
+import { ServerText } from "./server-text";
 
 const messages = zoneMessages.result;
 
@@ -19,7 +20,7 @@ export function ResultSummary({ analysis }: { analysis: ZoneAnalysis }) {
         <div className="flex flex-col gap-1">
           {warnings.map((warning, index) => (
             <Notice key={`${warning.code}-${index}`} tone="warn">
-              {warning.message}
+              <ServerText>{warning.message}</ServerText>
             </Notice>
           ))}
         </div>
@@ -34,10 +35,12 @@ export function ResultSummary({ analysis }: { analysis: ZoneAnalysis }) {
           </p>
         ) : null}
         {share.sentence ? <p className="m-0 mt-1 font-semibold">{share.sentence}</p> : null}
-        <p className="m-0 mt-1">{recommendation.text}</p>
+        <p className="m-0 mt-1">
+          <ServerText>{recommendation.text}</ServerText>
+        </p>
         {recommendation.notes.map((note) => (
           <p key={note} className="m-0 mt-1">
-            {note}
+            <ServerText>{note}</ServerText>
           </p>
         ))}
         <p className="m-0 mt-2 text-[13px] text-ink-2">{messages.notLegal}</p>

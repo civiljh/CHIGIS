@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import base from "./playwright.config";
+import base, { koreanStorage } from "./playwright.config";
 
 // 시연 순서를 실제 서버와 실제 분석 결과로 확인한다(QA-001). 가짜 응답을 쓰는 `npm run e2e`와
 // 섞이지 않게 시험 폴더, 포트, 결과 폴더를 따로 둔다.
@@ -15,7 +15,8 @@ export default defineConfig({
   globalSetup: "./e2e-demo/preflight.ts",
   // 지도를 그리고 시연 순서를 끝까지 따라가므로 한 시험이 길다.
   timeout: 240_000,
-  use: { ...base.use, baseURL: ORIGIN },
+  // 저장 상태는 주소(origin)마다라서 이 설정의 주소로 다시 넣는다.
+  use: { ...base.use, baseURL: ORIGIN, storageState: koreanStorage(ORIGIN) },
   // `defineConfig(base, …)`는 webServer를 합치므로 객체 전개로 통째로 바꾼다.
   webServer: {
     command: `uv run --no-sync chigis serve --port ${PORT}`,

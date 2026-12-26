@@ -6,7 +6,7 @@
 """
 
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final
 
@@ -22,6 +22,7 @@ from shapely.geometry.base import BaseGeometry
 from chigis.histmap.georef import (
     MERCATOR_HALF,
     NOT_DRAWN,
+    Located,
     locate,
     mercator_to_lonlat,
     wgs84_to_tokyo,
@@ -78,8 +79,14 @@ def render_tile(
     visible: BaseGeometry,
     sheets: Sequence[Sheet],
     images: Sequence[Gray],
+    *,
+    move: Callable[[Located], Located] | None = None,
 ) -> Tile | None:
-    """원본에서 바로 그린 타일. 그릴 것이 없으면 None. `visible`은 화면 좌표의 면이다."""
+    """원본에서 바로 그린 타일. 그릴 것이 없으면 None. `visible`은 화면 좌표의 면이다.
+
+    `move`를 주면 도엽을 고른 뒤 읽을 화소를 옮긴다(자동 위치 맞춤 시험판). 도엽 번호는 바꾸지
+    않아야 한다.
+    """
     x, y = position
     span = tile_span(zoom)
     size = TILE_SIZE * _SUPERSAMPLE
@@ -101,6 +108,8 @@ def render_tile(
         return None
     lon, lat = mercator_to_lonlat(left + (columns + 0.5) * step, top - (rows + 0.5) * step)
     located = locate(sheets, *wgs84_to_tokyo(lon, lat))
+    if move is not None:
+        located = move(located)
     drawn = located.sheet != NOT_DRAWN
     if not drawn.any():
         return None

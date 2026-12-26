@@ -11,6 +11,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from chigis.display import display_measure, display_measure_parts, display_score
+from chigis.zone import texts
 from chigis.zone.context import CellTable, ZoneContext
 from chigis.zone.models import (
     HERITAGE_TYPE_KEYS,
@@ -27,7 +28,7 @@ from chigis.zone.models import (
     UncertaintySummary,
 )
 from chigis.zone.overlay import CellOverlap
-from chigis.zone.texts import TERRAIN_LABELS, TYPE_NAMES
+from chigis.zone.texts import ZoneTexts
 
 
 def class_percents(parts: Sequence[float], total: float) -> list[float]:
@@ -93,14 +94,18 @@ def _environment(
 
 
 def _type(
-    key: HeritageTypeKey, cells: CellTable, overlap: CellOverlap, context: ZoneContext
+    key: HeritageTypeKey,
+    cells: CellTable,
+    overlap: CellOverlap,
+    context: ZoneContext,
+    wording: ZoneTexts,
 ) -> TypeSummary:
     rows, areas = overlap.indices, overlap.areas
     scores = cells.score_by_type[key][rows]
     classes = context.classes["risk"]
     return TypeSummary(
         key=key,
-        name=TYPE_NAMES[key],
+        name=wording.TYPE_NAMES[key],
         mean=_shown_mean(scores, areas),
         max=display_score(scores.max()),
         classes=_class_areas(_levels_of(scores, classes), areas, classes),
@@ -129,21 +134,23 @@ def _uncertainty(
     )
 
 
-def inside_summary(context: ZoneContext, overlap: CellOverlap) -> InsideSummary:
+def inside_summary(
+    context: ZoneContext, overlap: CellOverlap, wording: ZoneTexts = texts
+) -> InsideSummary:
     """구역과 겹친 분석 격자의 요약. 겹친 격자가 하나 이상 있어야 한다."""
     cells = context.cells
     return InsideSummary(
         area_m2=display_measure(overlap.total_m2),
         risk=_risk(cells, overlap, context),
         environment=_environment(cells, overlap, context),
-        types=[_type(key, cells, overlap, context) for key in HERITAGE_TYPE_KEYS],
+        types=[_type(key, cells, overlap, context, wording) for key in HERITAGE_TYPE_KEYS],
         confidence=_confidence(cells, overlap, context),
         uncertainty=_uncertainty(cells, overlap, context),
     )
 
 
 def surroundings_summary(
-    context: ZoneContext, overlap: CellOverlap, *, buffer_m: int
+    context: ZoneContext, overlap: CellOverlap, *, buffer_m: int, wording: ZoneTexts = texts
 ) -> SurroundingsSummary:
     """구역 바깥 띠의 요약. 분석한 육지가 없으면 면적이 0이고 지표는 `None`이다."""
     if not overlap.indices.size:
@@ -156,7 +163,7 @@ def surroundings_summary(
             confidence=None,
             uncertainty=None,
         )
-    inside = inside_summary(context, overlap)
+    inside = inside_summary(context, overlap, wording)
     return SurroundingsSummary(
         buffer_m=buffer_m,
         area_m2=inside.area_m2,
@@ -168,7 +175,9 @@ def surroundings_summary(
     )
 
 
-def terrain_summaries(context: ZoneContext, overlap: CellOverlap) -> list[TerrainSummary]:
+def terrain_summaries(
+    context: ZoneContext, overlap: CellOverlap, wording: ZoneTexts = texts
+) -> list[TerrainSummary]:
     """표고, 경사, 하천 거리의 면적 가중 평균과 범위. 겹친 격자가 하나 이상 있어야 한다."""
     cells = context.cells
     values_by_key = {
@@ -177,7 +186,7 @@ def terrain_summaries(context: ZoneContext, overlap: CellOverlap) -> list[Terrai
         "dist_water_m": cells.dist_water_m,
     }
     summaries = []
-    for key, name, unit in TERRAIN_LABELS:
+    for key, name, unit in wording.TERRAIN_LABELS:
         values = values_by_key[key][overlap.indices]
         low, high = float(values.min()), float(values.max())
         mean = float(np.clip(np.average(values, weights=overlap.areas), low, high))

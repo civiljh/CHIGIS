@@ -1,0 +1,74 @@
+# 블록 검증(chigis.risk.validation)
+무작위(면적 비율)	Random (share of area)
+근접도만 쓴 경우	Proximity only
+환경 유사도만 쓴 경우	Environmental similarity only
+입지 규칙을 뺀 경우	Without the siting rule
+{km}km 블록을 하나씩 빼고 다시 계산	Recalculated leaving out one {km} km block at a time
+구조를 고를 때 같은 유산을 사용했으므로 독립된 검증이 아니다.	The same heritage sites were used to choose the structure, so this is not an independent validation.
+지정유산만으로 확인했다. 지정되지 않은 유적을 얼마나 잘 찾는지는 알 수 없다.	Checked with designated heritage only. How well it finds undesignated archaeological sites is unknown.
+지정된 해는 발견된 해가 아니다. 이미 알려져 있던 유산이 나중에 지정된 경우가 많다.	The year of designation is not the year of discovery. Many heritage sites were known before they were designated.
+상위 {area}% 면적에서 전체 지수와 근접도만 쓴 결과의 차이는 {d}%p(90% 범위 {lo}~{hi}%p)다.	In the top {area}% of the area, the difference between the full index and proximity only is {d} percentage points (90% range {lo} to {hi}).
+범위가 0을 포함하므로 차이가 있다고 말할 수 없다.	The range includes 0, so we cannot say there is a difference.
+범위가 0보다 크므로 전체 지수가 근접도만 쓴 것보다 높다.	The range is above 0, so the full index is higher than proximity only.
+범위가 0보다 작으므로 전체 지수가 근접도만 쓴 것보다 낮다.	The range is below 0, so the full index is lower than proximity only.
+빠진 유산에서 {d}km 안에 알려진 유산이 하나도 없게 하면 전체 지수의 상위 {r}% 면적에 들어온 비율은 {v}%(90% 범위 {lo}–{hi}%)다.	When no known heritage is left within {d} km of the left-out sites, {v}% of them (90% range {lo} to {hi}%) fall in the top {r}% of the area by the full index.
+범위 전체가 무작위({r}%)보다 높다.	The whole range is above random ({r}%).
+범위 전체가 무작위({r}%)보다 낮다.	The whole range is below random ({r}%).
+범위가 무작위({r}%)를 포함하므로 무작위보다 낫다고 말할 수 없다.	The range includes random ({r}%), so we cannot say it is better than random.
+환경 유사도만 쓰면 완충 거리 {a}–{b}km에서 상위 {r}% 면적에 들어온 비율이 {x}%에서 {y}% 사이다.	With environmental similarity only, the share that falls in the top {r}% of the area is between {x}% and {y}% for buffers of {a}–{b} km.
+{year}년까지 지정된 {n}건만으로 계산하면 그 뒤에 지정된 {m}건 가운데 {p}%(90% 범위 {lo}–{hi}%)가 상위 {r}% 면적에 있었고, '매우 낮음'에는 {q}%가 있었다.	Calculating with only the {n} {n|site|sites} designated by {year}, {p}% (90% range {lo} to {hi}%) of the {m} {m|site|sites} designated later were in the top {r}% of the area, and {q}% were in 'Very low'.
+이 가운데 계산에 쓴 유산에서 {d}km 넘게 떨어진 {n}건은 {p}%(90% 범위 {lo}–{hi}%)가 상위 {r}% 면적에 있었고, '매우 낮음'에는 {q}%가 있었다.	Of these, for the {n} {n|site|sites} more than {d} km from the heritage used in the calculation, {p}% (90% range {lo} to {hi}%) were in the top {r}% of the area, and {q}% were in 'Very low'.
+# 모델 비교(chigis.compare)
+지금 방식(구간별 비율)	Current method (ratios by bin)
+랜덤 포레스트	Random Forest
+두 모델의 평균	Average of the two models
+유형마다 두 모델 백분위의 평균을 다시 백분위로	For each type, the average of the two models' percentiles, turned into percentiles again
+1km 완충에서 상위 15%와 65%의 차이가 90% 범위까지 모두 0보다 크고, 3km와 5km 완충의 네 면적 가운데 90% 범위가 모두 0보다 작은 항목이 없으면 다음 버전의 후보로 삼는다.	A model becomes a candidate for the next version if, with a 1 km buffer, the differences for the top 15% and 65% are above 0 across the whole 90% range, and none of the four areas with 3 km and 5 km buffers has a 90% range entirely below 0.
+{km}km 완충 상위 {area}% 면적: 차이 {d}%p(90% 범위 {lo}~{hi}%p)로 범위가 0을 포함한다.	{km} km buffer, top {area}% of the area: a difference of {d} percentage points (90% range {lo} to {hi}); the range includes 0.
+{km}km 완충 상위 {area}% 면적: 차이 {d}%p(90% 범위 {lo}~{hi}%p)로 범위가 모두 0보다 크다.	{km} km buffer, top {area}% of the area: a difference of {d} percentage points (90% range {lo} to {hi}); the whole range is above 0.
+{km}km 완충 상위 {area}% 면적: 차이 {d}%p(90% 범위 {lo}~{hi}%p)로 범위가 모두 0보다 작다.	{km} km buffer, top {area}% of the area: a difference of {d} percentage points (90% range {lo} to {hi}); the whole range is below 0.
+{a}km·{b}km 완충의 네 면적에 90% 범위가 모두 0보다 작은 항목이 없다.	No item in the four areas with {a} km and {b} km buffers has a 90% range entirely below 0.
+{km}km 완충, 전체 지수, 상위 {area}% 면적: {model:model}에서 지금 방식을 뺀 차이는 {d}%p(90% 범위 {lo}~{hi}%p)다.	{km} km buffer, full index, top {area}% of the area: {model} minus the current method is {d} percentage points (90% range {lo} to {hi}).
+범위가 0을 벗어나므로 지금 방식보다 높다.	The range excludes 0, so it is higher than the current method.
+범위가 0을 벗어나므로 지금 방식보다 낮다.	The range excludes 0, so it is lower than the current method.
+범위는 0을 벗어나지만 난수 시작값만 바꿔도 달라지는 폭({s}%p)보다 작아, 모델의 차이로 읽지 않는다.	The range excludes 0, but the difference is smaller than what changing only the random seed causes ({s} percentage points), so it is not read as a difference between models.
+{km}km 완충에서 난수 시작값만 바꿔도 전체 지수의 비율이 최대 {s}%p 달라졌다.	With a {km} km buffer, changing only the random seed moved the full-index share by up to {s} percentage points.
+90% 범위에는 이 흔들림이 들어 있지 않으므로, 이보다 작은 차이는 모델의 차이로 읽지 않는다.	The 90% range does not include this variation, so smaller differences are not read as differences between models.
+{km}km 완충의 {method:method}(모델 셋 × 면적 넷) {n}개 가운데 90% 범위가 0보다 큰 항목은 {h}개, 0보다 작은 항목은 {l}개, 0을 포함하는 항목은 {rest}개다.	Of the {n} items for the {method} with a {km} km buffer (three models × four areas), {h} {h|has|have} a 90% range above 0, {l} {l|has|have} a range below 0 and {rest} {rest|includes|include} 0.
+완충 {kms:numbers}km의 {method:method}(모델 셋 × 면적 넷 × 거리 넷) {n}개 가운데 90% 범위가 0보다 큰 항목은 {h}개, 0보다 작은 항목은 {l}개, 0을 포함하는 항목은 {rest}개다.	Of the {n} items for the {method} with buffers of {kms} km (three models × four areas × four distances), {h} {h|has|have} a 90% range above 0, {l} {l|has|have} a range below 0 and {rest} {rest|includes|include} 0.
+0을 포함하는 항목은 차이가 있다고 말할 수 없다.	For items that include 0, we cannot say there is a difference.
+0보다 큰 항목: {items:list}.	Items above 0: {items}.
+0보다 작은 항목: {items:list}.	Items below 0: {items}.
+{model:model} 완충 없음 상위 {area}%({v}%p)	{model}, no buffer, top {area}% ({v} pp)
+{model:model} 완충 {km}km 상위 {area}%({v}%p)	{model}, {km} km buffer, top {area}% ({v} pp)
+채택 기준을 충족한 모델: {models:list}.	Models that meet the adoption rule: {models}.
+충족해도 이번 분석의 지수는 바꾸지 않았다.	Even so, the index of this analysis was not changed.
+채택 기준을 충족한 모델은 없다.	No model meets the adoption rule.
+지수는 바꾸지 않았다.	The index was not changed.
+배경 격자는 유산이 없는 곳이 아니다. 조사되지 않았거나 알려지지 않은 유산이 섞여 있을 수 있다.	Background cells are not places without heritage. Unsurveyed or unknown heritage may be among them.
+모델 설정은 2026-12-20 시험에서 쓴 값이고, 그 시험의 결과를 본 뒤에 이 비교를 계획했으므로 완전히 새로운 검증이 아니다.	The model settings are those of the 2026-12-20 trial, and this comparison was planned after seeing its results, so it is not a completely new validation.
+구조를 고를 때 쓴 유산 {n}건으로 모델도 비교했다.	The models were also compared with the {n} heritage {n|site|sites} used to choose the structure.
+유산이 {b}개 블록에 몰려 있어 {p}% 범위가 넓다.	The heritage sites are clustered in {b} {b|block|blocks}, so the {p}% range is wide.
+세 모델을 여러 면적과 거리에서 견주었으므로 우연히 차이가 있는 것처럼 보이는 항목이 있을 수 있다.	Three models were compared over several areas and distances, so some items may seem different by chance.
+# 위성 임베딩 비교(chigis.embedding)
+둘레 값	Ring values
+자기 칸 값(참고)	Own-cell values (for reference)
+자기 칸 값은 지정유산이 이미 정비된 모습(봉분의 잔디, 주차장, 담장)을 배웠을 수 있어 참고로만 싣고 채택 기준을 적용하지 않는다.	Own-cell values may have learned what designated heritage already looks like after site work (grass on burial mounds, parking lots, walls), so they are shown for reference only and the adoption rule is not applied to them.
+남은 유산의 가중치 합(유산·배경 각각)	Sum of the weights of the remaining heritage (for heritage and background each)
+지금 위험도({version:text})의 환경 유사도. 바꾸지 않고 기준으로 쓴다.	Environmental similarity of the current risk ({version}). Used unchanged as the baseline.
+격자 중심에서 {a}m 초과 {b}m 이하인 화소의 평균 임베딩(지정·보호구역 제외)으로 다시 학습한 로지스틱 회귀.	Logistic regression retrained on the mean embedding of pixels more than {a} m and at most {b} m from the cell center (designated areas and protection zones excluded).
+격자(100m) 안 화소의 평균 임베딩(구역을 빼지 않음)으로 다시 학습한 로지스틱 회귀.	Logistic regression retrained on the mean embedding of pixels inside the cell (100 m), with no zones excluded.
+AlphaEarth Foundations Satellite Embedding(위성 임베딩)	AlphaEarth Foundations Satellite Embedding
+{km}km 완충의 {method:method}(둘레 값 × 면적 넷) {n}개 가운데 {i}% 범위가 0보다 큰 항목은 {h}개, 0보다 작은 항목은 {l}개, 0을 포함하는 항목은 {rest}개다.	Of the {n} items for the {method} with a {km} km buffer (ring values × four areas), {h} {h|has|have} a {i}% range above 0, {l} {l|has|have} a range below 0 and {rest} {rest|includes|include} 0.
+완충 {kms:numbers}km의 {method:method}(둘레 값 × 면적 넷 × 거리 넷) {n}개 가운데 {i}% 범위가 0보다 큰 항목은 {h}개, 0보다 작은 항목은 {l}개, 0을 포함하는 항목은 {rest}개다.	Of the {n} items for the {method} with buffers of {kms} km (ring values × four areas × four distances), {h} {h|has|have} a {i}% range above 0, {l} {l|has|have} a range below 0 and {rest} {rest|includes|include} 0.
+완충 {km}km 상위 {area}%({v}%p)	{km} km buffer, top {area}% ({v} pp)
+자기 칸 값(참고)의 {km}km 완충 전체 지수 차이는 상위 {a1}% {d1}%p(90% 범위 {lo1}~{hi1}%p), 상위 {a2}% {d2}%p(90% 범위 {lo2}~{hi2}%p)다.	Own-cell values (for reference), full-index difference with a {km} km buffer: top {a1}%: {d1} percentage points (90% range {lo1} to {hi1}); top {a2}%: {d2} percentage points (90% range {lo2} to {hi2}).
+판정에는 쓰지 않는다.	Not used for the decision.
+둘레 값은 채택 기준을 충족한다.	The ring values meet the adoption rule.
+둘레 값은 채택 기준을 충족하지 않는다.	The ring values do not meet the adoption rule.
+위성 임베딩은 2021년의 모습이며 유산이 만들어진 때의 환경이 아니다.	Satellite embeddings show 2021, not the environment when the heritage was made.
+지정·보호구역 밖에 있는 주차장·상가 같은 정비 흔적이 둘레 값에 남을 수 있다.	Traces of site work outside designated areas and protection zones, such as parking lots and shops, may remain in the ring values.
+임베딩의 64개 값은 하나씩 뜻을 설명할 수 없어 위험도의 근거로 보여 줄 수 없다.	The 64 embedding values cannot be explained one by one, so they cannot be shown as evidence for risk.
+구조를 고를 때 쓴 유산 {n}건으로 비교했다.	Compared with the {n} heritage {n|site|sites} used to choose the structure.
+여러 면적과 거리를 보았으므로 우연히 차이가 있는 것처럼 보이는 항목이 있을 수 있다.	Several areas and distances were examined, so some items may seem different by chance.
+배경 격자는 블록마다 한 번 뽑았으며, 뽑기에 따른 흔들림은 {p}% 범위에 들어 있지 않다.	Background cells were drawn once per block, and the variation from that draw is not included in the {p}% range.

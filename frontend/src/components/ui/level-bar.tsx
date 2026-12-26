@@ -1,6 +1,8 @@
 import { useId } from "react";
 import type { ClassShare, MetricKey } from "@/lib/api";
 import { formatPercent } from "@/lib/format";
+import { useLanguage } from "@/lib/i18n/language";
+import { mixedText } from "@/lib/i18n/mixed-text";
 import { PRINT_COLORS, levelFill } from "./fill";
 import { LevelSwatch } from "./level-swatch";
 
@@ -17,10 +19,11 @@ export interface LevelBarProps {
  */
 export function LevelBar({ metric, shares, label }: LevelBarProps) {
   const labelId = useId();
+  const language = useLanguage();
   return (
     <div>
       <p id={labelId} className="m-0 mb-1">
-        {label}
+        {mixedText(label, language)}
       </p>
       <div data-part="bar" aria-hidden="true" className="flex h-3 gap-0.5 overflow-hidden rounded-[2px] bg-surface">
         {shares
@@ -37,7 +40,7 @@ export function LevelBar({ metric, shares, label }: LevelBarProps) {
         {shares.map((share) => (
           <li key={share.level} className="flex items-center gap-1">
             <LevelSwatch metric={metric} level={share.level} />
-            <span>{share.label}</span>{" "}
+            <span>{mixedText(share.label, language)}</span>{" "}
             <span className="tabular-nums text-ink-2">{formatPercent(share.percent)}</span>
           </li>
         ))}

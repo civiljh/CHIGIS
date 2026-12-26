@@ -1,6 +1,6 @@
 /** 그린 구역 가운데 얼마를 분석했는지. 구역 화면과 보고서가 같은 함수를 쓴다. */
 import type { ZoneInfo } from "@/lib/api";
-import { zoneMessages } from "./messages.ko";
+import { zoneMessages } from "./messages";
 
 export interface AnalyzedShare {
   /** "100%", "49.9%", "0.1% 미만" */
@@ -24,7 +24,8 @@ export function analyzedShare(zone: AreaFields): AnalyzedShare {
   const total = Math.max(1, Math.round(zone.area_m2 * 10));
   const perMille = Math.min(999, Math.floor((analyzed * 1000) / total));
 
-  const percent = perMille === 0 && analyzed > 0 ? "0.1% 미만" : `${(perMille / 10).toFixed(1)}%`;
+  const percent =
+    perMille === 0 && analyzed > 0 ? zoneMessages.result.underTenthPercent : `${(perMille / 10).toFixed(1)}%`;
   return {
     percent,
     sentence: zoneMessages.result.analyzedSentence(percent),

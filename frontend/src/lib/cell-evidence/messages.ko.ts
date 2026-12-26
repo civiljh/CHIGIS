@@ -1,8 +1,10 @@
+import { withDirectionParticle, withObjectParticle } from "@/lib/i18n/particles";
+
 /**
  * 격자 점수의 근거 화면과 검증 방법 안내의 문구.
  * 용어 기준: docs/KNOWN_LIMITATIONS.md, docs/DECISIONS/0004-risk-index.md
  */
-export const evidenceMessages = {
+export const evidenceKo = {
   heading: "점수의 근거",
 
   /** 선택한 격자 요약의 격자 ID 옆 */
@@ -29,7 +31,7 @@ export const evidenceMessages = {
   types: {
     listLabel: "유산 유형별 점수",
     show: "근거 보기",
-    average: (names: string) => `${names} 같은 비중으로 평균한 뒤 경주시 안의 순위로 바꾼 값입니다.`,
+    average: (names: string) => `${withObjectParticle(names)} 같은 비중으로 평균한 뒤 경주시 안의 순위로 바꾼 값입니다.`,
     single: (name: string) => `${name}만으로 계산해 경주시 안의 순위로 바꾼 값입니다.`,
     smallSample: (count: string) => `지정유산이 ${count}건뿐이라 거리만으로 계산했습니다.`,
     rankOnly: "점수는 경주시 안의 순위입니다.",
@@ -142,8 +144,7 @@ export const evidenceMessages = {
     heading: "기계학습 모델로 바꿔 본 결과",
     /** 접혀 있을 때도 보이는 짧은 말 */
     summary: "위험도에 쓰지 않음",
-    /** `models`는 조사까지 붙인 모델 이름들 */
-    replaced: (models: string) => `환경 유사도를 ${models} 바꿔 같은 방법으로 확인했습니다.`,
+    replaced: (models: string) => `환경 유사도를 ${withDirectionParticle(models)} 바꿔 같은 방법으로 확인했습니다.`,
     notUsed: "지금 보이는 위험도에는 이 모델들을 쓰지 않았습니다.",
     scope: (buffer: string) => `아래 두 표는 숨긴 유산에서 ${buffer} 안에 있는 유산까지 빼고 계산한 전체 지수의 결과입니다.`,
     noTables: (buffer: string) => `숨긴 유산에서 ${buffer} 안에 있는 유산까지 빼고 계산한 결과가 없어 표를 보일 수 없습니다.`,
@@ -153,6 +154,9 @@ export const evidenceMessages = {
       captured: (interval: string) => `비율과 ${interval}% 범위`,
       difference: (interval: string) => `지금 방식과의 차이(%p)와 ${interval}% 범위`,
     },
+    /** 부호를 붙인 차이. 음수가 섞이므로 `–`가 아니라 `~`로 잇는다. */
+    points: (value: string) => `${value}%p`,
+    pointsRange: (low: string, high: string) => `${low}~${high}%p`,
     baseline: "기준",
     noDifference: "차이가 있다고 말할 수 없음",
     spread:

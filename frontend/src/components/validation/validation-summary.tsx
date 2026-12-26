@@ -1,7 +1,7 @@
 import { Section } from "@/components/ui";
 import type { Captured, Validation } from "@/lib/api";
 import { bufferText } from "@/lib/cell-evidence/format";
-import { evidenceMessages } from "@/lib/cell-evidence/messages.ko";
+import { evidenceMessages } from "@/lib/cell-evidence/messages";
 import {
   DISTANCE_AREA_PERCENT,
   comparisonName,
@@ -18,6 +18,9 @@ const TABLE = "w-full table-fixed border-collapse text-left tabular-nums";
 const CAPTION = "mb-1 text-left text-[13px] text-ink-2";
 const COLUMN = "py-1 pr-3 align-bottom text-[13px] font-normal text-ink-2";
 const CELL = "py-1 pr-1 align-top";
+
+/** 항목 안의 작은 제목. 항목 제목보다 한 단계 아래다. */
+type Subheading = "h4" | "h5";
 
 function Missing() {
   return (
@@ -40,11 +43,11 @@ function CapturedValue({ captured }: { captured: Captured | null }) {
   );
 }
 
-function AreaTable({ validation }: { validation: Validation }) {
+function AreaTable({ validation, subheading: Subheading }: { validation: Validation; subheading: Subheading }) {
   const { columns } = messages;
   return (
     <div>
-      <h4 className={HEADING}>{messages.mainHeading}</h4>
+      <Subheading className={HEADING}>{messages.mainHeading}</Subheading>
       <table className={TABLE}>
         <caption className={CAPTION}>{messages.mainCaption(formatCount(validation.interval_percent))}</caption>
         <thead>
@@ -87,12 +90,12 @@ function AreaTable({ validation }: { validation: Validation }) {
 }
 
 /** 가까이에 알려진 유산이 없는 상황. 전체 지수가 무작위보다 낮아지는 거리를 글자로 표시한다. */
-function DistanceTable({ validation }: { validation: Validation }) {
+function DistanceTable({ validation, subheading: Subheading }: { validation: Validation; subheading: Subheading }) {
   const { columns } = messages;
   const random = formatPercent(DISTANCE_AREA_PERCENT);
   return (
     <div>
-      <h4 className={HEADING}>{messages.farHeading}</h4>
+      <Subheading className={HEADING}>{messages.farHeading}</Subheading>
       <table className={TABLE}>
         <caption className={CAPTION}>
           {messages.farCaption(`${DISTANCE_AREA_PERCENT}%`, formatCount(validation.interval_percent))}
@@ -134,11 +137,11 @@ function DistanceTable({ validation }: { validation: Validation }) {
   );
 }
 
-function TextList({ heading, items }: { heading: string; items: readonly string[] }) {
+function TextList({ heading, subheading: Subheading, items }: { heading: string; subheading: Subheading; items: readonly string[] }) {
   if (items.length === 0) return null;
   return (
     <div>
-      <h4 className={HEADING}>{heading}</h4>
+      <Subheading className={HEADING}>{heading}</Subheading>
       <ul className="m-0 list-disc space-y-1 pl-5">
         {items.map((item) => (
           <li key={item}>{item}</li>
@@ -148,10 +151,11 @@ function TextList({ heading, items }: { heading: string; items: readonly string[
   );
 }
 
-/** "안내" 패널의 한 묶음: 이 분석이 얼마나 맞는지 확인한 방법과 결과 */
-export function ValidationSummary({ validation }: { validation: Validation | null }) {
+/** "정보" 패널의 "한계점" 항목: 이 분석이 얼마나 맞는지 확인한 방법과 결과. `level`은 이 항목의 제목 단계 */
+export function ValidationSummary({ validation, level = 3 }: { validation: Validation | null; level?: 3 | 4 }) {
+  const subheading: Subheading = level === 3 ? "h4" : "h5";
   return (
-    <Section heading={messages.heading}>
+    <Section heading={messages.heading} level={level}>
       {validation === null ? (
         <p className="m-0">{messages.notDone}</p>
       ) : (
@@ -163,10 +167,10 @@ export function ValidationSummary({ validation }: { validation: Validation | nul
               </p>
             ))}
           </div>
-          <AreaTable validation={validation} />
-          <DistanceTable validation={validation} />
-          <TextList heading={messages.findings} items={validation.findings} />
-          <TextList heading={messages.caveats} items={validation.caveats} />
+          <AreaTable validation={validation} subheading={subheading} />
+          <DistanceTable validation={validation} subheading={subheading} />
+          <TextList heading={messages.findings} items={validation.findings} subheading={subheading} />
+          <TextList heading={messages.caveats} items={validation.caveats} subheading={subheading} />
         </div>
       )}
     </Section>

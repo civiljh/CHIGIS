@@ -6,12 +6,13 @@
 - 문장 안의 면적은 응답에 실리는 값(0.1㎡로 반올림)의 소수점 아래를 버린 정수다. 화면도 같은
   값을 버려 보여 주므로 문장과 화면의 면적이 같다. 3만㎡ 기준도 이 값으로 판정해 "30,000㎡로
   3만㎡보다 좁다" 같은 모순이 생기지 않는다(`zone.checks`).
+- 영어판은 `zone.texts_en`이며 같은 이름과 인자를 쓴다(`ZoneTexts`). 문구를 바꾸면 함께 바꾼다.
 """
 
 import math
 from collections.abc import Mapping, Sequence
 from datetime import date
-from typing import Final
+from typing import Final, Protocol
 
 from chigis.display import display_measure, display_score
 from chigis.zone.designation import HeritageKind
@@ -118,14 +119,14 @@ FAR_FROM_KNOWN_SITES_MESSAGE: Final = (
     "확인하세요."
 )
 
-_LISTED_HERITAGE_LIMIT: Final = 5
+LISTED_HERITAGE_LIMIT: Final = 5
 
 
-def _whole(value: float) -> str:
+def whole_area(value: float) -> str:
     return f"{math.floor(display_measure(value)):,}"
 
 
-def _percent(value: float) -> str:
+def share_percent(value: float) -> str:
     # 등급표에서 더한 비율은 이미 소수 첫째 자리다. 표에 없는 비율은 점수처럼 버려야 50.06%를
     # "50.1%"로 부풀리지 않는다.
     return f"{display_score(value):.1f}"
@@ -134,14 +135,14 @@ def _percent(value: float) -> str:
 def format_heritage_list(items: Sequence[tuple[str, str]]) -> str:
     """(이름, 종목) 목록을 "이름(종목), …"으로 쓰고, 많으면 앞의 다섯 건만 보여 준다."""
     shown = ", ".join(
-        f"{name}({designation})" for name, designation in items[:_LISTED_HERITAGE_LIMIT]
+        f"{name}({designation})" for name, designation in items[:LISTED_HERITAGE_LIMIT]
     )
-    rest = len(items) - _LISTED_HERITAGE_LIMIT
+    rest = len(items) - LISTED_HERITAGE_LIMIT
     return f"{shown} 외 {rest}건" if rest > 0 else shown
 
 
 def area_threshold_detail(area_m2: float, *, may_apply: bool) -> str:
-    whole = _whole(area_m2)
+    whole = whole_area(area_m2)
     if may_apply:
         return (
             f"그린 구역이 {whole}㎡로 3만㎡ 이상입니다. "
@@ -221,15 +222,15 @@ def recommendation_note_consult(listing: str) -> str:
 
 def recommendation_note_high(label: str, percent: float) -> str:
     return (
-        f"'{label}' 이상 구간이 분석한 구역의 {_percent(percent)}%로, 기준(25% 이상)에 해당합니다. "
-        + _CRITERIA_NOTE
+        f"'{label}' 이상 구간이 분석한 구역의 {share_percent(percent)}%로, "
+        "기준(25% 이상)에 해당합니다. " + _CRITERIA_NOTE
     )
 
 
 def recommendation_note_middle(label: str, percent: float) -> str:
     return (
-        f"'{label}' 이상 구간이 분석한 구역의 {_percent(percent)}%로, 기준(50% 이상)에 해당합니다. "
-        + _CRITERIA_NOTE
+        f"'{label}' 이상 구간이 분석한 구역의 {share_percent(percent)}%로, "
+        "기준(50% 이상)에 해당합니다. " + _CRITERIA_NOTE
     )
 
 
@@ -237,8 +238,8 @@ def recommendation_note_none(
     high_label: str, high_percent: float, middle_label: str, middle_percent: float
 ) -> str:
     return (
-        f"'{high_label}' 이상 구간은 {_percent(high_percent)}%, '{middle_label}' 이상 구간은 "
-        f"{_percent(middle_percent)}%로 기준(각각 25%, 50%)에 못 미칩니다. " + _CRITERIA_NOTE
+        f"'{high_label}' 이상 구간은 {share_percent(high_percent)}%, '{middle_label}' 이상 구간은 "
+        f"{share_percent(middle_percent)}%로 기준(각각 25%, 50%)에 못 미칩니다. " + _CRITERIA_NOTE
     )
 
 
@@ -247,7 +248,7 @@ def recommendation_note_weak_data(
 ) -> str:
     return (
         f"신뢰도가 '{confidence_label}' 이하이거나 불확실성이 '{uncertainty_label}' 이상인 면적이 "
-        f"분석한 구역의 {_percent(percent)}%입니다. 자료가 부족해 현장 확인이 더 중요합니다."
+        f"분석한 구역의 {share_percent(percent)}%입니다. 자료가 부족해 현장 확인이 더 중요합니다."
     )
 
 
@@ -260,7 +261,7 @@ def warning_smaller_than_cell() -> str:
 
 def warning_partly_water(excluded_m2: float) -> str:
     return (
-        f"구역에 분석하지 않은 수면이 {_whole(excluded_m2)}㎡ 있습니다. "
+        f"구역에 분석하지 않은 수면이 {whole_area(excluded_m2)}㎡ 있습니다. "
         "이 면적은 분석에서 빠졌으며, 수면이라 분석하지 않았다는 뜻일 뿐 "
         "유산이 없다는 뜻이 아닙니다."
     )
@@ -270,7 +271,8 @@ def warning_partly_outside(outside_m2: float, *, percent: float) -> str:
     # 분석한 땅이 조금이라도 있으면 "100.0%가 밖"이라고 쓰지 않는다.
     share = "99.9% 초과" if percent >= 100 else f"{percent:.1f}%"
     return (
-        f"구역의 {_whole(outside_m2)}㎡({share})가 분석 범위(경주시) 밖에 있어 안쪽만 분석했습니다."
+        f"구역의 {whole_area(outside_m2)}㎡({share})가 분석 범위(경주시) 밖에 있어 "
+        "안쪽만 분석했습니다."
     )
 
 
@@ -279,5 +281,69 @@ def warning_excavation_exceeds(*, requested_m2: float, land_m2: float) -> str:
     # 문장이라 앞의 수가 언제나 크다.
     return (
         f"입력한 굴착 면적(건축면적 + 도로·기반시설 면적) {math.ceil(requested_m2):,}㎡가 분석한 "
-        f"육지 {_whole(land_m2)}㎡보다 넓어 육지 면적으로 줄여서 계산했습니다."
+        f"육지 {whole_area(land_m2)}㎡보다 넓어 육지 면적으로 줄여서 계산했습니다."
     )
+
+
+class ZoneTexts(Protocol):
+    """구역 분석이 쓰는 문구 모듈(`zone.texts`, `zone.texts_en`)의 모양.
+
+    상수는 읽기만 하므로 속성으로 적는다(길이가 정해진 튜플도 맞는다).
+    """
+
+    @property
+    def CHECK_TITLES(self) -> Mapping[CheckKey, str]: ...  # noqa: N802
+    @property
+    def TYPE_NAMES(self) -> Mapping[HeritageTypeKey, str]: ...  # noqa: N802
+    @property
+    def TERRAIN_LABELS(self) -> tuple[tuple[TerrainKey, str, str], ...]: ...  # noqa: N802
+    @property
+    def PERMIT_CULTURAL(self) -> str: ...  # noqa: N802
+    @property
+    def PERMIT_REGISTERED(self) -> str: ...  # noqa: N802
+    @property
+    def PERMIT_MIXED(self) -> str: ...  # noqa: N802
+    @property
+    def RECOMMENDATION_TEXTS(self) -> Mapping[RecommendationKey, str]: ...  # noqa: N802
+    @property
+    def LAW_AREA_THRESHOLD(self) -> tuple[LawLink, ...]: ...  # noqa: N802
+    @property
+    def LAW_DESIGNATED_OVERLAP(self) -> Mapping[HeritageKind, LawLink]: ...  # noqa: N802
+    @property
+    def LAW_PRESERVATION(self) -> Mapping[HeritageKind, LawLink]: ...  # noqa: N802
+    @property
+    def LAW_PRESERVATION_DIAGNOSIS(self) -> LawLink: ...  # noqa: N802
+    @property
+    def LAW_BURIED_HERITAGE(self) -> tuple[LawLink, ...]: ...  # noqa: N802
+    @property
+    def FAR_FROM_KNOWN_SITES_MESSAGE(self) -> str: ...  # noqa: N802
+
+    def format_heritage_list(self, items: Sequence[tuple[str, str]]) -> str: ...
+    def area_threshold_detail(self, area_m2: float, *, may_apply: bool) -> str: ...
+    def designated_overlap_detail(
+        self, *, count: int, listing: str, permit: str, unknown_designations: Sequence[str]
+    ) -> str: ...
+    def designated_overlap_none_detail(self) -> str: ...
+    def preservation_detail_applies(
+        self,
+        *,
+        count: int,
+        listing: str,
+        registered_nearby: int,
+        unknown_designations: Sequence[str] = ...,
+    ) -> str: ...
+    def preservation_detail_none(self, *, registered_nearby: int) -> str: ...
+    def buried_heritage_detail(self) -> str: ...
+    def recommendation_note_consult(self, listing: str) -> str: ...
+    def recommendation_note_high(self, label: str, percent: float) -> str: ...
+    def recommendation_note_middle(self, label: str, percent: float) -> str: ...
+    def recommendation_note_none(
+        self, high_label: str, high_percent: float, middle_label: str, middle_percent: float
+    ) -> str: ...
+    def recommendation_note_weak_data(
+        self, confidence_label: str, uncertainty_label: str, percent: float
+    ) -> str: ...
+    def warning_smaller_than_cell(self) -> str: ...
+    def warning_partly_water(self, excluded_m2: float) -> str: ...
+    def warning_partly_outside(self, outside_m2: float, *, percent: float) -> str: ...
+    def warning_excavation_exceeds(self, *, requested_m2: float, land_m2: float) -> str: ...

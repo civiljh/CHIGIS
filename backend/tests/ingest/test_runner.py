@@ -20,15 +20,19 @@ ATTRIBUTES = "khs_heritage_attributes"
 OSM = "osm_gyeongju"
 DEM = "cop_dem_glo30"
 LANDCOVER = "esa_worldcover_2021"
+JUSO = "juso_addresses"
+BUILDING_POINTS = "sbiz_building_points"
+ROAD_LINES = "osm_roads"
 HISTORY = "stanford_topo50k_1936"
+EMBEDDING = "aef_embeddings_2021"
 # 뒤 데이터셋이 앞 결과를 쓴다: 속성은 경계의 유산 코드를, OSM의 겹침 검사는 국가유산 경계를,
-# 래스터는 OSM 경계의 범위를 쓴다.
-ALL = [BOUNDARY, ATTRIBUTES, OSM, DEM, LANDCOVER]
+# 래스터는 OSM 경계의 범위를, 주소 찾기 자료는 OSM 경계와 주소 목록을 쓴다.
+ALL = [BOUNDARY, ATTRIBUTES, OSM, DEM, LANDCOVER, JUSO, BUILDING_POINTS, ROAD_LINES]
 
 
 @pytest.fixture
 def rig(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Rig]:
-    # 실행 시험은 국가유산청 두 데이터셋으로 한다. 다섯 데이터셋은 test_fetch_all.py에서 한다.
+    # 실행 시험은 국가유산청 두 데이터셋으로 한다. 여덟 데이터셋은 test_fetch_all.py에서 한다.
     khs_only = tuple(spec for spec in REGISTRY if spec.dataset_id in (BOUNDARY, ATTRIBUTES))
     monkeypatch.setattr(runner, "REGISTRY", khs_only)
     made = make_rig(tmp_path, build_world())
@@ -37,8 +41,8 @@ def rig(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Rig]:
 
 
 def test_registry_lists_every_dataset_after_what_it_depends_on() -> None:
-    assert [spec.dataset_id for spec in REGISTRY] == [*ALL, HISTORY]
-    assert [spec.dataset_id for spec in REGISTRY if spec.optional] == [HISTORY]
+    assert [spec.dataset_id for spec in REGISTRY] == [*ALL, HISTORY, EMBEDDING]
+    assert [spec.dataset_id for spec in REGISTRY if spec.optional] == [HISTORY, EMBEDDING]
 
 
 def test_select_specs_keeps_registry_order_and_drops_duplicates() -> None:

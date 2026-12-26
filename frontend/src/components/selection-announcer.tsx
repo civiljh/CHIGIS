@@ -1,5 +1,5 @@
 import { formatScore } from "@/lib/format";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 import { useMapStore, type SelectionState } from "@/lib/store";
 
 /** 세 지표를 합치지 않고 따로 읽는다. */

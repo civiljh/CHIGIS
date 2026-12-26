@@ -2,11 +2,13 @@
 import type * as MapLibre from "maplibre-gl";
 import type { LayerSpecification, MapOptions, StyleSpecification } from "maplibre-gl";
 import type { Bounds, Meta, PolygonGeometry } from "@/lib/api";
+import { currentLanguage } from "@/lib/i18n/language";
 import { AnalysisLayers } from "@/lib/map/analysis-layers";
 import { createBlankStyle, loadBasemapStyle, type StyleJson } from "@/lib/map/basemap-style";
 import { BASEMAP_STYLE_URL, MAP_FONT_FAMILY } from "@/lib/map/config";
 import { findLabelLayerId } from "@/lib/map/controller";
 import { warmUpMapFont } from "@/lib/map/font";
+import { loadHeritageNames } from "@/lib/map/heritage-names";
 import { DEFAULT_OPACITY, LAYER_IDS, REFERENCE_COLORS, type LayerState } from "@/lib/map/layer-specs";
 import { registerPmtiles } from "@/lib/map/pmtiles";
 import { MAP_PICTURE, pictureBounds, scaleBar, type ScaleBar } from "@/lib/report/map-picture";
@@ -47,6 +49,8 @@ export interface MapImageDeps {
 export const MAP_TIMEOUT_MS = 20_000;
 /** 배경지도를 기다리는 시간. 이때까지 배경지도만 오지 않으면 단색 배경에 다시 그려 남은 시간 안에 끝낸다. */
 export const BASEMAP_WAIT_MS = 12_000;
+/** 영어 그림에서 유산의 영어 이름을 기다리는 시간. 넘으면 원래 이름으로 그린다(그림이 통째로 빠지지 않게). */
+export const NAMES_WAIT_MS = 8_000;
 
 const ZONE_SOURCE = "chigis-report-zone";
 const ZONE_LINE = "chigis-report-zone-line";
@@ -301,6 +305,15 @@ function visibleDelay(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
+/** `task`가 끝나거나, 취소되거나, 화면에 보이는 동안 `ms`가 지나면 풀린다. */
+function settledWithin(task: Promise<void>, ms: number, signal: AbortSignal): Promise<void> {
+  const cancelled = new Promise<void>((resolve) => {
+    if (signal.aborted) resolve();
+    else signal.addEventListener("abort", () => resolve(), { once: true });
+  });
+  return Promise.race([task, visibleDelay(ms, signal), cancelled]);
+}
+
 const importMapLibre = (): Promise<ReportMapLibre> => import("maplibre-gl");
 
 async function draw(request: MapImageRequest, signal: AbortSignal, deps: MapImageDeps): Promise<MapImage> {
@@ -318,6 +331,9 @@ async function draw(request: MapImageRequest, signal: AbortSignal, deps: MapImag
   const basemapWaitOver = visibleDelay(BASEMAP_WAIT_MS, signal);
   // 그림은 한 번만 뜨므로 글꼴을 먼저 받는다. 배경지도가 없어도 지정유산 이름은 그린다.
   const fontReady = (deps.warmUpFont ?? warmUpMapFont)().catch(() => undefined);
+  // 영어 그림의 유산 이름표도 한 번에 그려야 하므로 레이어를 만들기 전에 영어 이름을 받는다. 받지 못하면 원래 이름이다.
+  const namesReady =
+    currentLanguage() === "en" ? settledWithin(loadHeritageNames(), NAMES_WAIT_MS, signal) : undefined;
   let style: StyleJson | null = null;
   try {
     style = await (deps.loadStyle ?? loadBasemapStyle)(BASEMAP_STYLE_URL, { signal });
@@ -325,6 +341,8 @@ async function draw(request: MapImageRequest, signal: AbortSignal, deps: MapImag
     if (!signal.aborted) console.warn("배경지도를 받지 못했습니다.", error);
   }
   await fontReady;
+  await namesReady;
+  if (signal.aborted) return failed("load");
 
   if (style) {
     const result = await paint(maplibre, style, request, signal, basemapWaitOver);

@@ -25,6 +25,7 @@ ZONE_NAMES: Final = {"designated": "지정구역", "protection": "보호구역"}
 NOT_CHECKED: Final = (
     "표고·토지피복: 판이 정해진 파일이라 바뀌지 않습니다.",
     "행정경계·하천(OpenStreetMap): 저장소에 둔 사본(data/snapshots/)을 쓰므로 확인하지 않습니다.",
+    "주소 찾기 자료(주소·건물 위치·도로): 저장소에 둔 사본을 쓰므로 확인하지 않습니다.",
 )
 # 화면에 한 종류를 이보다 많이 적지 않는다. 전부는 latest.json에 있다.
 MAX_LINES: Final = 50

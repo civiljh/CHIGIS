@@ -6,6 +6,7 @@ import type { DevelopmentType, PolygonGeometry } from "@/lib/api";
 // 응답 확인 함수는 `@/lib/api`가 내보내지 않아 모듈에서 바로 가져온다.
 import { checkZoneAnalysis } from "@/lib/api/check-zone";
 import { dateText, fail, list, nullable, num, object, oneOf, sized, text, type Check } from "@/lib/api/validate";
+import type { Language } from "@/lib/i18n/language";
 import { isDevelopmentType } from "@/lib/zone/conditions";
 import type { ZoneReportInput } from "@/lib/zone/report-input";
 
@@ -20,7 +21,8 @@ const ID_PATTERN = new RegExp(`^[${ID_ALPHABET}]{${ID_LENGTH}}$`);
 export type ReportStorage = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 
 export type StoredReport =
-  | { status: "ready"; input: ZoneReportInput; createdAt: string }
+  /** `language`는 분석을 받은 언어다. 없으면(예전에 저장한 것) 한국어다. */
+  | { status: "ready"; input: ZoneReportInput; createdAt: string; language?: Language | undefined }
   | { status: "missing" }
   | { status: "broken" };
 
@@ -40,17 +42,18 @@ export function reportIdFromHash(hash: string): string | null {
 
 const storageKey = (id: string) => `${REPORT_KEY_PREFIX}${id}`;
 
-/** 저장하지 못하면 `false`. `createdAt`은 문서를 만든 시각이 된다. */
+/** 저장하지 못하면 `false`. `createdAt`은 문서를 만든 시각, `language`는 분석의 서버 문장을 받은 언어다. */
 export function saveReport(
   storage: ReportStorage | null,
   id: string,
   input: ZoneReportInput,
   createdAt: string,
+  language?: Language,
 ): boolean {
   if (storage === null) return false;
   const key = storageKey(id);
   try {
-    storage.setItem(key, JSON.stringify({ version: VERSION, createdAt, input }));
+    storage.setItem(key, JSON.stringify({ version: VERSION, createdAt, language, input }));
   } catch {
     return false;
   }
@@ -120,6 +123,7 @@ const version: Check<typeof VERSION> = (value, path) => (value === VERSION ? VER
 const storedReport = object({
   version,
   createdAt: dateText,
+  language: optional(oneOf("en", "ko")),
   input: object({
     zone: object({ name: text, geometry: polygon }),
     request: zoneRequest,
@@ -137,8 +141,8 @@ export function readReport(storage: ReportStorage | null, id: string | null): St
   }
   if (raw === null) return { status: "missing" };
   try {
-    const { input, createdAt } = storedReport(JSON.parse(raw), "");
-    return { status: "ready", input, createdAt };
+    const { input, createdAt, language } = storedReport(JSON.parse(raw), "");
+    return { status: "ready", input, createdAt, language };
   } catch {
     return { status: "broken" };
   }

@@ -1,0 +1,3406 @@
+{
+ "version": 1,
+ "prefixes": [
+  "경주",
+  "신라",
+  "전"
+ ],
+ "heritage_names": {
+  "전홍유후설총묘": [
+   "person:설총"
+  ],
+  "금곡사지원광법사부도탑": [
+   "temple:금곡사",
+   "person:원광"
+  ]
+ },
+ "entities": [
+  {
+   "id": "person:혁거세왕",
+   "kind": "person",
+   "name": "혁거세왕",
+   "forms": [
+    {
+     "text": "혁거세왕"
+    },
+    {
+     "text": "박혁거세"
+    },
+    {
+     "text": "혁거세"
+    },
+    {
+     "text": "혁거세거서간"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": -57
+  },
+  {
+   "id": "person:남해왕",
+   "kind": "person",
+   "name": "남해왕",
+   "forms": [
+    {
+     "text": "남해왕"
+    },
+    {
+     "text": "남해차차웅"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 4
+  },
+  {
+   "id": "person:유리왕",
+   "kind": "person",
+   "name": "유리왕",
+   "forms": [
+    {
+     "text": "유리왕"
+    },
+    {
+     "text": "유리이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 24
+  },
+  {
+   "id": "person:탈해왕",
+   "kind": "person",
+   "name": "탈해왕",
+   "forms": [
+    {
+     "text": "탈해왕"
+    },
+    {
+     "text": "석탈해"
+    },
+    {
+     "text": "탈해이사금"
+    },
+    {
+     "text": "탈해"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 57
+  },
+  {
+   "id": "person:파사왕",
+   "kind": "person",
+   "name": "파사왕",
+   "forms": [
+    {
+     "text": "파사왕"
+    },
+    {
+     "text": "파사이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 80
+  },
+  {
+   "id": "person:지마왕",
+   "kind": "person",
+   "name": "지마왕",
+   "forms": [
+    {
+     "text": "지마왕"
+    },
+    {
+     "text": "지마이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 112
+  },
+  {
+   "id": "person:일성왕",
+   "kind": "person",
+   "name": "일성왕",
+   "forms": [
+    {
+     "text": "일성왕"
+    },
+    {
+     "text": "일성이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 134
+  },
+  {
+   "id": "person:아달라왕",
+   "kind": "person",
+   "name": "아달라왕",
+   "forms": [
+    {
+     "text": "아달라왕"
+    },
+    {
+     "text": "아달라이사금"
+    },
+    {
+     "text": "아달라"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 154
+  },
+  {
+   "id": "person:벌휴왕",
+   "kind": "person",
+   "name": "벌휴왕",
+   "forms": [
+    {
+     "text": "벌휴왕"
+    },
+    {
+     "text": "벌휴이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 184
+  },
+  {
+   "id": "person:내해왕",
+   "kind": "person",
+   "name": "내해왕",
+   "forms": [
+    {
+     "text": "내해왕"
+    },
+    {
+     "text": "내해이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 196
+  },
+  {
+   "id": "person:조분왕",
+   "kind": "person",
+   "name": "조분왕",
+   "forms": [
+    {
+     "text": "조분왕"
+    },
+    {
+     "text": "조분이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 230
+  },
+  {
+   "id": "person:첨해왕",
+   "kind": "person",
+   "name": "첨해왕",
+   "forms": [
+    {
+     "text": "첨해왕"
+    },
+    {
+     "text": "첨해이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 247
+  },
+  {
+   "id": "person:미추왕",
+   "kind": "person",
+   "name": "미추왕",
+   "forms": [
+    {
+     "text": "미추왕"
+    },
+    {
+     "text": "미추이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 262
+  },
+  {
+   "id": "person:유례왕",
+   "kind": "person",
+   "name": "유례왕",
+   "forms": [
+    {
+     "text": "유례왕"
+    },
+    {
+     "text": "유례이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 284
+  },
+  {
+   "id": "person:기림왕",
+   "kind": "person",
+   "name": "기림왕",
+   "forms": [
+    {
+     "text": "기림왕"
+    },
+    {
+     "text": "기림이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 298
+  },
+  {
+   "id": "person:흘해왕",
+   "kind": "person",
+   "name": "흘해왕",
+   "forms": [
+    {
+     "text": "흘해왕"
+    },
+    {
+     "text": "흘해이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 310
+  },
+  {
+   "id": "person:내물왕",
+   "kind": "person",
+   "name": "내물왕",
+   "forms": [
+    {
+     "text": "내물왕"
+    },
+    {
+     "text": "내물마립간"
+    },
+    {
+     "text": "내물이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 356
+  },
+  {
+   "id": "person:실성왕",
+   "kind": "person",
+   "name": "실성왕",
+   "forms": [
+    {
+     "text": "실성왕"
+    },
+    {
+     "text": "실성마립간"
+    },
+    {
+     "text": "실성이사금"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 402
+  },
+  {
+   "id": "person:눌지왕",
+   "kind": "person",
+   "name": "눌지왕",
+   "forms": [
+    {
+     "text": "눌지왕"
+    },
+    {
+     "text": "눌지마립간"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 417
+  },
+  {
+   "id": "person:자비왕",
+   "kind": "person",
+   "name": "자비왕",
+   "forms": [
+    {
+     "text": "자비왕"
+    },
+    {
+     "text": "자비마립간"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 458
+  },
+  {
+   "id": "person:소지왕",
+   "kind": "person",
+   "name": "소지왕",
+   "forms": [
+    {
+     "text": "소지왕"
+    },
+    {
+     "text": "소지마립간"
+    },
+    {
+     "text": "비처왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 479
+  },
+  {
+   "id": "person:지증왕",
+   "kind": "person",
+   "name": "지증왕",
+   "forms": [
+    {
+     "text": "지증왕"
+    },
+    {
+     "text": "지증마립간"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 500
+  },
+  {
+   "id": "person:법흥왕",
+   "kind": "person",
+   "name": "법흥왕",
+   "forms": [
+    {
+     "text": "법흥왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 514
+  },
+  {
+   "id": "person:진흥왕",
+   "kind": "person",
+   "name": "진흥왕",
+   "forms": [
+    {
+     "text": "진흥왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 540
+  },
+  {
+   "id": "person:진지왕",
+   "kind": "person",
+   "name": "진지왕",
+   "forms": [
+    {
+     "text": "진지왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 576
+  },
+  {
+   "id": "person:진평왕",
+   "kind": "person",
+   "name": "진평왕",
+   "forms": [
+    {
+     "text": "진평왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 579
+  },
+  {
+   "id": "person:선덕여왕",
+   "kind": "person",
+   "name": "선덕여왕",
+   "forms": [
+    {
+     "text": "선덕여왕"
+    },
+    {
+     "text": "선덕왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 632
+  },
+  {
+   "id": "person:진덕여왕",
+   "kind": "person",
+   "name": "진덕여왕",
+   "forms": [
+    {
+     "text": "진덕여왕"
+    },
+    {
+     "text": "진덕왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 647
+  },
+  {
+   "id": "person:무열왕",
+   "kind": "person",
+   "name": "무열왕",
+   "forms": [
+    {
+     "text": "무열왕"
+    },
+    {
+     "text": "태종 무열왕"
+    },
+    {
+     "text": "태종무열왕"
+    },
+    {
+     "text": "김춘추"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 654
+  },
+  {
+   "id": "person:문무왕",
+   "kind": "person",
+   "name": "문무왕",
+   "forms": [
+    {
+     "text": "문무왕"
+    },
+    {
+     "text": "문무대왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 661
+  },
+  {
+   "id": "person:신문왕",
+   "kind": "person",
+   "name": "신문왕",
+   "forms": [
+    {
+     "text": "신문왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 681
+  },
+  {
+   "id": "person:효소왕",
+   "kind": "person",
+   "name": "효소왕",
+   "forms": [
+    {
+     "text": "효소왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 692
+  },
+  {
+   "id": "person:성덕왕",
+   "kind": "person",
+   "name": "성덕왕",
+   "forms": [
+    {
+     "text": "성덕왕"
+    },
+    {
+     "text": "성덕대왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 702
+  },
+  {
+   "id": "person:효성왕",
+   "kind": "person",
+   "name": "효성왕",
+   "forms": [
+    {
+     "text": "효성왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 737
+  },
+  {
+   "id": "person:경덕왕",
+   "kind": "person",
+   "name": "경덕왕",
+   "forms": [
+    {
+     "text": "경덕왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 742
+  },
+  {
+   "id": "person:혜공왕",
+   "kind": "person",
+   "name": "혜공왕",
+   "forms": [
+    {
+     "text": "혜공왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 765
+  },
+  {
+   "id": "person:선덕왕",
+   "kind": "person",
+   "name": "선덕왕",
+   "forms": [
+    {
+     "text": "선덕왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 780
+  },
+  {
+   "id": "person:원성왕",
+   "kind": "person",
+   "name": "원성왕",
+   "forms": [
+    {
+     "text": "원성왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 785
+  },
+  {
+   "id": "person:소성왕",
+   "kind": "person",
+   "name": "소성왕",
+   "forms": [
+    {
+     "text": "소성왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 799
+  },
+  {
+   "id": "person:애장왕",
+   "kind": "person",
+   "name": "애장왕",
+   "forms": [
+    {
+     "text": "애장왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 800
+  },
+  {
+   "id": "person:헌덕왕",
+   "kind": "person",
+   "name": "헌덕왕",
+   "forms": [
+    {
+     "text": "헌덕왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 809
+  },
+  {
+   "id": "person:흥덕왕",
+   "kind": "person",
+   "name": "흥덕왕",
+   "forms": [
+    {
+     "text": "흥덕왕"
+    },
+    {
+     "text": "흥덕대왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 826
+  },
+  {
+   "id": "person:희강왕",
+   "kind": "person",
+   "name": "희강왕",
+   "forms": [
+    {
+     "text": "희강왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 836
+  },
+  {
+   "id": "person:민애왕",
+   "kind": "person",
+   "name": "민애왕",
+   "forms": [
+    {
+     "text": "민애왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 838
+  },
+  {
+   "id": "person:신무왕",
+   "kind": "person",
+   "name": "신무왕",
+   "forms": [
+    {
+     "text": "신무왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 839
+  },
+  {
+   "id": "person:문성왕",
+   "kind": "person",
+   "name": "문성왕",
+   "forms": [
+    {
+     "text": "문성왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 839
+  },
+  {
+   "id": "person:헌안왕",
+   "kind": "person",
+   "name": "헌안왕",
+   "forms": [
+    {
+     "text": "헌안왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 857
+  },
+  {
+   "id": "person:경문왕",
+   "kind": "person",
+   "name": "경문왕",
+   "forms": [
+    {
+     "text": "경문왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 861
+  },
+  {
+   "id": "person:헌강왕",
+   "kind": "person",
+   "name": "헌강왕",
+   "forms": [
+    {
+     "text": "헌강왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 875
+  },
+  {
+   "id": "person:정강왕",
+   "kind": "person",
+   "name": "정강왕",
+   "forms": [
+    {
+     "text": "정강왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 886
+  },
+  {
+   "id": "person:진성여왕",
+   "kind": "person",
+   "name": "진성여왕",
+   "forms": [
+    {
+     "text": "진성여왕"
+    },
+    {
+     "text": "진성왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 887
+  },
+  {
+   "id": "person:효공왕",
+   "kind": "person",
+   "name": "효공왕",
+   "forms": [
+    {
+     "text": "효공왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 897
+  },
+  {
+   "id": "person:신덕왕",
+   "kind": "person",
+   "name": "신덕왕",
+   "forms": [
+    {
+     "text": "신덕왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 912
+  },
+  {
+   "id": "person:경명왕",
+   "kind": "person",
+   "name": "경명왕",
+   "forms": [
+    {
+     "text": "경명왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 917
+  },
+  {
+   "id": "person:경애왕",
+   "kind": "person",
+   "name": "경애왕",
+   "forms": [
+    {
+     "text": "경애왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 924
+  },
+  {
+   "id": "person:경순왕",
+   "kind": "person",
+   "name": "경순왕",
+   "forms": [
+    {
+     "text": "경순왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "신라",
+   "reign_start": 927
+  },
+  {
+   "id": "person:고려 태조",
+   "kind": "person",
+   "name": "고려 태조",
+   "forms": [
+    {
+     "text": "태조",
+     "rule": "temple_name"
+    },
+    {
+     "text": "왕건"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 918
+  },
+  {
+   "id": "person:고려 혜종",
+   "kind": "person",
+   "name": "고려 혜종",
+   "forms": [
+    {
+     "text": "혜종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 944
+  },
+  {
+   "id": "person:고려 정종",
+   "kind": "person",
+   "name": "고려 정종",
+   "forms": [
+    {
+     "text": "정종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 946
+  },
+  {
+   "id": "person:고려 광종",
+   "kind": "person",
+   "name": "고려 광종",
+   "forms": [
+    {
+     "text": "광종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 950
+  },
+  {
+   "id": "person:고려 경종",
+   "kind": "person",
+   "name": "고려 경종",
+   "forms": [
+    {
+     "text": "경종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 976
+  },
+  {
+   "id": "person:고려 성종",
+   "kind": "person",
+   "name": "고려 성종",
+   "forms": [
+    {
+     "text": "성종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 982
+  },
+  {
+   "id": "person:고려 목종",
+   "kind": "person",
+   "name": "고려 목종",
+   "forms": [
+    {
+     "text": "목종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 998
+  },
+  {
+   "id": "person:고려 현종",
+   "kind": "person",
+   "name": "고려 현종",
+   "forms": [
+    {
+     "text": "현종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1010
+  },
+  {
+   "id": "person:고려 덕종",
+   "kind": "person",
+   "name": "고려 덕종",
+   "forms": [
+    {
+     "text": "덕종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1032
+  },
+  {
+   "id": "person:고려 정종(10대)",
+   "kind": "person",
+   "name": "고려 정종(10대)",
+   "forms": [
+    {
+     "text": "정종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1035
+  },
+  {
+   "id": "person:고려 문종",
+   "kind": "person",
+   "name": "고려 문종",
+   "forms": [
+    {
+     "text": "문종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1047
+  },
+  {
+   "id": "person:고려 순종",
+   "kind": "person",
+   "name": "고려 순종",
+   "forms": [
+    {
+     "text": "순종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1083
+  },
+  {
+   "id": "person:고려 선종",
+   "kind": "person",
+   "name": "고려 선종",
+   "forms": [
+    {
+     "text": "선종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1084
+  },
+  {
+   "id": "person:고려 헌종",
+   "kind": "person",
+   "name": "고려 헌종",
+   "forms": [
+    {
+     "text": "헌종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1095
+  },
+  {
+   "id": "person:고려 숙종",
+   "kind": "person",
+   "name": "고려 숙종",
+   "forms": [
+    {
+     "text": "숙종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1096
+  },
+  {
+   "id": "person:고려 예종",
+   "kind": "person",
+   "name": "고려 예종",
+   "forms": [
+    {
+     "text": "예종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1106
+  },
+  {
+   "id": "person:고려 인종",
+   "kind": "person",
+   "name": "고려 인종",
+   "forms": [
+    {
+     "text": "인종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1123
+  },
+  {
+   "id": "person:고려 의종",
+   "kind": "person",
+   "name": "고려 의종",
+   "forms": [
+    {
+     "text": "의종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1147
+  },
+  {
+   "id": "person:고려 명종",
+   "kind": "person",
+   "name": "고려 명종",
+   "forms": [
+    {
+     "text": "명종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1171
+  },
+  {
+   "id": "person:고려 신종",
+   "kind": "person",
+   "name": "고려 신종",
+   "forms": [
+    {
+     "text": "신종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1198
+  },
+  {
+   "id": "person:고려 희종",
+   "kind": "person",
+   "name": "고려 희종",
+   "forms": [
+    {
+     "text": "희종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1205
+  },
+  {
+   "id": "person:고려 강종",
+   "kind": "person",
+   "name": "고려 강종",
+   "forms": [
+    {
+     "text": "강종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1212
+  },
+  {
+   "id": "person:고려 고종",
+   "kind": "person",
+   "name": "고려 고종",
+   "forms": [
+    {
+     "text": "고종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1214
+  },
+  {
+   "id": "person:고려 원종",
+   "kind": "person",
+   "name": "고려 원종",
+   "forms": [
+    {
+     "text": "원종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1260
+  },
+  {
+   "id": "person:고려 충렬왕",
+   "kind": "person",
+   "name": "고려 충렬왕",
+   "forms": [
+    {
+     "text": "충렬왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1275
+  },
+  {
+   "id": "person:고려 충선왕",
+   "kind": "person",
+   "name": "고려 충선왕",
+   "forms": [
+    {
+     "text": "충선왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1309
+  },
+  {
+   "id": "person:고려 충숙왕",
+   "kind": "person",
+   "name": "고려 충숙왕",
+   "forms": [
+    {
+     "text": "충숙왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1314
+  },
+  {
+   "id": "person:고려 충혜왕",
+   "kind": "person",
+   "name": "고려 충혜왕",
+   "forms": [
+    {
+     "text": "충혜왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1331
+  },
+  {
+   "id": "person:고려 충목왕",
+   "kind": "person",
+   "name": "고려 충목왕",
+   "forms": [
+    {
+     "text": "충목왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1345
+  },
+  {
+   "id": "person:고려 충정왕",
+   "kind": "person",
+   "name": "고려 충정왕",
+   "forms": [
+    {
+     "text": "충정왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1349
+  },
+  {
+   "id": "person:고려 공민왕",
+   "kind": "person",
+   "name": "고려 공민왕",
+   "forms": [
+    {
+     "text": "공민왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1352
+  },
+  {
+   "id": "person:고려 우왕",
+   "kind": "person",
+   "name": "고려 우왕",
+   "forms": [
+    {
+     "text": "우왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1375
+  },
+  {
+   "id": "person:고려 창왕",
+   "kind": "person",
+   "name": "고려 창왕",
+   "forms": [
+    {
+     "text": "창왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1389
+  },
+  {
+   "id": "person:고려 공양왕",
+   "kind": "person",
+   "name": "고려 공양왕",
+   "forms": [
+    {
+     "text": "공양왕"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "고려",
+   "reign_start": 1390
+  },
+  {
+   "id": "person:조선 태조",
+   "kind": "person",
+   "name": "조선 태조",
+   "forms": [
+    {
+     "text": "태조",
+     "rule": "temple_name"
+    },
+    {
+     "text": "이성계"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1392
+  },
+  {
+   "id": "person:조선 정종",
+   "kind": "person",
+   "name": "조선 정종",
+   "forms": [
+    {
+     "text": "정종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1399
+  },
+  {
+   "id": "person:조선 태종",
+   "kind": "person",
+   "name": "조선 태종",
+   "forms": [
+    {
+     "text": "태종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1401
+  },
+  {
+   "id": "person:조선 세종",
+   "kind": "person",
+   "name": "조선 세종",
+   "forms": [
+    {
+     "text": "세종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1419
+  },
+  {
+   "id": "person:조선 문종",
+   "kind": "person",
+   "name": "조선 문종",
+   "forms": [
+    {
+     "text": "문종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1451
+  },
+  {
+   "id": "person:조선 단종",
+   "kind": "person",
+   "name": "조선 단종",
+   "forms": [
+    {
+     "text": "단종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1453
+  },
+  {
+   "id": "person:조선 세조",
+   "kind": "person",
+   "name": "조선 세조",
+   "forms": [
+    {
+     "text": "세조",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1455
+  },
+  {
+   "id": "person:조선 예종",
+   "kind": "person",
+   "name": "조선 예종",
+   "forms": [
+    {
+     "text": "예종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1469
+  },
+  {
+   "id": "person:조선 성종",
+   "kind": "person",
+   "name": "조선 성종",
+   "forms": [
+    {
+     "text": "성종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1470
+  },
+  {
+   "id": "person:조선 연산군",
+   "kind": "person",
+   "name": "조선 연산군",
+   "forms": [
+    {
+     "text": "연산군",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1495
+  },
+  {
+   "id": "person:조선 중종",
+   "kind": "person",
+   "name": "조선 중종",
+   "forms": [
+    {
+     "text": "중종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1506
+  },
+  {
+   "id": "person:조선 인종",
+   "kind": "person",
+   "name": "조선 인종",
+   "forms": [
+    {
+     "text": "인종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1545
+  },
+  {
+   "id": "person:조선 명종",
+   "kind": "person",
+   "name": "조선 명종",
+   "forms": [
+    {
+     "text": "명종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1546
+  },
+  {
+   "id": "person:조선 선조",
+   "kind": "person",
+   "name": "조선 선조",
+   "forms": [
+    {
+     "text": "선조",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1568
+  },
+  {
+   "id": "person:조선 광해군",
+   "kind": "person",
+   "name": "조선 광해군",
+   "forms": [
+    {
+     "text": "광해군",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1609
+  },
+  {
+   "id": "person:조선 인조",
+   "kind": "person",
+   "name": "조선 인조",
+   "forms": [
+    {
+     "text": "인조",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1623
+  },
+  {
+   "id": "person:조선 효종",
+   "kind": "person",
+   "name": "조선 효종",
+   "forms": [
+    {
+     "text": "효종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1650
+  },
+  {
+   "id": "person:조선 현종",
+   "kind": "person",
+   "name": "조선 현종",
+   "forms": [
+    {
+     "text": "현종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1660
+  },
+  {
+   "id": "person:조선 숙종",
+   "kind": "person",
+   "name": "조선 숙종",
+   "forms": [
+    {
+     "text": "숙종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1675
+  },
+  {
+   "id": "person:조선 경종",
+   "kind": "person",
+   "name": "조선 경종",
+   "forms": [
+    {
+     "text": "경종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1721
+  },
+  {
+   "id": "person:조선 영조",
+   "kind": "person",
+   "name": "조선 영조",
+   "forms": [
+    {
+     "text": "영조",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1725
+  },
+  {
+   "id": "person:조선 정조",
+   "kind": "person",
+   "name": "조선 정조",
+   "forms": [
+    {
+     "text": "정조",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1777
+  },
+  {
+   "id": "person:조선 순조",
+   "kind": "person",
+   "name": "조선 순조",
+   "forms": [
+    {
+     "text": "순조",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1801
+  },
+  {
+   "id": "person:조선 헌종",
+   "kind": "person",
+   "name": "조선 헌종",
+   "forms": [
+    {
+     "text": "헌종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1835
+  },
+  {
+   "id": "person:조선 철종",
+   "kind": "person",
+   "name": "조선 철종",
+   "forms": [
+    {
+     "text": "철종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1850
+  },
+  {
+   "id": "person:조선 고종",
+   "kind": "person",
+   "name": "조선 고종",
+   "forms": [
+    {
+     "text": "고종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1864
+  },
+  {
+   "id": "person:조선 순종",
+   "kind": "person",
+   "name": "조선 순종",
+   "forms": [
+    {
+     "text": "순종",
+     "rule": "temple_name"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "조선",
+   "reign_start": 1907
+  },
+  {
+   "id": "person:김유신",
+   "kind": "person",
+   "name": "김유신",
+   "forms": [
+    {
+     "text": "김유신"
+    },
+    {
+     "text": "흥무대왕"
+    }
+   ],
+   "role": "장군",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:김인문",
+   "kind": "person",
+   "name": "김인문",
+   "forms": [
+    {
+     "text": "김인문"
+    }
+   ],
+   "role": "왕족",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:김양",
+   "kind": "person",
+   "name": "김양",
+   "forms": [
+    {
+     "text": "김양"
+    }
+   ],
+   "role": "귀족",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:장보고",
+   "kind": "person",
+   "name": "장보고",
+   "forms": [
+    {
+     "text": "장보고"
+    }
+   ],
+   "role": "장군",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:김대성",
+   "kind": "person",
+   "name": "김대성",
+   "forms": [
+    {
+     "text": "김대성"
+    }
+   ],
+   "role": "재상",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:원효",
+   "kind": "person",
+   "name": "원효",
+   "forms": [
+    {
+     "text": "원효"
+    },
+    {
+     "text": "원효대사"
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:의상",
+   "kind": "person",
+   "name": "의상",
+   "forms": [
+    {
+     "text": "의상",
+     "context": [
+      "義湘",
+      "의상대사",
+      "·의상",
+      "의상·"
+     ]
+    },
+    {
+     "text": "의상대사"
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:자장",
+   "kind": "person",
+   "name": "자장",
+   "forms": [
+    {
+     "text": "자장"
+    },
+    {
+     "text": "자장율사"
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:이차돈",
+   "kind": "person",
+   "name": "이차돈",
+   "forms": [
+    {
+     "text": "이차돈"
+    }
+   ],
+   "role": "순교자",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:원광",
+   "kind": "person",
+   "name": "원광",
+   "forms": [
+    {
+     "text": "원광"
+    },
+    {
+     "text": "원광법사"
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:명랑",
+   "kind": "person",
+   "name": "명랑",
+   "forms": [
+    {
+     "text": "명랑"
+    },
+    {
+     "text": "명랑법사"
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:월명사",
+   "kind": "person",
+   "name": "월명사",
+   "forms": [
+    {
+     "text": "월명사"
+    },
+    {
+     "text": "월명",
+     "context": [
+      "월명사",
+      "도솔가",
+      "제망매가"
+     ]
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:안혜",
+   "kind": "person",
+   "name": "안혜",
+   "forms": [
+    {
+     "text": "안혜"
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:낭융",
+   "kind": "person",
+   "name": "낭융",
+   "forms": [
+    {
+     "text": "낭융"
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:대현",
+   "kind": "person",
+   "name": "대현",
+   "forms": [
+    {
+     "text": "대현",
+     "context": [
+      "大賢",
+      "승려 대현",
+      "대덕"
+     ]
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:경흥",
+   "kind": "person",
+   "name": "경흥",
+   "forms": [
+    {
+     "text": "경흥"
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:표훈",
+   "kind": "person",
+   "name": "표훈",
+   "forms": [
+    {
+     "text": "표훈"
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:혜공",
+   "kind": "person",
+   "name": "혜공",
+   "forms": [
+    {
+     "text": "혜공",
+     "context": [
+      "惠空",
+      "·혜공",
+      "혜공·"
+     ]
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:혜숙",
+   "kind": "person",
+   "name": "혜숙",
+   "forms": [
+    {
+     "text": "혜숙"
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:안함",
+   "kind": "person",
+   "name": "안함",
+   "forms": [
+    {
+     "text": "안함"
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:아도",
+   "kind": "person",
+   "name": "아도",
+   "forms": [
+    {
+     "text": "아도"
+    }
+   ],
+   "role": "승려",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:광유",
+   "kind": "person",
+   "name": "광유",
+   "forms": [
+    {
+     "text": "광유"
+    }
+   ],
+   "role": "승려",
+   "dynasty": null
+  },
+  {
+   "id": "person:최치원",
+   "kind": "person",
+   "name": "최치원",
+   "forms": [
+    {
+     "text": "최치원"
+    },
+    {
+     "text": "문창후"
+    }
+   ],
+   "role": "학자",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:설총",
+   "kind": "person",
+   "name": "설총",
+   "forms": [
+    {
+     "text": "설총"
+    },
+    {
+     "text": "홍유후"
+    }
+   ],
+   "role": "학자",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:김알지",
+   "kind": "person",
+   "name": "김알지",
+   "forms": [
+    {
+     "text": "김알지"
+    },
+    {
+     "text": "알지",
+     "context": [
+      "김알지",
+      "閼智",
+      "계림",
+      "시림"
+     ]
+    }
+   ],
+   "role": "시조",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:알영",
+   "kind": "person",
+   "name": "알영",
+   "forms": [
+    {
+     "text": "알영"
+    },
+    {
+     "text": "알영부인"
+    }
+   ],
+   "role": "왕비",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:비담",
+   "kind": "person",
+   "name": "비담",
+   "forms": [
+    {
+     "text": "비담"
+    }
+   ],
+   "role": "귀족",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:죽지랑",
+   "kind": "person",
+   "name": "죽지랑",
+   "forms": [
+    {
+     "text": "죽지랑"
+    }
+   ],
+   "role": "화랑",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:득오",
+   "kind": "person",
+   "name": "득오",
+   "forms": [
+    {
+     "text": "득오"
+    }
+   ],
+   "role": "화랑",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:김현",
+   "kind": "person",
+   "name": "김현",
+   "forms": [
+    {
+     "text": "김현",
+     "context": [
+      "金現",
+      "호랑이",
+      "호원사"
+     ]
+    }
+   ],
+   "role": "설화 인물",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:길달",
+   "kind": "person",
+   "name": "길달",
+   "forms": [
+    {
+     "text": "길달"
+    }
+   ],
+   "role": "설화 인물",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:손순",
+   "kind": "person",
+   "name": "손순",
+   "forms": [
+    {
+     "text": "손순"
+    }
+   ],
+   "role": "효자",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:아사달",
+   "kind": "person",
+   "name": "아사달",
+   "forms": [
+    {
+     "text": "아사달"
+    }
+   ],
+   "role": "설화 인물",
+   "dynasty": null
+  },
+  {
+   "id": "person:아사녀",
+   "kind": "person",
+   "name": "아사녀",
+   "forms": [
+    {
+     "text": "아사녀"
+    }
+   ],
+   "role": "설화 인물",
+   "dynasty": null
+  },
+  {
+   "id": "person:요석공주",
+   "kind": "person",
+   "name": "요석공주",
+   "forms": [
+    {
+     "text": "요석공주"
+    },
+    {
+     "text": "요석",
+     "context": [
+      "요석궁",
+      "요석공주"
+     ]
+    }
+   ],
+   "role": "공주",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:계화부인",
+   "kind": "person",
+   "name": "계화부인",
+   "forms": [
+    {
+     "text": "계화부인"
+    }
+   ],
+   "role": "왕비",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:월명부인",
+   "kind": "person",
+   "name": "월명부인",
+   "forms": [
+    {
+     "text": "월명부인"
+    }
+   ],
+   "role": "왕비",
+   "dynasty": "신라"
+  },
+  {
+   "id": "person:견훤",
+   "kind": "person",
+   "name": "견훤",
+   "forms": [
+    {
+     "text": "견훤"
+    }
+   ],
+   "role": "왕",
+   "dynasty": "후백제"
+  },
+  {
+   "id": "person:김부식",
+   "kind": "person",
+   "name": "김부식",
+   "forms": [
+    {
+     "text": "김부식"
+    }
+   ],
+   "role": "학자",
+   "dynasty": "고려"
+  },
+  {
+   "id": "person:이제현",
+   "kind": "person",
+   "name": "이제현",
+   "forms": [
+    {
+     "text": "이제현"
+    },
+    {
+     "text": "익재"
+    }
+   ],
+   "role": "학자",
+   "dynasty": "고려"
+  },
+  {
+   "id": "person:손시양",
+   "kind": "person",
+   "name": "손시양",
+   "forms": [
+    {
+     "text": "손시양"
+    }
+   ],
+   "role": "효자",
+   "dynasty": "고려"
+  },
+  {
+   "id": "person:이언적",
+   "kind": "person",
+   "name": "이언적",
+   "forms": [
+    {
+     "text": "이언적"
+    },
+    {
+     "text": "회재"
+    }
+   ],
+   "role": "학자",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:손소",
+   "kind": "person",
+   "name": "손소",
+   "forms": [
+    {
+     "text": "손소"
+    }
+   ],
+   "role": "문신",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:손중돈",
+   "kind": "person",
+   "name": "손중돈",
+   "forms": [
+    {
+     "text": "손중돈"
+    }
+   ],
+   "role": "문신",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:손엽",
+   "kind": "person",
+   "name": "손엽",
+   "forms": [
+    {
+     "text": "손엽"
+    }
+   ],
+   "role": "학자",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:이의잠",
+   "kind": "person",
+   "name": "이의잠",
+   "forms": [
+    {
+     "text": "이의잠"
+    }
+   ],
+   "role": "학자",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:이황",
+   "kind": "person",
+   "name": "이황",
+   "forms": [
+    {
+     "text": "이황"
+    },
+    {
+     "text": "퇴계"
+    }
+   ],
+   "role": "학자",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:김시습",
+   "kind": "person",
+   "name": "김시습",
+   "forms": [
+    {
+     "text": "김시습"
+    },
+    {
+     "text": "매월당"
+    }
+   ],
+   "role": "학자",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:정선",
+   "kind": "person",
+   "name": "정선",
+   "forms": [
+    {
+     "text": "정선",
+     "context": [
+      "겸재",
+      "鄭敾"
+     ]
+    },
+    {
+     "text": "겸재"
+    }
+   ],
+   "role": "화가",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:김정희",
+   "kind": "person",
+   "name": "김정희",
+   "forms": [
+    {
+     "text": "김정희"
+    },
+    {
+     "text": "추사"
+    }
+   ],
+   "role": "학자",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:홍양호",
+   "kind": "person",
+   "name": "홍양호",
+   "forms": [
+    {
+     "text": "홍양호"
+    }
+   ],
+   "role": "문신",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:민주면",
+   "kind": "person",
+   "name": "민주면",
+   "forms": [
+    {
+     "text": "민주면"
+    }
+   ],
+   "role": "문신",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:허전",
+   "kind": "person",
+   "name": "허전",
+   "forms": [
+    {
+     "text": "허전"
+    }
+   ],
+   "role": "학자",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:최진립",
+   "kind": "person",
+   "name": "최진립",
+   "forms": [
+    {
+     "text": "최진립"
+    }
+   ],
+   "role": "무신",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:권율",
+   "kind": "person",
+   "name": "권율",
+   "forms": [
+    {
+     "text": "권율"
+    }
+   ],
+   "role": "무신",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:최제우",
+   "kind": "person",
+   "name": "최제우",
+   "forms": [
+    {
+     "text": "최제우"
+    },
+    {
+     "text": "수운",
+     "context": [
+      "최제우",
+      "동학"
+     ]
+    }
+   ],
+   "role": "동학 창시자",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:최시형",
+   "kind": "person",
+   "name": "최시형",
+   "forms": [
+    {
+     "text": "최시형"
+    },
+    {
+     "text": "해월",
+     "context": [
+      "최시형",
+      "동학"
+     ]
+    }
+   ],
+   "role": "동학 지도자",
+   "dynasty": "조선"
+  },
+  {
+   "id": "person:우에노",
+   "kind": "person",
+   "name": "우에노",
+   "forms": [
+    {
+     "text": "우에노"
+    }
+   ],
+   "role": "일본인",
+   "dynasty": null
+  },
+  {
+   "id": "person:박정희",
+   "kind": "person",
+   "name": "박정희",
+   "forms": [
+    {
+     "text": "박정희"
+    }
+   ],
+   "role": "정치인",
+   "dynasty": "현대"
+  },
+  {
+   "id": "temple:불국사",
+   "kind": "temple",
+   "name": "불국사",
+   "forms": [
+    {
+     "text": "불국사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:석굴암",
+   "kind": "temple",
+   "name": "석굴암",
+   "forms": [
+    {
+     "text": "석굴암"
+    },
+    {
+     "text": "석불사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:분황사",
+   "kind": "temple",
+   "name": "분황사",
+   "forms": [
+    {
+     "text": "분황사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:황룡사",
+   "kind": "temple",
+   "name": "황룡사",
+   "forms": [
+    {
+     "text": "황룡사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:감은사",
+   "kind": "temple",
+   "name": "감은사",
+   "forms": [
+    {
+     "text": "감은사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:사천왕사",
+   "kind": "temple",
+   "name": "사천왕사",
+   "forms": [
+    {
+     "text": "사천왕사"
+    },
+    {
+     "text": "천왕사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:망덕사",
+   "kind": "temple",
+   "name": "망덕사",
+   "forms": [
+    {
+     "text": "망덕사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:흥륜사",
+   "kind": "temple",
+   "name": "흥륜사",
+   "forms": [
+    {
+     "text": "흥륜사"
+    },
+    {
+     "text": "대왕흥륜사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:굴불사",
+   "kind": "temple",
+   "name": "굴불사",
+   "forms": [
+    {
+     "text": "굴불사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:백률사",
+   "kind": "temple",
+   "name": "백률사",
+   "forms": [
+    {
+     "text": "백률사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:원원사",
+   "kind": "temple",
+   "name": "원원사",
+   "forms": [
+    {
+     "text": "원원사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:보문사",
+   "kind": "temple",
+   "name": "보문사",
+   "forms": [
+    {
+     "text": "보문사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:용장사",
+   "kind": "temple",
+   "name": "용장사",
+   "forms": [
+    {
+     "text": "용장사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:창림사",
+   "kind": "temple",
+   "name": "창림사",
+   "forms": [
+    {
+     "text": "창림사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:기림사",
+   "kind": "temple",
+   "name": "기림사",
+   "forms": [
+    {
+     "text": "기림사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:고선사",
+   "kind": "temple",
+   "name": "고선사",
+   "forms": [
+    {
+     "text": "고선사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:무장사",
+   "kind": "temple",
+   "name": "무장사",
+   "forms": [
+    {
+     "text": "무장사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:삼랑사",
+   "kind": "temple",
+   "name": "삼랑사",
+   "forms": [
+    {
+     "text": "삼랑사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:남간사",
+   "kind": "temple",
+   "name": "남간사",
+   "forms": [
+    {
+     "text": "남간사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:사자사",
+   "kind": "temple",
+   "name": "사자사",
+   "forms": [
+    {
+     "text": "사자사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:황복사",
+   "kind": "temple",
+   "name": "황복사",
+   "forms": [
+    {
+     "text": "황복사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:미탄사",
+   "kind": "temple",
+   "name": "미탄사",
+   "forms": [
+    {
+     "text": "미탄사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:영묘사",
+   "kind": "temple",
+   "name": "영묘사",
+   "forms": [
+    {
+     "text": "영묘사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:천림사",
+   "kind": "temple",
+   "name": "천림사",
+   "forms": [
+    {
+     "text": "천림사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:남항사",
+   "kind": "temple",
+   "name": "남항사",
+   "forms": [
+    {
+     "text": "남항사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:이거사",
+   "kind": "temple",
+   "name": "이거사",
+   "forms": [
+    {
+     "text": "이거사",
+     "context": [
+      "移車寺",
+      "성덕왕"
+     ]
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:자추사",
+   "kind": "temple",
+   "name": "자추사",
+   "forms": [
+    {
+     "text": "자추사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:정혜사",
+   "kind": "temple",
+   "name": "정혜사",
+   "forms": [
+    {
+     "text": "정혜사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:신선사",
+   "kind": "temple",
+   "name": "신선사",
+   "forms": [
+    {
+     "text": "신선사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:애공사",
+   "kind": "temple",
+   "name": "애공사",
+   "forms": [
+    {
+     "text": "애공사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:천룡사",
+   "kind": "temple",
+   "name": "천룡사",
+   "forms": [
+    {
+     "text": "천룡사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:보리사",
+   "kind": "temple",
+   "name": "보리사",
+   "forms": [
+    {
+     "text": "보리사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:신인사",
+   "kind": "temple",
+   "name": "신인사",
+   "forms": [
+    {
+     "text": "신인사",
+     "context": [
+      "神印",
+      "탑곡"
+     ]
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:천관사",
+   "kind": "temple",
+   "name": "천관사",
+   "forms": [
+    {
+     "text": "천관사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:영흥사",
+   "kind": "temple",
+   "name": "영흥사",
+   "forms": [
+    {
+     "text": "영흥사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:담암사",
+   "kind": "temple",
+   "name": "담암사",
+   "forms": [
+    {
+     "text": "담암사"
+    },
+    {
+     "text": "담엄사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:인용사",
+   "kind": "temple",
+   "name": "인용사",
+   "forms": [
+    {
+     "text": "인용사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:염불사",
+   "kind": "temple",
+   "name": "염불사",
+   "forms": [
+    {
+     "text": "염불사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:금광사",
+   "kind": "temple",
+   "name": "금광사",
+   "forms": [
+    {
+     "text": "금광사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:숭복사",
+   "kind": "temple",
+   "name": "숭복사",
+   "forms": [
+    {
+     "text": "숭복사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:감산사",
+   "kind": "temple",
+   "name": "감산사",
+   "forms": [
+    {
+     "text": "감산사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:금곡사",
+   "kind": "temple",
+   "name": "금곡사",
+   "forms": [
+    {
+     "text": "금곡사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:안계사",
+   "kind": "temple",
+   "name": "안계사",
+   "forms": [
+    {
+     "text": "안계사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:홍효사",
+   "kind": "temple",
+   "name": "홍효사",
+   "forms": [
+    {
+     "text": "홍효사"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:칠불암",
+   "kind": "temple",
+   "name": "칠불암",
+   "forms": [
+    {
+     "text": "칠불암"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:골굴사",
+   "kind": "temple",
+   "name": "골굴사",
+   "forms": [
+    {
+     "text": "골굴사"
+    },
+    {
+     "text": "골굴암"
+    }
+   ],
+   "in_gyeongju": true
+  },
+  {
+   "id": "temple:미륵사",
+   "kind": "temple",
+   "name": "미륵사",
+   "forms": [
+    {
+     "text": "미륵사"
+    }
+   ],
+   "in_gyeongju": false,
+   "place": "익산"
+  },
+  {
+   "id": "temple:화엄사",
+   "kind": "temple",
+   "name": "화엄사",
+   "forms": [
+    {
+     "text": "화엄사"
+    }
+   ],
+   "in_gyeongju": false,
+   "place": "구례"
+  },
+  {
+   "id": "temple:법흥사",
+   "kind": "temple",
+   "name": "법흥사",
+   "forms": [
+    {
+     "text": "법흥사"
+    }
+   ],
+   "in_gyeongju": false,
+   "place": "안동"
+  },
+  {
+   "id": "temple:진전사",
+   "kind": "temple",
+   "name": "진전사",
+   "forms": [
+    {
+     "text": "진전사"
+    }
+   ],
+   "in_gyeongju": false,
+   "place": "양양"
+  },
+  {
+   "id": "temple:실상사",
+   "kind": "temple",
+   "name": "실상사",
+   "forms": [
+    {
+     "text": "실상사"
+    }
+   ],
+   "in_gyeongju": false,
+   "place": "남원"
+  },
+  {
+   "id": "temple:법륭사",
+   "kind": "temple",
+   "name": "법륭사",
+   "forms": [
+    {
+     "text": "법륭사"
+    }
+   ],
+   "in_gyeongju": false,
+   "place": "일본 나라"
+  },
+  {
+   "id": "temple:축서사",
+   "kind": "temple",
+   "name": "축서사",
+   "forms": [
+    {
+     "text": "축서사"
+    }
+   ],
+   "in_gyeongju": false,
+   "place": "봉화"
+  },
+  {
+   "id": "temple:흑석사",
+   "kind": "temple",
+   "name": "흑석사",
+   "forms": [
+    {
+     "text": "흑석사"
+    }
+   ],
+   "in_gyeongju": false,
+   "place": "영주"
+  },
+  {
+   "id": "text:삼국사기",
+   "kind": "text",
+   "name": "삼국사기",
+   "forms": [
+    {
+     "text": "삼국사기"
+    }
+   ],
+   "category": "역사책"
+  },
+  {
+   "id": "text:삼국유사",
+   "kind": "text",
+   "name": "삼국유사",
+   "forms": [
+    {
+     "text": "삼국유사"
+    }
+   ],
+   "category": "역사책"
+  },
+  {
+   "id": "text:동국여지승람",
+   "kind": "text",
+   "name": "동국여지승람",
+   "forms": [
+    {
+     "text": "동국여지승람"
+    },
+    {
+     "text": "신증동국여지승람"
+    }
+   ],
+   "category": "지리지"
+  },
+  {
+   "id": "text:동경잡기",
+   "kind": "text",
+   "name": "동경잡기",
+   "forms": [
+    {
+     "text": "동경잡기"
+    }
+   ],
+   "category": "지리지"
+  },
+  {
+   "id": "text:경상도영주제명기",
+   "kind": "text",
+   "name": "경상도영주제명기",
+   "forms": [
+    {
+     "text": "경상도영주제명기"
+    }
+   ],
+   "category": "관청 기록"
+  },
+  {
+   "id": "text:경주부사선생안",
+   "kind": "text",
+   "name": "경주부사선생안",
+   "forms": [
+    {
+     "text": "경주부사선생안"
+    }
+   ],
+   "category": "관청 기록"
+  },
+  {
+   "id": "text:문종실록",
+   "kind": "text",
+   "name": "문종실록",
+   "forms": [
+    {
+     "text": "문종실록"
+    }
+   ],
+   "category": "실록"
+  },
+  {
+   "id": "text:불국사사적기",
+   "kind": "text",
+   "name": "불국사사적기",
+   "forms": [
+    {
+     "text": "불국사사적기"
+    }
+   ],
+   "category": "절 기록"
+  },
+  {
+   "id": "text:무구정탑원기",
+   "kind": "text",
+   "name": "무구정탑원기",
+   "forms": [
+    {
+     "text": "무구정탑원기"
+    }
+   ],
+   "category": "탑 기록"
+  },
+  {
+   "id": "text:무구정광대다라니경",
+   "kind": "text",
+   "name": "무구정광대다라니경",
+   "forms": [
+    {
+     "text": "무구정광대다라니경"
+    }
+   ],
+   "category": "불경"
+  },
+  {
+   "id": "text:법화경",
+   "kind": "text",
+   "name": "법화경",
+   "forms": [
+    {
+     "text": "법화경"
+    }
+   ],
+   "category": "불경"
+  },
+  {
+   "id": "text:화엄경",
+   "kind": "text",
+   "name": "화엄경",
+   "forms": [
+    {
+     "text": "화엄경"
+    },
+    {
+     "text": "대방광불화엄경"
+    }
+   ],
+   "category": "불경"
+  },
+  {
+   "id": "text:반야경",
+   "kind": "text",
+   "name": "반야경",
+   "forms": [
+    {
+     "text": "반야경"
+    }
+   ],
+   "category": "불경"
+  },
+  {
+   "id": "text:금오신화",
+   "kind": "text",
+   "name": "금오신화",
+   "forms": [
+    {
+     "text": "금오신화"
+    }
+   ],
+   "category": "문학"
+  },
+  {
+   "id": "text:서악지",
+   "kind": "text",
+   "name": "서악지",
+   "forms": [
+    {
+     "text": "서악지"
+    }
+   ],
+   "category": "서원 기록"
+  },
+  {
+   "id": "text:옥산서원기",
+   "kind": "text",
+   "name": "옥산서원기",
+   "forms": [
+    {
+     "text": "옥산서원기"
+    }
+   ],
+   "category": "서원 기록"
+  },
+  {
+   "id": "text:익재난고",
+   "kind": "text",
+   "name": "익재난고",
+   "forms": [
+    {
+     "text": "익재난고"
+    }
+   ],
+   "category": "문집"
+  },
+  {
+   "id": "text:역옹패설",
+   "kind": "text",
+   "name": "역옹패설",
+   "forms": [
+    {
+     "text": "역옹패설"
+    }
+   ],
+   "category": "문집"
+  },
+  {
+   "id": "text:걸사표",
+   "kind": "text",
+   "name": "걸사표",
+   "forms": [
+    {
+     "text": "걸사표"
+    }
+   ],
+   "category": "문서"
+  },
+  {
+   "id": "text:도솔가",
+   "kind": "text",
+   "name": "도솔가",
+   "forms": [
+    {
+     "text": "도솔가"
+    }
+   ],
+   "category": "향가"
+  },
+  {
+   "id": "text:제망매가",
+   "kind": "text",
+   "name": "제망매가",
+   "forms": [
+    {
+     "text": "제망매가"
+    }
+   ],
+   "category": "향가"
+  },
+  {
+   "id": "text:모죽지랑가",
+   "kind": "text",
+   "name": "모죽지랑가",
+   "forms": [
+    {
+     "text": "모죽지랑가"
+    },
+    {
+     "text": "죽지랑가"
+    }
+   ],
+   "category": "향가"
+  }
+ ]
+}

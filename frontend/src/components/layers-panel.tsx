@@ -2,7 +2,7 @@ import { AnalysisControls } from "@/components/analysis-controls";
 import { HistoryControls } from "@/components/histmap/history-controls";
 import { ReferenceControls } from "@/components/reference-controls";
 import { SidePanel } from "@/components/side-panel";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 import { useMapStore, type BasemapChoice } from "@/lib/store";
 
 interface LayersPanelProps {
@@ -11,14 +11,10 @@ interface LayersPanelProps {
   onClose: () => void;
 }
 
-const OPTIONS: { value: BasemapChoice; label: string; hint: string }[] = [
-  {
-    value: "standard",
-    label: messages.layers.basemapStandard,
-    hint: messages.layers.basemapStandardHint,
-  },
-  { value: "none", label: messages.layers.basemapNone, hint: messages.layers.basemapNoneHint },
-];
+const OPTIONS = [
+  { value: "standard", label: "basemapStandard", hint: "basemapStandardHint" },
+  { value: "none", label: "basemapNone", hint: "basemapNoneHint" },
+] as const satisfies readonly { value: BasemapChoice; label: string; hint: string }[];
 
 export function LayersPanel({ open, explicit, onClose }: LayersPanelProps) {
   const basemap = useMapStore((state) => state.basemap);
@@ -53,8 +49,8 @@ export function LayersPanel({ open, explicit, onClose }: LayersPanelProps) {
                 className="mt-1 size-4 shrink-0 accent-accent"
               />
               <span className="min-w-0">
-                <span className="block font-medium">{option.label}</span>
-                <span className="block text-ink-2">{option.hint}</span>
+                <span className="block font-medium">{messages.layers[option.label]}</span>
+                <span className="block text-ink-2">{messages.layers[option.hint]}</span>
               </span>
             </label>
           ))}

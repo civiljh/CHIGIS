@@ -4,7 +4,7 @@ import { levelFill, mapColor } from "@/components/ui/fill";
 import type { LevelClass, Metric } from "@/lib/api";
 import type { ColorScale } from "@/lib/analysis-view";
 import { PALETTES, rangeLabel } from "@/lib/metrics";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 
 const text = messages.analysis;
 

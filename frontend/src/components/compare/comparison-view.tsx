@@ -3,11 +3,15 @@ import { useId } from "react";
 import { LevelBar, Notice } from "@/components/ui";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { CompareCell, CompareGroup, Comparison } from "@/lib/compare/content";
-import { compareMessages } from "@/lib/compare/messages.ko";
+import { compareMessages } from "@/lib/compare/messages";
+import { useLanguage } from "@/lib/i18n/language";
+import { mixedText } from "@/lib/i18n/mixed-text";
+import { ENGLISH_NOTES } from "@/lib/zone/english-notes";
 
 const TABLE_QUERY = "(min-width: 640px)";
 
 function CellContent({ cell }: { cell: CompareCell }) {
+  const language = useLanguage();
   if (cell.kind === "shares") {
     return (
       // 막대의 이름은 열 머리글과 행 머리글이 이미 말하므로 눈에는 감추고 화면 낭독기에만 남긴다.
@@ -20,7 +24,7 @@ function CellContent({ cell }: { cell: CompareCell }) {
     <>
       {cell.lines.map((line, index) => (
         <p key={index} className="m-0">
-          {line}
+          {mixedText(line, language)}
         </p>
       ))}
     </>
@@ -28,12 +32,13 @@ function CellContent({ cell }: { cell: CompareCell }) {
 }
 
 function CompareTable({ comparison }: { comparison: Comparison }) {
+  const language = useLanguage();
   const { labels, groups } = comparison;
   // 긴 표를 내려도 구역 이름이 보이게, 열 머리글은 대화상자 제목(h-12) 아래에 붙여 둔다.
   const head = "sticky top-12 z-10 border-b border-ink-2 bg-surface";
   return (
     <table className="mt-3 w-full table-fixed border-separate border-spacing-0 text-[13px]">
-      <caption className="sr-only">{compareMessages.caption(labels.join(", "))}</caption>
+      <caption className="sr-only">{mixedText(compareMessages.caption(labels.join(", ")), language)}</caption>
       <colgroup>
         <col className="w-28 md:w-40" />
         {labels.map((label, index) => (
@@ -49,7 +54,7 @@ function CompareTable({ comparison }: { comparison: Comparison }) {
               scope="col"
               className={`${head} px-2 py-1 text-left align-bottom text-[14px] font-semibold wrap-anywhere`}
             >
-              {label}
+              {mixedText(label, language)}
             </th>
           ))}
         </tr>
@@ -65,7 +70,7 @@ function CompareTable({ comparison }: { comparison: Comparison }) {
           {group.rows.map((row) => (
             <tr key={row.key}>
               <th scope="row" className="border-b border-line py-1 pr-2 text-left align-top font-normal text-ink-2">
-                {row.label}
+                {mixedText(row.label, language)}
               </th>
               {row.cells.map((cell, index) => (
                 <td key={index} className="border-b border-line px-2 py-1 align-top tabular-nums wrap-anywhere">
@@ -81,6 +86,7 @@ function CompareTable({ comparison }: { comparison: Comparison }) {
 }
 
 function StackedGroup({ group, labels }: { group: CompareGroup; labels: readonly string[] }) {
+  const language = useLanguage();
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="mt-4">
@@ -90,7 +96,7 @@ function StackedGroup({ group, labels }: { group: CompareGroup; labels: readonly
       {group.hint ? <p className="m-0 mt-1 text-[13px] text-ink-2">{group.hint}</p> : null}
       {group.rows.map((row) => (
         <div key={row.key} className="border-b border-line py-2">
-          <h4 className="m-0 mb-1 text-[13px] font-medium text-ink-2">{row.label}</h4>
+          <h4 className="m-0 mb-1 text-[13px] font-medium text-ink-2">{mixedText(row.label, language)}</h4>
           <dl className="m-0 flex flex-col gap-1">
             {row.cells.map((cell, index) => {
               // 한 줄짜리 값은 이름 옆(오른쪽 끝)에 두고, 여러 줄과 등급 막대는 이름 아래에 둔다.
@@ -98,7 +104,7 @@ function StackedGroup({ group, labels }: { group: CompareGroup; labels: readonly
               const beside = cell.kind === "text" && cell.lines.length === 1;
               return (
                 <div key={index} className={beside ? "flex flex-wrap justify-between gap-x-3" : undefined}>
-                  <dt className="min-w-0 font-medium wrap-anywhere">{labels[index]}</dt>
+                  <dt className="min-w-0 font-medium wrap-anywhere">{mixedText(labels[index]!, language)}</dt>
                   <dd className={`m-0 min-w-0 wrap-anywhere ${beside ? "tabular-nums" : "text-[13px]"}`}>
                     <CellContent cell={cell} />
                   </dd>
@@ -113,9 +119,13 @@ function StackedGroup({ group, labels }: { group: CompareGroup; labels: readonly
 }
 
 export function ComparisonView({ comparison }: { comparison: Comparison }) {
+  const language = useLanguage();
   const table = useMediaQuery(TABLE_QUERY, true);
   return (
     <>
+      {language === "en" && comparison.hasHeritageNames ? (
+        <p className="m-0 mt-3 text-[13px] text-ink-2">{ENGLISH_NOTES.names}</p>
+      ) : null}
       {comparison.statusTags.map((tag) => (
         <p
           key={tag}
@@ -140,7 +150,8 @@ export function ComparisonView({ comparison }: { comparison: Comparison }) {
       )}
       <p className="m-0 mt-4 font-medium">{compareMessages.disclaimer}</p>
       <p className="m-0 mt-1 text-[13px] text-ink-2">
-        {compareMessages.analysisId(comparison.analysisId)} · {compareMessages.analyzedOn(comparison.analyzedOn)}
+        {compareMessages.analysisId(comparison.analysisId)} ·{" "}
+        {mixedText(compareMessages.analyzedOn(comparison.analyzedOn), language)}
       </p>
     </>
   );

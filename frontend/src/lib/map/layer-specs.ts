@@ -1,9 +1,17 @@
-/** 분석 결과와 참고 레이어의 소스·레이어 정의. 지도를 다루지 않는 순수한 함수다. */
-import type { LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
+/** 분석 결과와 참고 레이어의 소스·레이어 정의. 지도를 다루지 않는다. 글(출처 표기, 유산 이름표)은 지금 언어를 따른다. */
+import type {
+  ExpressionSpecification,
+  LayerSpecification,
+  SourceSpecification,
+  StyleSpecification,
+} from "maplibre-gl";
 import type { Meta, PolygonGeometry, ZoneKind } from "@/lib/api";
 import { viewSpecOf, type AnalysisView, type ColorScale } from "@/lib/analysis-view";
+import { currentLanguage } from "@/lib/i18n/language";
 import { classColorExpression, continuousColorExpression } from "@/lib/map/expressions";
+import { useHeritageNamesStore } from "@/lib/map/heritage-names";
 import { pmtilesUrl } from "@/lib/map/pmtiles";
+import { messages } from "@/lib/messages";
 import { metricOf, PALETTES } from "@/lib/metrics";
 
 export interface ReferenceVisibility {
@@ -98,7 +106,6 @@ export const REFERENCE_COLORS = {
 export const DEFAULT_OPACITY = 0.72;
 
 const ATTRIBUTION = {
-  heritage: "국가유산청",
   osm: "© OpenStreetMap contributors",
   dem: "Copernicus DEM",
   landcover: "© ESA WorldCover 2021",
@@ -114,17 +121,18 @@ export function sourceSpecs(
     attribution,
   });
   const { layers } = meta;
+  const { heritageAttribution } = messages.map;
   return {
     [LAYER_IDS.gridSource]: {
       type: "vector",
       url: pmtilesUrl(layers.grid.url, base),
       // 여러 출처를 한 문장으로 적으면 참고 레이어의 같은 표기가 중복되지 않는다.
-      attribution: [ATTRIBUTION.heritage, ATTRIBUTION.osm, ATTRIBUTION.dem, ATTRIBUTION.landcover].join(" | "),
+      attribution: [heritageAttribution, ATTRIBUTION.osm, ATTRIBUTION.dem, ATTRIBUTION.landcover].join(" | "),
     },
     [LAYER_IDS.excludedSource]: geojson(layers.excluded.url, ATTRIBUTION.landcover),
     [LAYER_IDS.waterwaysSource]: geojson(layers.waterways.url, ATTRIBUTION.osm),
-    [LAYER_IDS.heritageSource]: geojson(layers.heritage.url, ATTRIBUTION.heritage),
-    [LAYER_IDS.heritagePointsSource]: geojson(layers.heritage_points.url, ATTRIBUTION.heritage),
+    [LAYER_IDS.heritageSource]: geojson(layers.heritage.url, heritageAttribution),
+    [LAYER_IDS.heritagePointsSource]: geojson(layers.heritage_points.url, heritageAttribution),
     [LAYER_IDS.boundarySource]: geojson(layers.boundary.url, ATTRIBUTION.osm),
   };
 }
@@ -187,6 +195,14 @@ function analysisLayers(state: LayerState): LayerSpecification[] {
       paint: { "fill-pattern": PATTERN_IDS.hatch },
     },
   ];
+}
+
+/** 유산 이름표의 글. 영어 화면에서는 받아 둔 영어 이름(유산 코드로 찾는다)을, 없으면 원래 이름을 쓴다. */
+function heritageNameField(): ExpressionSpecification {
+  const names = currentLanguage() === "en" ? useHeritageNamesStore.getState().names : null;
+  return names
+    ? ["coalesce", ["get", ["to-string", ["get", "code"]], ["literal", names]], ["get", "name"]]
+    : ["get", "name"];
 }
 
 function referenceLayers(state: LayerState, fonts: string[]): LayerSpecification[] {
@@ -263,7 +279,7 @@ function referenceLayers(state: LayerState, fonts: string[]): LayerSpecification
       filter: pointFilter,
       layout: {
         visibility: visibleWhen(zones.length > 0),
-        "text-field": ["get", "name"],
+        "text-field": heritageNameField(),
         "text-font": fonts,
         "text-size": 12,
         "text-max-width": 9,

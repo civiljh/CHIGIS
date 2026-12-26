@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { REFERENCE_COLORS, type ReferenceVisibility } from "@/lib/map/layer-specs";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 import { useMapStore } from "@/lib/store";
 
 const text = messages.references;

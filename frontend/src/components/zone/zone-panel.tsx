@@ -12,10 +12,13 @@ import { Disclosure } from "@/components/ui";
 import { readMediaQuery } from "@/hooks/use-media-query";
 import type { Bounds, LonLat, Meta } from "@/lib/api";
 import { formatArea, formatDistance } from "@/lib/format";
+import { useLanguage } from "@/lib/i18n/language";
+import { mixedText } from "@/lib/i18n/mixed-text";
+import { analysisLanguage } from "@/lib/zone/analysis-language";
 import { FALLBACK_STUDY_BOUNDS } from "@/lib/zone/coordinates";
 import type { DrawingKind } from "@/lib/zone/draw-store";
 import { measurePolygon } from "@/lib/zone/geometry";
-import { zoneMessages } from "@/lib/zone/messages.ko";
+import { zoneMessages } from "@/lib/zone/messages";
 import { MAX_ZONES, type ZoneRecord } from "@/lib/zone/record";
 import { reportInputOf } from "@/lib/zone/report-input";
 import { isResultCurrent, sameGeometry } from "@/lib/zone/request";
@@ -24,6 +27,7 @@ import { ConditionsForm } from "./condition-form";
 import { CoordinateFields } from "./coordinate-form";
 import { ResultDetails } from "./result-details";
 import { ResultSummary } from "./result-summary";
+import { ServerLanguage } from "./server-text";
 import { ZoneExportOne } from "./zone-export";
 import { ZoneImport } from "./zone-import";
 import { ZoneList } from "./zone-list";
@@ -105,6 +109,8 @@ function ResultRegion({ stale, ref, children }: { stale: boolean; ref: Ref<HTMLE
 }
 
 export function ZonePanel({ meta, onShowOnMap, onOpenCell, getMapCenter, onStartDrawing, onEditShape }: ZonePanelProps) {
+  // 언어가 바뀌면 패널 전체를 다시 그린다(글은 그릴 때 읽는다).
+  const language = useLanguage();
   const selectedTitleId = useId();
   const zones = useZoneStore((state) => state.zones);
   const selectedId = useZoneStore((state) => state.selectedId);
@@ -113,7 +119,8 @@ export function ZonePanel({ meta, onShowOnMap, onOpenCell, getMapCenter, onStart
   const setCoordinatesOpen = useZoneStore((state) => state.setCoordinatesOpen);
   const load = useZoneStore((state) => state.load);
   const analyze = useZoneStore((state) => state.analyze);
-  const [announcement, setAnnouncement] = useState("");
+  // 문장이 아니라 종류를 담는다. 문장은 그릴 때 지금 언어로 고른다.
+  const [announcement, setAnnouncement] = useState<"ready" | "rectangle" | null>(null);
   const selectedHeading = useRef<HTMLHeadingElement>(null);
   const focusSelected = useRef(false);
   const resultRegion = useRef<HTMLElement>(null);
@@ -150,17 +157,17 @@ export function ZonePanel({ meta, onShowOnMap, onOpenCell, getMapCenter, onStart
   const reportInput = zone ? reportInputOf(zone.id) : null;
 
   async function runAnalysis(id: string) {
-    setAnnouncement("");
+    setAnnouncement(null);
     const before = useZoneStore.getState().results[id];
     await analyze(id);
     if (useZoneStore.getState().results[id] === before) return;
     revealResult.current = true;
-    setAnnouncement(zoneMessages.result.ready);
+    setAnnouncement("ready");
   }
 
   function onCreated() {
     setCoordinatesOpen(false);
-    setAnnouncement(zoneMessages.coordinates.created);
+    setAnnouncement("rectangle");
     focusSelected.current = true;
   }
 
@@ -202,7 +209,7 @@ export function ZonePanel({ meta, onShowOnMap, onOpenCell, getMapCenter, onStart
           <h3 id={selectedTitleId} ref={selectedHeading} tabIndex={-1} className="m-0 text-[14px] font-semibold">
             {zoneMessages.shape.heading}
           </h3>
-          <p className="m-0 mt-1 break-words font-medium">{zone.name}</p>
+          <p className="m-0 mt-1 break-words font-medium">{mixedText(zone.name, language)}</p>
           <ShapeSizes zone={zone} result={result} />
           <div className="mt-2 flex flex-wrap items-center gap-1">
             {onEditShape ? (
@@ -221,19 +228,24 @@ export function ZonePanel({ meta, onShowOnMap, onOpenCell, getMapCenter, onStart
 
       {zone && result ? (
         <ResultRegion ref={resultRegion} stale={stale}>
-          <ResultSummary analysis={result.analysis} />
+          <ServerLanguage value={analysisLanguage(result.analysis)}>
+            <ResultSummary analysis={result.analysis} />
+          </ServerLanguage>
           {reportInput ? (
             <div className="mt-2">
               {/* 구역이 바뀌면 새로 만들어, 앞 구역의 저장 실패 알림이 남지 않게 한다. */}
               <ReportLink key={zone.id} input={reportInput} />
             </div>
           ) : null}
-          <ResultDetails analysis={result.analysis} meta={meta} onOpenCell={onOpenCell} />
+          <ServerLanguage value={analysisLanguage(result.analysis)}>
+            <ResultDetails analysis={result.analysis} meta={meta} onOpenCell={onOpenCell} />
+          </ServerLanguage>
         </ResultRegion>
       ) : null}
 
       <p role="status" className="sr-only">
-        {announcement}
+        {announcement === "ready" ? zoneMessages.result.ready : null}
+        {announcement === "rectangle" ? zoneMessages.coordinates.created : null}
       </p>
     </div>
   );

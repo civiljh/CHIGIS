@@ -8,7 +8,7 @@ import {
   ServerStatusReadout,
   StatusBar,
 } from "@/components/status-bar";
-import { messages } from "@/lib/messages.ko";
+import { messages } from "@/lib/messages";
 import { initialMapState, useMapStore } from "@/lib/store";
 import { jsonResponse, stubFetch } from "@/test-utils/fetch";
 import { makeMeta } from "@/test-utils/api-fixtures";

@@ -120,30 +120,39 @@ test.describe("경주시 지도 화면", () => {
     await expect(coordinateText(page)).toHaveText(center, { useInnerText: true });
   });
 
-  test("5. 키보드만으로 안내 패널을 열고 Esc로 닫는다", async ({ page }) => {
+  test("5. 키보드만으로 정보 패널을 열고 Esc로 닫는다", async ({ page }) => {
     await useFakeBasemap(page);
     await page.goto("/");
     await expectMapState(page, "ready");
-    const infoButton = page.getByRole("button", { name: "안내" });
-    const infoPanel = page.getByRole("complementary", { name: "안내" });
+    const infoButton = page.getByRole("button", { name: "정보", exact: true });
+    const infoPanel = page.getByRole("complementary", { name: "정보", exact: true });
     await expect(infoButton).toHaveAttribute("aria-expanded", "false");
     await expect(infoPanel).toBeHidden();
 
     await page.keyboard.press("Tab"); // 레이어
     await page.keyboard.press("Tab"); // 개발 구역
     await page.keyboard.press("Tab"); // 전체 보기
-    await page.keyboard.press("Tab"); // 안내
+    await page.keyboard.press("Tab"); // 정보
     await expect(infoButton).toBeFocused();
     await page.keyboard.press("Enter");
 
     await expect(infoPanel).toBeVisible();
     await expect(infoButton).toHaveAttribute("aria-expanded", "true");
-    await expect(infoPanel.getByRole("heading", { level: 2, name: "안내" })).toBeFocused();
-    await expect(infoPanel).toContainText("하지 않는 일");
+    await expect(infoPanel.getByRole("heading", { level: 2, name: "정보" })).toBeFocused();
+    await expect(infoPanel).toContainText("유적이 있는 위치를 확정하지 않습니다.");
     await expect(infoPanel).toContainText("위험도");
     await expect(infoPanel).toContainText("데이터 신뢰도");
     await expect(infoPanel).toContainText("예측 불확실성");
     await expect(infoPanel).toContainText("OpenFreeMap");
+
+    // 접힌 묶음도 자판으로 펴고 접는다.
+    const cautions = infoPanel.getByRole("button", { name: "유의사항", exact: true });
+    await cautions.focus();
+    await page.keyboard.press("Enter");
+    await expect(cautions).toHaveAttribute("aria-expanded", "true");
+    await expect(infoPanel.getByText("유적이 있는 위치를 확정하지 않습니다.")).toBeVisible();
+    await page.keyboard.press("Space");
+    await expect(cautions).toHaveAttribute("aria-expanded", "false");
 
     await page.keyboard.press("Escape");
 
@@ -175,8 +184,8 @@ test.describe("경주시 지도 화면", () => {
     await expect(page.getByText("표시 EPSG:3857 · 분석 EPSG:5179")).toBeHidden();
 
     const mapBefore = await mapContainer(page).boundingBox();
-    await page.getByRole("button", { name: "안내" }).click();
-    const panel = page.getByRole("complementary", { name: "안내" });
+    await page.getByRole("button", { name: "정보", exact: true }).click();
+    const panel = page.getByRole("complementary", { name: "정보", exact: true });
     await expect(panel).toBeVisible();
     const mapAfter = await mapContainer(page).boundingBox();
     const panelBox = await panel.boundingBox();
@@ -191,7 +200,7 @@ test.describe("경주시 지도 화면", () => {
     }
     expect(await overflow()).toEqual({ document: 0, body: 0 });
 
-    // 레이어를 열면 안내는 닫히고, Esc로 닫으면 초점이 버튼으로 돌아온다.
+    // 레이어를 열면 정보는 닫히고, Esc로 닫으면 초점이 버튼으로 돌아온다.
     await page.getByRole("button", { name: "레이어" }).click();
     await expect(page.getByRole("complementary", { name: "레이어" })).toBeVisible();
     await expect(panel).toBeHidden();
@@ -247,8 +256,8 @@ test.describe("경주시 지도 화면", () => {
     const before = await mapContainer(page).boundingBox();
     const canvasBefore = await canvas(page).boundingBox();
 
-    await page.getByRole("button", { name: "안내" }).click();
-    await expect(page.getByRole("complementary", { name: "안내" })).toBeVisible();
+    await page.getByRole("button", { name: "정보", exact: true }).click();
+    await expect(page.getByRole("complementary", { name: "정보", exact: true })).toBeVisible();
 
     await expect
       .poll(async () => (await mapContainer(page).boundingBox())?.width)

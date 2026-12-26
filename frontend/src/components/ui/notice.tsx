@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { uiMessages } from "./messages.ko";
+import { uiMessages } from "./messages";
 
 export interface NoticeProps {
   tone: "info" | "warn";
@@ -8,8 +8,8 @@ export interface NoticeProps {
 }
 
 const TONES = {
-  info: { box: "border-line bg-surface-2 text-ink", mark: uiMessages.noticeInfo },
-  warn: { box: "border-warn-ink/40 bg-warn-soft text-warn-ink", mark: uiMessages.noticeWarn },
+  info: { box: "border-line bg-surface-2 text-ink", mark: "noticeInfo" },
+  warn: { box: "border-warn-ink/40 bg-warn-soft text-warn-ink", mark: "noticeWarn" },
 } as const;
 
 /** 색과 함께 모양(ⓘ, △)과 읽어 주는 표시로 종류를 구별한다. */
@@ -25,7 +25,7 @@ export function Notice({ tone, title, children }: NoticeProps) {
         )}
       </svg>
       <div className="min-w-0 flex-1">
-        <span className="sr-only">{mark}</span>
+        <span className="sr-only">{uiMessages[mark]}</span>
         {title !== undefined ? <p className="m-0 font-semibold">{title}</p> : null}
         {children !== undefined ? <div>{children}</div> : null}
       </div>

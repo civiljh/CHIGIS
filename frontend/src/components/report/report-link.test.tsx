@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_REPORTS, REPORT_KEY_PREFIX, readReport, reportIdFromHash } from "@/lib/report/handoff";
-import { reportMessages } from "@/lib/report/messages.ko";
+import { reportMessages } from "@/lib/report/messages";
 import type { ZoneReportInput } from "@/lib/zone/report-input";
 import { SQUARE } from "@/lib/zone/testing";
 import { makeZoneAnalysis } from "@/test-utils/api-fixtures";

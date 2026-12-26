@@ -4,8 +4,10 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { Button } from "@/components/button";
 import { Notice } from "@/components/ui";
 import type { Bounds } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n/language";
+import { mixedText } from "@/lib/i18n/mixed-text";
 import { boundsOf } from "@/lib/zone/geometry";
-import { zoneMessages } from "@/lib/zone/messages.ko";
+import { zoneMessages } from "@/lib/zone/messages";
 import { MAX_ZONES, isValidName, type ZoneRecord } from "@/lib/zone/record";
 import { useZoneStore } from "@/lib/zone/store";
 import { TextField } from "./field";
@@ -73,6 +75,7 @@ export function ZoneList({
   onShowOnMap: (bounds: Bounds) => void;
   canDraw: boolean;
 }) {
+  const language = useLanguage();
   const zones = useZoneStore((state) => state.zones);
   const selectedId = useZoneStore((state) => state.selectedId);
   const renamingId = useZoneStore((state) => state.renaming?.id ?? null);
@@ -148,7 +151,7 @@ export function ZoneList({
                     onClick={() => selectZone(zone.id)}
                     className="flex min-h-8 w-full cursor-pointer items-center rounded-[3px] border border-transparent px-2 py-1 text-left hover:bg-surface-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
                   >
-                    <span className="min-w-0 break-words">{zone.name}</span>
+                    <span className="min-w-0 break-words">{mixedText(zone.name, language)}</span>
                   </button>
                 )}
                 {selected && renamingId !== zone.id ? (

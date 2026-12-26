@@ -1,3 +1,5 @@
+import { currentLanguage } from "./i18n/language";
+
 export const HEALTH_URL = "/api/v1/health";
 export const HEALTH_TIMEOUT_MS = 5000;
 
@@ -45,7 +47,7 @@ export async function fetchServerStatus(options: FetchStatusOptions = {}): Promi
       signal: controller.signal,
       cache: "no-store",
       credentials: "same-origin",
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", "Accept-Language": currentLanguage() },
     });
     if (!response.ok) return UNREACHABLE;
     return parseHealth(await response.json());

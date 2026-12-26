@@ -107,7 +107,7 @@ _STATE_TEXT: Final = {
     "skipped": "이미 받아 둠",
 }
 # record_count가 건수가 아니라 화소 수인 데이터셋
-_PIXEL_DATASETS: Final = frozenset({"cop_dem_glo30", "esa_worldcover_2021"})
+_PIXEL_DATASETS: Final = frozenset({"cop_dem_glo30", "esa_worldcover_2021", "aef_embeddings_2021"})
 
 
 def _describe_outcome(outcome: DatasetOutcome) -> list[str]:
