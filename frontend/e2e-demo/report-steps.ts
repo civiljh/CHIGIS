@@ -50,6 +50,8 @@ async function openReport(page: Page): Promise<Page> {
     page.context().waitForEvent("page"),
     zoneResult(page).getByRole("link", { name: "보고서 보기", exact: true }).click(),
   ]);
+  // 고른 언어를 이 브라우저가 기억하므로 새 탭의 보고서도 한국어다.
+  await expect(report.locator("html")).toHaveAttribute("lang", "ko");
   await expect(report.getByRole("heading", { level: 1, name: DOCUMENT_NAME, exact: true })).toBeVisible();
   // 화면은 지도 그림을 최대 20초 기다린 뒤 인쇄를 연다.
   await expect(report.getByRole("button", { name: "인쇄 또는 PDF로 저장", exact: true })).toBeEnabled({ timeout: 40_000 });

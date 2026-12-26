@@ -5,7 +5,9 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import type { MapState } from "../e2e/helpers";
 import type { Meta } from "../src/lib/api";
+import { findByAddress } from "./address-steps";
 import { compareZones } from "./compare-steps";
+import { exploreRelations } from "./graph-steps";
 import { overlayHistoryMap, watchHistoryTiles } from "./history-steps";
 import { checkDemoReport } from "./report-steps";
 import { getJson, inspectHighCell, inspectWeakCell, openCity, showValidation, switchMetrics } from "./steps";
@@ -73,7 +75,8 @@ async function runDemo(page: Page, request: APIRequestContext, baseURL: string, 
     });
   const reportOptions = { origin, basemap, pdfPath: test.info().outputPath("report.pdf") };
 
-  await step("1. 경주시 전체 지도가 열린다", () => openCity(page, meta, mapState));
+  await step("1. 영어로 열린 지도를 한국어로 바꾸고 경주시 전체를 본다", () => openCity(page, meta, mapState));
+  await step("1-1. 주소로 찾기", () => findByAddress(page, request));
   await step("2. 위험도, 데이터 신뢰도, 예측 불확실성을 나눠 본다", () => switchMetrics(page));
   await step("3-1. 첨성대 부근 격자의 점수와 근거", () => inspectHighCell(page, request, meta));
   await step("3-2. 감포 쪽 격자: 위험도는 낮지만 근거가 약한 곳", () => inspectWeakCell(page, request, meta));
@@ -87,6 +90,7 @@ async function runDemo(page: Page, request: APIRequestContext, baseURL: string, 
   if (basemap === "online") {
     const compared = await step("덧붙임(시간이 남으면): 지정유산과 겹치는 곳과 견준다", () => compareWithHeritage(page, first, meta));
     await step("덧붙임(시간이 남으면): 두 구역을 나란히 보기", () => compareZones(page, second.analysis, compared.analysis));
+    await step("덧붙임(시간이 남으면): 유산의 관계", () => exploreRelations(page, request));
   }
 
   expect(errors).toEqual([]);

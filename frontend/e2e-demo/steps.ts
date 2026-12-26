@@ -1,6 +1,7 @@
 /**
- * 시연 순서(기획서 11장)의 1–3단계. 시험 하나가 차례로 부른다. 과거 지도 중첩(4)은 `history-steps.ts`,
- * 구역 단계(5–7)는 `zone-steps.ts`, 보고서 단계(8)는 `report-steps.ts`, 구역 비교는 `compare-steps.ts`에 있다.
+ * 시연 순서(기획서 11장)의 1–3단계. 시험 하나가 차례로 부른다. 주소로 찾기(1-1)는 `address-steps.ts`,
+ * 과거 지도 중첩(4)은 `history-steps.ts`, 구역 단계(5–7)는 `zone-steps.ts`, 보고서 단계(8)는 `report-steps.ts`,
+ * 덧붙임의 구역 비교는 `compare-steps.ts`, 유산의 관계는 `graph-steps.ts`에 있다.
  */
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { canvas, scaleDenominator, type MapState } from "../e2e/helpers";
@@ -18,10 +19,10 @@ import {
   typeButton,
 } from "./cell-panel";
 import { STATUS_TEXT, dateText, intervalText, percentText, scoreText } from "./format";
-import { meanMapColor, openMap, screenPoint, zoomTo } from "./map";
+import { mapPosition, meanMapColor, openMap, screenPoint, zoomTo } from "./map";
 
 /** 첨성대 부근. 지정구역 안이라 위험도가 높게 나오는 곳을 보인다. */
-const HIGH_CELL = { lon: 129.21903, lat: 35.8347 };
+export const HIGH_CELL = { lon: 129.21903, lat: 35.8347 };
 /** 감포 쪽. 위험도는 낮지만 근거가 약한 곳을 보인다. */
 const WEAK_CELL = { lon: 129.503134, lat: 35.823869 };
 /** 격자 한 칸(100m)이 30화소 넘게 보이는 축척 */
@@ -33,12 +34,42 @@ export async function getJson<T>(request: APIRequestContext, path: string): Prom
   return (await response.json()) as T;
 }
 
-const cellAt = (request: APIRequestContext, { lon, lat }: { lon: number; lat: number }) =>
+export const cellAt = (request: APIRequestContext, { lon, lat }: { lon: number; lat: number }) =>
   getJson<CellDetail>(request, `/api/v1/cells/at?lon=${lon}&lat=${lat}`);
 
-/** 1. 경주시 전체 지도가 열리고, 어떤 분석 결과를 보는지 적혀 있다. */
+/**
+ * 저장해 둔 언어가 없으면 화면은 영어다. 스위치를 한 번 누르면 지도를 다시 만들지 않고, 위치와 축척도 그대로인 채
+ * 한국어가 된다.
+ */
+async function switchToKorean(page: Page): Promise<void> {
+  const html = page.locator("html");
+  const title = page.getByRole("banner").getByRole("heading", { level: 1 });
+  await expect(html).toHaveAttribute("lang", "en");
+  await expect(page).toHaveTitle("CHIGIS · Gyeongju preliminary heritage review");
+  await expect(title).toContainText("Gyeongju preliminary heritage review");
+  const toggle = page.getByRole("switch", { name: "EN KO 한국어 (Korean)", exact: true });
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  const position = await mapPosition(page);
+  const map = await canvas(page).elementHandle();
+  if (!map) throw new Error("지도 캔버스가 없습니다.");
+
+  await toggle.click();
+
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await expect(html).toHaveAttribute("lang", "ko");
+  await expect(page).toHaveTitle("CHIGIS · 경주시 문화유산 사전 검토");
+  await expect(title).toContainText("경주시 문화유산 사전 검토");
+  await expect(page.getByRole("list", { name: "종합 위험도 범례" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Overall risk legend" })).toHaveCount(0);
+  // 처음 화면에서는 지도를 새로 만들어도 위치가 같으므로, 같은 그림판이 남아 있는지도 본다.
+  expect(await map.evaluate((element) => element.isConnected)).toBe(true);
+  expect(await mapPosition(page)).toBe(position);
+}
+
+/** 1. 영어로 열린 화면을 한국어로 바꾼다. 경주시 전체 지도가 보이고, 어떤 분석 결과를 보는지 적혀 있다. */
 export async function openCity(page: Page, meta: Meta, mapState: MapState): Promise<void> {
   await openMap(page, mapState);
+  await switchToKorean(page);
   if (mapState === "fallback") {
     await expect(page.getByText("배경지도 서버에 연결할 수 없어 기본 배경으로 표시합니다.", { exact: false })).toBeVisible();
   }
@@ -119,7 +150,7 @@ export async function switchMetrics(page: Page): Promise<void> {
 }
 
 /** 그 격자의 가운데를 확대해 누르고, 패널이 그 격자를 보이는지 확인한다. */
-async function chooseCell(page: Page, cell: CellDetail): Promise<Locator> {
+export async function chooseCell(page: Page, cell: CellDetail): Promise<Locator> {
   const point = await zoomTo(page, cell.center.lon, cell.center.lat, CELL_SCALE);
   await page.mouse.click(point.x, point.y);
   const panel = cellPanel(page);

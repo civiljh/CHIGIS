@@ -13,7 +13,10 @@ const ENTITIES: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", 
 /** MapLibre는 출처 표기를 HTML로 넣는다. */
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (mark) => ENTITIES[mark] ?? mark);
 
-export function historySource(map: HistoryMap, base: string = window.location.origin): RasterSourceSpecification {
+/** 그림을 그리는 데 쓰는 것. 위치 맞춤 화면의 시험판 타일처럼 다른 지도 파일도 넣을 수 있다. */
+export type HistoryPicture = Pick<HistoryMap, "tiles" | "attribution">;
+
+export function historySource(map: HistoryPicture, base: string = window.location.origin): RasterSourceSpecification {
   const { url, tile_size, min_zoom, max_zoom, bounds } = map.tiles;
   return {
     type: "raster",
@@ -29,22 +32,22 @@ export function historySource(map: HistoryMap, base: string = window.location.or
 export class HistoryLayer implements ReleasableOverlay {
   private map: MapLibreMap | null = null;
 
-  private current: HistoryMap;
+  private current: HistoryPicture;
 
   constructor(
-    info: HistoryMap,
+    info: HistoryPicture,
     private opacity: number,
     private readonly onTileError: (failed: boolean) => void,
   ) {
     this.current = info;
   }
 
-  get info(): HistoryMap {
+  get info(): HistoryPicture {
     return this.current;
   }
 
   /** 타일은 그대로인 새 정보(언어를 바꿔 다시 받은 것): 소스를 다시 넣지 않고 출처 표기만 고친다. */
-  update(info: HistoryMap): void {
+  update(info: HistoryPicture): void {
     this.current = info;
     const source = this.map?.getSource(HISTORY_ID) as { attribution?: string } | undefined;
     const { attribution } = historySource(info);

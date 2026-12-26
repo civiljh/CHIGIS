@@ -1,4 +1,5 @@
 import { ExternalLink } from "@/components/ui";
+import { EmbeddingComparisonSection } from "@/components/validation/embedding-comparison";
 import { ModelComparisonSection } from "@/components/validation/model-comparison";
 import { ValidationSummary } from "@/components/validation/validation-summary";
 import type { Meta } from "@/lib/api";
@@ -33,7 +34,7 @@ function HistoryPosition() {
   );
 }
 
-/** "한계점": 분석 결과의 한계, 넣지 못한 자료, 검증, 과거 지도와 주소의 위치 오차 */
+/** "한계점": 분석 결과의 한계, 넣지 못한 자료, 검증, 다른 방법으로 바꿔 본 결과, 과거 지도와 주소의 위치 오차 */
 export function LimitsGroup({ meta }: { meta: Meta | null }) {
   return (
     <>
@@ -50,6 +51,7 @@ export function LimitsGroup({ meta }: { meta: Meta | null }) {
       {meta && meta.missing_inputs.length > 0 ? <MissingInputs inputs={meta.missing_inputs} /> : null}
       {meta ? <ValidationSummary validation={meta.validation} level={4} /> : null}
       {meta ? <ModelComparisonSection comparison={meta.model_comparison} level={4} /> : null}
+      {meta ? <EmbeddingComparisonSection analysisId={meta.analysis.analysis_id} level={4} /> : null}
       <HistoryPosition />
       <AddressPlaceItem />
     </>

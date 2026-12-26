@@ -6,6 +6,7 @@ import {
   expectMapState,
   mapContainer,
   scaleDenominator,
+  scaleText,
   settledScale,
   type MapState,
 } from "../e2e/helpers";
@@ -19,13 +20,28 @@ export interface ScreenPoint {
 export async function openMap(page: Page, state: MapState): Promise<void> {
   await page.goto("/");
   await expectMapState(page, state);
-  // 분석 정보를 받아 격자를 칠하기 시작해야 범례가 나온다.
-  await expect(page.getByRole("list", { name: "종합 위험도 범례" })).toBeVisible();
+  // 분석 정보를 받아 격자를 칠하기 시작해야 범례가 나온다. 저장해 둔 언어가 없으므로 영어다.
+  await expect(page.getByRole("list", { name: "Overall risk legend" })).toBeVisible();
 }
 
 /** 화면이 두 번 그려질 때까지 기다린다. 마우스를 옮긴 직후의 좌표를 읽을 때 쓴다. */
 async function nextFrames(page: Page): Promise<void> {
   await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+}
+
+/**
+ * 지도 중심의 좌표와 축척. 마우스를 지도 밖(도구 막대)에 두어 상태 표시줄이 커서가 아니라 중심을 적게 한다.
+ * 어느 언어의 화면에서나 읽는다.
+ */
+export async function mapPosition(page: Page): Promise<string> {
+  const box = await canvas(page).boundingBox();
+  if (!box) throw new Error("지도 캔버스가 보이지 않습니다.");
+  await page.mouse.move(box.x + box.width / 2, 20);
+  await nextFrames(page);
+  const text = await page.getByRole("contentinfo").innerText();
+  const coordinates = text.match(/\d+\.\d{5}/g) ?? [];
+  expect(coordinates, text).toHaveLength(2);
+  return `${coordinates.join(" ")} ${await scaleText(page).innerText()}`;
 }
 
 /** 마우스를 (x, y)에 두고 상태 표시줄의 커서 좌표를 읽는다. */

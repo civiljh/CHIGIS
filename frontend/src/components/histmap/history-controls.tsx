@@ -2,9 +2,11 @@
 
 import { useEffect } from "react";
 import { Button } from "@/components/button";
-import { Notice } from "@/components/ui";
+import { ExternalLink, Notice } from "@/components/ui";
 import type { HistoryMap } from "@/lib/api";
+import { showsFeature, useFeature } from "@/lib/features/use-feature";
 import { formatDistance, formatPercent } from "@/lib/format";
+import { georefMessages } from "@/lib/georef/messages";
 import { cancelHistoryMapLoad, loadHistoryMap } from "@/lib/histmap/loader";
 import { historyMessages as text } from "@/lib/histmap/messages";
 import { useHistoryStore } from "@/lib/histmap/store";
@@ -81,6 +83,17 @@ function ShownNotices({ minZoom }: { minZoom: number }) {
   );
 }
 
+/** 위치 차이를 다른 방법으로 맞춘 화면. 그 결과가 있을 때만 보인다. */
+function AlignmentLink() {
+  const state = useFeature("georef");
+  if (!showsFeature(state)) return null;
+  return (
+    <p className="m-0 mt-1 text-[13px]">
+      <ExternalLink href="/georef/">{georefMessages.link}</ExternalLink>
+    </p>
+  );
+}
+
 function HistoryGroup({ map }: { map: HistoryMap }) {
   const shown = useHistoryStore((state) => state.shown);
   const setShown = useHistoryStore((state) => state.setShown);
@@ -105,6 +118,7 @@ function HistoryGroup({ map }: { map: HistoryMap }) {
       <p className="m-0 mt-2 text-[13px] text-ink-2">
         {text.coverage(formatDistance(median_m), formatDistance(max_m), formatPercent(map.land_covered_percent))}
       </p>
+      <AlignmentLink />
     </fieldset>
   );
 }

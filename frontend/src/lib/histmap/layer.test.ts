@@ -27,6 +27,16 @@ describe("historySource", () => {
 });
 
 describe("HistoryLayer", () => {
+  it("타일 정보와 출처만 있어도 그린다(위치 맞춤 시험판 타일)", () => {
+    const { fake, map } = fakeMap();
+    const picture = {
+      tiles: { url: "/tiles/georef.pmtiles?v=abc", min_zoom: 9, max_zoom: 14, tile_size: 512, bounds: [129, 35.6, 129.5, 36] as const },
+      attribution: ["시험"],
+    };
+    new HistoryLayer(picture, 0.5, vi.fn()).attach(map, "anchor");
+    expect(fake.getSource(HISTORY_ID)?.spec["url"]).toMatch(/\/tiles\/georef\.pmtiles\?v=abc$/);
+  });
+
   it("붙으면 래스터 레이어를 기준 레이어 아래에 넣고, 불투명도를 바꾼다", () => {
     const { fake, map } = fakeMap();
     const onTileError = vi.fn();

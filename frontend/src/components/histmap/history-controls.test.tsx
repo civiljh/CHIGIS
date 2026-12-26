@@ -1,6 +1,8 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
+import type { FeatureStatus } from "@/lib/api/features";
+import { resetFeatures } from "@/lib/features/use-feature";
 import { historyMessages } from "@/lib/histmap/messages";
 import { initialHistoryState, useHistoryStore } from "@/lib/histmap/store";
 import { makeHistoryMap } from "@/lib/histmap/testing";
@@ -18,6 +20,7 @@ const statusText = () => screen.queryAllByRole("status").map((node) => node.text
 beforeEach(() => {
   useHistoryStore.setState(initialHistoryState);
   useMapStore.setState(initialMapState);
+  resetFeatures();
 });
 
 /** 지도 정보를 이미 받은 상태. 다시 받지 않는다. */
@@ -144,5 +147,36 @@ describe("과거 지도 묶음", () => {
     expect(screen.getByText(historyMessages.tooFar)).toBeInTheDocument();
     at(8.5);
     expect(screen.queryByText(historyMessages.tooFar)).not.toBeInTheDocument();
+  });
+});
+
+describe("다른 맞춤 방법 링크", () => {
+  const features = (georef: FeatureStatus) =>
+    stubFetch({
+      "/api/v1/features": () => jsonResponse({ georef, graph: "missing", oldmap: "missing", embedding: "missing" }),
+    });
+  const link = () => within(group()).queryByRole("link", { name: "다른 맞춤 방법과 비교 (시험판)" });
+
+  it.each(["available", "broken"] as const)("위치 맞춤 결과가 %s이면 위치 차이 문장 뒤에 새 탭 링크를 둔다", async (status) => {
+    features(status);
+    renderReady();
+    await waitFor(() => expect(link()).toBeInTheDocument());
+    expect(link()).toHaveAttribute("href", "/georef/");
+    expect(link()).toHaveAttribute("target", "_blank");
+    expect(group()).toHaveTextContent(/덮습니다\.다른 맞춤 방법과 비교/);
+  });
+
+  it("결과를 만들지 않았으면 두지 않는다", async () => {
+    const fetchMock = features("missing");
+    renderReady();
+    await act(async () => undefined);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(link()).not.toBeInTheDocument();
+  });
+
+  it("아직 모르면 두지 않는다", () => {
+    stubFetch({ "/api/v1/features": () => new Promise<Response>(() => undefined) });
+    renderReady();
+    expect(link()).not.toBeInTheDocument();
   });
 });
