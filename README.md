@@ -6,6 +6,8 @@
 
 ## 화면
 
+**바로 보기: [chigis-deploy.onrender.com](https://chigis-deploy.onrender.com)** — 무료 서버라 한동안 쓰지 않았으면 처음 열 때 1분쯤 걸립니다. 유산의 관계 화면은 공개 서버에 넣지 않았습니다([까닭](docs/DECISIONS/0015-public-server.md)).
+
 ![경주시 전체의 종합 위험도를 다섯 단계 색으로 보인 첫 화면(영어)](docs/images/map-english.webp)
 
 처음 열면 영어로 나오고, 오른쪽 위의 스위치로 한국어로 바꿉니다. 색은 조사 우선순위를 견주는 상대 순위이며 유적이 발견될 확률이 아닙니다.
