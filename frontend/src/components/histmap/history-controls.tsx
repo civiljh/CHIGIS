@@ -10,6 +10,7 @@ import { georefMessages } from "@/lib/georef/messages";
 import { cancelHistoryMapLoad, loadHistoryMap } from "@/lib/histmap/loader";
 import { historyMessages as text } from "@/lib/histmap/messages";
 import { useHistoryStore } from "@/lib/histmap/store";
+import { oldmapMessages } from "@/lib/oldmap/messages";
 import { useMapStore } from "@/lib/store";
 
 /** "1936–1937"처럼 고친 해의 처음과 끝. 같으면 하나만 */
@@ -94,6 +95,17 @@ function AlignmentLink() {
   );
 }
 
+/** 옛 지도의 기호를 읽어 나눈 땅 쓰임 화면. 그 결과가 있을 때만 보인다. */
+function LandUseLink() {
+  const state = useFeature("oldmap");
+  if (!showsFeature(state)) return null;
+  return (
+    <p className="m-0 mt-1 text-[13px]">
+      <ExternalLink href="/oldmap/">{oldmapMessages.link}</ExternalLink>
+    </p>
+  );
+}
+
 function HistoryGroup({ map }: { map: HistoryMap }) {
   const shown = useHistoryStore((state) => state.shown);
   const setShown = useHistoryStore((state) => state.setShown);
@@ -119,6 +131,7 @@ function HistoryGroup({ map }: { map: HistoryMap }) {
         {text.coverage(formatDistance(median_m), formatDistance(max_m), formatPercent(map.land_covered_percent))}
       </p>
       <AlignmentLink />
+      <LandUseLink />
     </fieldset>
   );
 }

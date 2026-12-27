@@ -3,6 +3,7 @@ import { showsFeature, useFeature } from "@/lib/features/use-feature";
 import { graphMessages } from "@/lib/graph/messages";
 import { infoMessages } from "@/lib/info/messages";
 import { messages } from "@/lib/messages";
+import { oldmapMessages } from "@/lib/oldmap/messages";
 import { InfoItem } from "./info-item";
 
 /** "안내": CHIGIS가 하는 일, 쓰는 방법, 세 가지 지표, 더 살펴볼 화면 */
@@ -10,6 +11,7 @@ export function GuideGroup() {
   const info = messages.info;
   const text = infoMessages.guide;
   const graph = useFeature("graph");
+  const oldmap = useFeature("oldmap");
 
   return (
     <>
@@ -44,6 +46,11 @@ export function GuideGroup() {
           {showsFeature(graph) ? (
             <li>
               <ExternalLink href="/graph/">{graphMessages.infoLink}</ExternalLink>
+            </li>
+          ) : null}
+          {showsFeature(oldmap) ? (
+            <li>
+              <ExternalLink href="/oldmap/">{oldmapMessages.link}</ExternalLink>
             </li>
           ) : null}
           <li>

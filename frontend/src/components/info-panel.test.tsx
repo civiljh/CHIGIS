@@ -21,9 +21,13 @@ const ADDRESSES = "/api/v1/addresses";
 const noAddresses = () => jsonResponse({ available: false, result: null });
 const withAddresses = (result = makeAddressSummary()) => () => jsonResponse({ available: true, result });
 
-const serve = ({ graph = "missing", addresses = noAddresses }: { graph?: FeatureStatus; addresses?: () => Response } = {}) =>
+const serve = ({
+  graph = "missing",
+  oldmap = "missing",
+  addresses = noAddresses,
+}: { graph?: FeatureStatus; oldmap?: FeatureStatus; addresses?: () => Response } = {}) =>
   stubFetch({
-    "/api/v1/features": () => jsonResponse({ georef: "missing", graph, oldmap: "missing", embedding: "missing" }),
+    "/api/v1/features": () => jsonResponse({ georef: "missing", graph, oldmap, embedding: "missing" }),
     [ADDRESSES]: addresses,
   });
 
@@ -748,6 +752,33 @@ describe("정보 패널: 관계 화면으로 가는 링크", () => {
 
   it("기능 상태를 받지 못하면 링크를 두지 않는다", async () => {
     const fetchMock = stubFetch({});
+    renderPanel();
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await act(async () => undefined);
+    expect(link()).not.toBeInTheDocument();
+  });
+});
+
+describe("정보 패널: 옛 지도에서 읽은 땅 쓰임 화면으로 가는 링크", () => {
+  const link = () => screen.queryByRole("link", { name: "옛 지도에서 읽은 땅 쓰임" });
+
+  it.each<FeatureStatus>(["available", "broken"])("결과가 %s이면 '더 살펴보기'에 새 탭 링크를 둔다", async (status) => {
+    serve({ graph: "available", oldmap: status });
+    renderPanel();
+
+    const found = await screen.findByRole("link", { name: "옛 지도에서 읽은 땅 쓰임" });
+    expect(found).toHaveAttribute("href", "/oldmap/");
+    expect(found).toHaveAttribute("target", "_blank");
+    expect(within(item("안내", "더 살펴보기")).getAllByRole("link").map((node) => node.textContent)).toEqual([
+      "유산의 관계 찾아보기",
+      "옛 지도에서 읽은 땅 쓰임",
+      "자료 품질 보기",
+    ]);
+  });
+
+  it("결과가 없으면 링크를 두지 않는다", async () => {
+    const fetchMock = serve({ oldmap: "missing" });
     renderPanel();
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));

@@ -6,6 +6,7 @@ import { resetFeatures } from "@/lib/features/use-feature";
 import { historyMessages } from "@/lib/histmap/messages";
 import { initialHistoryState, useHistoryStore } from "@/lib/histmap/store";
 import { makeHistoryMap } from "@/lib/histmap/testing";
+import { setLanguage } from "@/lib/i18n/language";
 import { initialMapState, useMapStore } from "@/lib/store";
 import { makeMeta } from "@/test-utils/api-fixtures";
 import { jsonResponse, stubFetch } from "@/test-utils/fetch";
@@ -178,5 +179,35 @@ describe("다른 맞춤 방법 링크", () => {
     stubFetch({ "/api/v1/features": () => new Promise<Response>(() => undefined) });
     renderReady();
     expect(link()).not.toBeInTheDocument();
+  });
+});
+
+describe("옛 지도에서 읽은 땅 쓰임 링크", () => {
+  const features = (oldmap: FeatureStatus) =>
+    stubFetch({
+      "/api/v1/features": () => jsonResponse({ georef: "available", graph: "missing", oldmap, embedding: "missing" }),
+    });
+  const link = () => within(group()).queryByRole("link", { name: "옛 지도에서 읽은 땅 쓰임" });
+
+  it.each(["available", "broken"] as const)("결과가 %s이면 새 탭 링크를 둔다", async (status) => {
+    features(status);
+    renderReady();
+    await waitFor(() => expect(link()).toBeInTheDocument());
+    expect(link()).toHaveAttribute("href", "/oldmap/");
+    expect(link()).toHaveAttribute("target", "_blank");
+  });
+
+  it("결과를 만들지 않았으면 두지 않는다", async () => {
+    features("missing");
+    renderReady();
+    await waitFor(() => expect(within(group()).queryByRole("link", { name: "다른 맞춤 방법과 비교 (시험판)" })).toBeInTheDocument());
+    expect(link()).not.toBeInTheDocument();
+  });
+
+  it("영어 화면에서는 영어 이름이다", async () => {
+    setLanguage("en");
+    features("available");
+    renderReady();
+    expect(await screen.findByRole("link", { name: "Land use read from the 1936 map" })).toBeInTheDocument();
   });
 });

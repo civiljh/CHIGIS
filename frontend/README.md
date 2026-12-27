@@ -22,6 +22,7 @@
 - 자료 품질과 이용 조건(`/quality/`): 분석에 쓴 자료의 출처, 받은 날짜, 이용 조건, 검사 결과와 분석에 넣지 못한 입력. 정보 패널의 링크로 새 탭에 엽니다. 합친 점수는 만들지 않습니다.
 - 유산의 관계 찾아보기(`/graph/`, 서버에 만들어 두었을 때만): 유산과 설명문에 나온 인물·절·문헌, 가까운 유산의 관계를 그림과 목록으로 보고 두 항목 사이의 길을 찾습니다. 정보 패널과 유산 이름 아래의 링크로 새 탭에 엽니다.
 - 옛 지도 위치 맞춤 시험판(`/georef/`, 서버에 만들어 두었을 때만): 지금 방식과 자동 맞춤 시험판을 바꿔 보고, 화살표·오차 지도·확인 지점과 일곱 변환의 비교표를 봅니다. 기준점을 고쳐 서버에서 다시 계산하고 QGIS용 `.points` 파일로 내려받습니다. 고친 점은 저장하지 않습니다. 과거 지도 아래의 링크로 새 탭에 엽니다.
+- 옛 지도에서 읽은 땅 쓰임(`/oldmap/`, 서버에 만들어 두었을 때만): 옛 땅 쓰임, 지금의 땅, 변화를 바꿔 보고, 시 전체의 비율과 읽기가 라벨과 얼마나 같은지를 봅니다. 정보 패널과 과거 지도 아래의 링크로 새 탭에 엽니다.
 - 영어와 한국어: 처음에는 영어이고 머리글의 스위치(EN/KO)로 바꿉니다. 새로 고치지 않고 바뀌며, 고른 언어는 브라우저 저장소(`chigis.language.v1`)에 남습니다. 브라우저의 언어 설정은 보지 않습니다. 서버가 만드는 글은 요청의 `Accept-Language`에 맞춰 옵니다.
 - 배경지도 선택(일반 지도 / 배경 없음)과 외부 배경지도가 끊겼을 때의 단색 대체 배경
 - 상태 표시줄: 좌표, 축척 `1:N`, 가리킨 격자의 값, 좌표계, 분석 ID와 날짜(1024px 이상), 서버·분석 데이터 상태
@@ -169,6 +170,7 @@ frontend/
 │  ├─ quality/         자료 품질과 이용 조건 화면(/quality/)
 │  ├─ graph/           유산의 관계 화면(/graph/)
 │  ├─ georef/          옛 지도 위치 맞춤 화면(/georef/)
+│  ├─ oldmap/          옛 지도에서 읽은 땅 쓰임 화면(/oldmap/)
 │  ├─ report/          보고서 문서와 지도 그림
 │  └─ ui/              여러 화면이 함께 쓰는 표시 요소
 ├─ src/hooks/          useMediaQuery, useServerStatus, useAnalysisLayers
@@ -176,7 +178,7 @@ frontend/
 │  ├─ messages.ko.ts   화면에 보이는 문구(공통 표시 요소의 문구는 components/ui/messages.ko.ts)
 │  ├─ api/             서버 요청과 응답 형식 확인
 │  ├─ i18n/            화면의 언어, 두 언어의 문구 묶기
-│  ├─ address/, cell-evidence/, embedding/, georef/, graph/, zone/, compare/, histmap/, info/, quality/, report/   각 화면의 계산과 문구. 구역 저장소는 zone/store.ts, 그리기는 zone/draw-controller.ts, 구역 파일은 zone/geojson/
+│  ├─ address/, cell-evidence/, embedding/, georef/, graph/, oldmap/, zone/, compare/, histmap/, info/, quality/, report/   각 화면의 계산과 문구. 구역 저장소는 zone/store.ts, 그리기는 zone/draw-controller.ts, 구역 파일은 zone/geojson/
 │  ├─ store.ts, selection.ts(격자 선택), meta-loader.ts(분석 정보), analysis-view.ts, metrics.ts, format.ts 외
 │  └─ map/             basemap-style, controller(지도 생명주기), overlays(지도에 그림 더하기), analysis-layers·layer-specs·expressions·patterns·cursor, pmtiles 외
 ├─ src/test-utils/     시험 보조(가짜 maplibre, matchMedia, fetch, API 자료)
