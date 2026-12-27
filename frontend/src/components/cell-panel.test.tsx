@@ -1,3 +1,4 @@
+import "@/test-utils/trailing-slash";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -370,8 +371,8 @@ describe("선택한 격자: 관계 화면으로 가는 링크", () => {
 
     await screen.findByRole("link", { name: "시험용 유산 1 관계 찾아보기" });
     expect(links().map((link) => [link.textContent, link.getAttribute("href"), link.getAttribute("target")])).toEqual([
-      ["시험용 유산 1 관계 찾아보기", "/graph/#id=00000000000000001", "_blank"],
-      ["시험용 유산 2 관계 찾아보기", "/graph/#id=00000000000000002", "_blank"],
+      ["시험용 유산 1 관계 찾아보기", "/graph/#id=00000000000000001", null],
+      ["시험용 유산 2 관계 찾아보기", "/graph/#id=00000000000000002", null],
     ]);
   });
 

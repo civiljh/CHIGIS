@@ -49,6 +49,8 @@ export interface MapControllerOptions {
   maplibre: MapLibreModule;
   styleUrl: string;
   initialBasemap: BasemapChoice;
+  /** 앞서 보던 위치와 확대. 없으면 경주시 전체로 연다. */
+  initialView?: MapViewport | null;
   callbacks: MapControllerCallbacks;
   /** 지도 캔버스의 aria-describedby로 연결할 설명 요소의 id */
   describedBy?: string;
@@ -133,6 +135,7 @@ export class MapController {
   private readonly container: HTMLElement;
   private readonly maplibre: MapLibreModule;
   private readonly styleUrl: string;
+  private readonly initialView: MapViewport | null;
   private readonly callbacks: MapControllerCallbacks;
   private readonly describedBy: string | undefined;
   private readonly loadStyle: NonNullable<MapControllerOptions["loadStyle"]>;
@@ -168,6 +171,7 @@ export class MapController {
     this.maplibre = options.maplibre;
     this.styleUrl = options.styleUrl;
     this.basemap = options.initialBasemap;
+    this.initialView = options.initialView ?? null;
     this.callbacks = options.callbacks;
     this.describedBy = options.describedBy;
     this.loadStyle = options.loadStyle ?? loadBasemapStyle;
@@ -321,8 +325,10 @@ export class MapController {
     const options: MapOptions = {
       container: this.container,
       style: style as unknown as StyleSpecification,
-      bounds: STUDY_AREA_BOUNDS,
-      fitBoundsOptions: { padding: 0 },
+      // `bounds`는 `center`, `zoom`보다 앞서므로 둘 가운데 하나만 준다.
+      ...(this.initialView
+        ? { center: [this.initialView.lng, this.initialView.lat], zoom: this.initialView.zoom }
+        : { bounds: STUDY_AREA_BOUNDS, fitBoundsOptions: { padding: 0 } }),
       maxBounds: MAX_BOUNDS,
       minZoom: MIN_ZOOM,
       maxZoom: MAX_ZOOM,

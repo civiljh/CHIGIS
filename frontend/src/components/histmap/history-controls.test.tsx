@@ -1,3 +1,4 @@
+import "@/test-utils/trailing-slash";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -158,12 +159,12 @@ describe("다른 맞춤 방법 링크", () => {
     });
   const link = () => within(group()).queryByRole("link", { name: "다른 맞춤 방법과 비교 (시험판)" });
 
-  it.each(["available", "broken"] as const)("위치 맞춤 결과가 %s이면 위치 차이 문장 뒤에 새 탭 링크를 둔다", async (status) => {
+  it.each(["available", "broken"] as const)("위치 맞춤 결과가 %s이면 위치 차이 문장 뒤에 같은 창 링크를 둔다", async (status) => {
     features(status);
     renderReady();
     await waitFor(() => expect(link()).toBeInTheDocument());
     expect(link()).toHaveAttribute("href", "/georef/");
-    expect(link()).toHaveAttribute("target", "_blank");
+    expect(link()).not.toHaveAttribute("target");
     expect(group()).toHaveTextContent(/덮습니다\.다른 맞춤 방법과 비교/);
   });
 
@@ -189,12 +190,12 @@ describe("옛 지도에서 읽은 땅 쓰임 링크", () => {
     });
   const link = () => within(group()).queryByRole("link", { name: "옛 지도에서 읽은 땅 쓰임" });
 
-  it.each(["available", "broken"] as const)("결과가 %s이면 새 탭 링크를 둔다", async (status) => {
+  it.each(["available", "broken"] as const)("결과가 %s이면 같은 창 링크를 둔다", async (status) => {
     features(status);
     renderReady();
     await waitFor(() => expect(link()).toBeInTheDocument());
     expect(link()).toHaveAttribute("href", "/oldmap/");
-    expect(link()).toHaveAttribute("target", "_blank");
+    expect(link()).not.toHaveAttribute("target");
   });
 
   it("결과를 만들지 않았으면 두지 않는다", async () => {

@@ -400,6 +400,16 @@ describe("분석 실패", () => {
     });
   });
 
+  it.each([
+    [429, "too_many_requests", true],
+    [413, "payload_too_large", false],
+    [422, "zone_too_large", false],
+  ])("%i(%s)의 다시 시도: %s", async (status, code, retryable) => {
+    const id = await fail(new ApiError("server", "서버의 문장", { status, code }));
+
+    expect(state().failures[id]).toEqual({ kind: "server", message: "서버의 문장", reason: null, retryable });
+  });
+
   it("이유가 글자가 아니면 보이지 않는다", async () => {
     const id = await fail(new ApiError("server", "서버의 문장", { status: 422, details: { reason: 1 } }));
 

@@ -1,7 +1,7 @@
 /**
- * 덧붙임: 3-1에서 연 첨성대 격자를 다시 고르고, 겹치는 "경주 첨성대"의 "관계 찾아보기"로 관계 화면을 새 탭에서 연다.
+ * 덧붙임: 3-1에서 연 첨성대 격자를 다시 고르고, 겹치는 "경주 첨성대"의 "관계 찾아보기"로 관계 화면을 같은 창에서 연다.
  * 가운데 유산의 이름과 선의 뜻(거리·겹침은 도형으로 계산, 글의 언급은 설명문의 원문)을 GET /api/v1/graph의 응답과
- * 견주고 닫는다. 관계 자료를 만들지 않은 자료에서는 링크가 없는 것만 보고 건너뛴다.
+ * 견주고 지도로 돌아온다. 관계 자료를 만들지 않은 자료에서는 링크가 없는 것만 보고 건너뛴다.
  */
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import type { Features } from "../src/lib/api/features";
@@ -63,14 +63,12 @@ export async function exploreRelations(page: Page, request: APIRequestContext): 
   const [sentence] = result.sentences[code] ?? [];
   if (!sentence) throw new Error(`"${SITE}"의 근거 문장이 없습니다.`);
 
-  const [graph] = await Promise.all([
-    page.context().waitForEvent("page"),
-    notice.getByRole("link", { name: `${SITE} 관계 찾아보기`, exact: true }).click(),
-  ]);
+  await notice.getByRole("link", { name: `${SITE} 관계 찾아보기`, exact: true }).click();
+  const graph = page;
   await expect(graph.locator("html")).toHaveAttribute("lang", "ko");
   await expect(graph.getByRole("heading", { level: 1, name: "유산의 관계 찾아보기", exact: true })).toBeVisible();
-  const address = new URL(graph.url());
-  expect([address.pathname, address.hash]).toEqual(["/graph/", `#id=${code}`]);
+  await expect(graph).toHaveURL(new RegExp(`/graph/#id=${code}$`));
+  expect(page.context().pages()).toHaveLength(1);
   await expect(
     graph.getByText("선은 이름이 나오거나 가깝다는 뜻입니다. 역사적 관계나 같은 시기를 증명하지 않습니다.", { exact: true }),
   ).toBeVisible();
@@ -107,5 +105,7 @@ export async function exploreRelations(page: Page, request: APIRequestContext): 
   ).toBeVisible();
   await expect(reading).toContainText(methodText(result.spatial));
 
-  await graph.close();
+  await graph.getByRole("link", { name: "지도로 돌아가기", exact: true }).click();
+  await expect(panel).toBeVisible();
+  await expect(notice).toContainText(SITE);
 }

@@ -17,7 +17,7 @@ import type { Bounds } from "@/lib/api";
 import { refreshHistoryMap } from "@/lib/histmap/loader";
 import { useLanguage } from "@/lib/i18n/language";
 import { refreshAddressSummary } from "@/lib/info/address-load";
-import { cancelMetaLoad, loadMeta, refreshMeta } from "@/lib/meta-loader";
+import { cancelMetaLoad, openMeta, refreshMeta } from "@/lib/meta-loader";
 import { isPanelId, resolveOpen, topOverlay, type PanelId } from "@/lib/panels";
 import { messages } from "@/lib/messages";
 import { clearSelection, refreshSelection, selectCell } from "@/lib/selection";
@@ -44,7 +44,7 @@ export function AppShell() {
   const { layers: layersOpen, info: infoOpen, cell: cellOpen, zone: zoneOpen } = open;
 
   useEffect(() => {
-    void loadMeta();
+    void openMeta();
     return cancelMetaLoad;
   }, []);
 

@@ -132,6 +132,7 @@ export const zoneKo = {
       drawCancelled: "그리기를 취소했습니다.",
       editCancelled: "편집을 취소했습니다. 모양은 바뀌지 않았습니다.",
       basemapChanged: "배경지도가 바뀌어 그리던 모양이 지워졌습니다. 다시 그려 주세요.",
+      screenChanged: "다른 화면에 다녀오면서 그리던 점이 지워졌습니다. 다시 그려 주세요.",
       unavailable: "지도에서 그리기를 시작하지 못했습니다. 새로 고침한 뒤 다시 시도해 주세요.",
       needThreePoints: "꼭짓점을 3개 이상 찍은 뒤에 눌러 주세요.",
       keepThree: "꼭짓점은 3개 이상 남아야 합니다.",

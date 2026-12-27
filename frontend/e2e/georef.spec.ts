@@ -155,7 +155,7 @@ function expectNoErrors(errors: ReturnType<typeof collectErrors>): void {
   expect(errors.consoleErrors).toEqual([]);
 }
 
-test("지도 화면의 과거 지도 묶음에서 새 탭으로 연다", async ({ page, context }) => {
+test("지도 화면의 과거 지도 묶음에서 같은 창으로 연다", async ({ page, context }) => {
   await serveAnalysisFixtures(context as unknown as Page);
   await serve(context);
   await page.goto("/");
@@ -164,16 +164,15 @@ test("지도 화면의 과거 지도 묶음에서 새 탭으로 연다", async (
     name: "다른 맞춤 방법과 비교 (시험판)",
   });
 
-  const opened = context.waitForEvent("page");
+  const errors = collectErrors(page);
   await link.click();
-  const georef = await opened;
-  const errors = collectErrors(georef);
 
-  await expect(georef).toHaveURL(/\/georef\/$/);
-  await expect(georef).toHaveTitle("옛 지도 위치 맞춤 (시험판) · CHIGIS");
-  await expect(georef.getByRole("heading", { level: 1, name: "옛 지도 위치 맞춤 (시험판)" })).toBeVisible();
-  await expect(georef.getByText(RESULT.verification.statement)).toBeVisible();
-  await expect(georef.getByRole("table", { name: "따로 고른 봉우리에서 잰 오차" })).toBeVisible();
+  await expect(page).toHaveURL(/\/georef\/$/);
+  await expect(page).toHaveTitle("옛 지도 위치 맞춤 (시험판) · CHIGIS");
+  await expect(page.getByRole("heading", { level: 1, name: "옛 지도 위치 맞춤 (시험판)" })).toBeVisible();
+  await expect(page.getByText(RESULT.verification.statement)).toBeVisible();
+  await expect(page.getByRole("table", { name: "따로 고른 봉우리에서 잰 오차" })).toBeVisible();
+  expect(context.pages()).toHaveLength(1);
   expectNoErrors(errors);
 });
 
@@ -335,5 +334,25 @@ test("360px에서 지도가 위에 있고 옆으로 넘치지 않는다", async 
   await page.getByRole("button", { name: "다시 계산", exact: true }).click();
   await expect(page.getByRole("table", { name: /다시 계산한 일곱 변환/ })).toBeAttached();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
+  expectNoErrors(errors);
+});
+
+test("지도를 보러 다녀와도 고친 점이 남고, 새로 고치면 처음으로 돌아간다", async ({ page, context }) => {
+  await serve(context);
+  const errors = collectErrors(page);
+  await open(page);
+  await startEditing(page);
+  await page.getByRole("button", { name: "1번 점 끄기" }).click();
+  await expect(page.getByText("켜진 점 3개 / 전체 6개")).toBeVisible();
+
+  await page.getByRole("link", { name: "지도로 돌아가기" }).click();
+  await expect(page).toHaveURL((url) => url.pathname === "/");
+  await page.goBack();
+  await startEditing(page);
+  await expect(page.getByText("켜진 점 3개 / 전체 6개")).toBeVisible();
+
+  await page.reload();
+  await startEditing(page);
+  await expect(page.getByText("켜진 점 4개 / 전체 6개")).toBeVisible();
   expectNoErrors(errors);
 });

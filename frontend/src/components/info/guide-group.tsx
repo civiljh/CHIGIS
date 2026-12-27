@@ -1,4 +1,4 @@
-import { ExternalLink } from "@/components/ui";
+import { InternalLink } from "@/components/ui";
 import { showsFeature, useFeature } from "@/lib/features/use-feature";
 import { graphMessages } from "@/lib/graph/messages";
 import { infoMessages } from "@/lib/info/messages";
@@ -45,16 +45,16 @@ export function GuideGroup() {
         <ul className="m-0 list-disc space-y-1 pl-5">
           {showsFeature(graph) ? (
             <li>
-              <ExternalLink href="/graph/">{graphMessages.infoLink}</ExternalLink>
+              <InternalLink href="/graph/">{graphMessages.infoLink}</InternalLink>
             </li>
           ) : null}
           {showsFeature(oldmap) ? (
             <li>
-              <ExternalLink href="/oldmap/">{oldmapMessages.link}</ExternalLink>
+              <InternalLink href="/oldmap/">{oldmapMessages.link}</InternalLink>
             </li>
           ) : null}
           <li>
-            <ExternalLink href="/quality/">{text.quality}</ExternalLink>
+            <InternalLink href="/quality/">{text.quality}</InternalLink>
           </li>
         </ul>
       </InfoItem>

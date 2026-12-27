@@ -1,5 +1,6 @@
 /** 지도에서 그리거나 고치는 중인 상태와 알림. 지도를 다루는 일은 draw-controller가 한다. */
 import { create } from "zustand";
+import type { PolygonGeometry } from "@/lib/api";
 import type { EditNotice } from "./draw-engine";
 import { zoneMessages } from "./messages";
 import type { ShapeProblem } from "./shape";
@@ -25,6 +26,7 @@ export type DrawNote =
         | "drawCancelled"
         | "editCancelled"
         | "basemapChanged"
+        | "screenChanged"
         | "unavailable"
         | "needThreePoints";
     }
@@ -49,8 +51,20 @@ export function drawSentence(note: DrawNote | null): string {
   }
 }
 
+/** 다시 그려 달라고 알릴 까닭 */
+export type LostDraft = "basemapChanged" | "screenChanged";
+
+/** 다른 화면에 다녀오는 동안 맡아 두는 그리기·편집 */
+export interface ParkedDrawing {
+  session: DrawSession;
+  original: PolygonGeometry | null;
+  working: PolygonGeometry | null;
+  lostDraft: LostDraft | null;
+}
+
 export interface DrawState {
   session: DrawSession | null;
+  parked: ParkedDrawing | null;
   /** 지금 모양의 문제나 알림. 그리기 띠에 보인다. */
   problem: DrawNote | null;
   /** 그리기가 실패로 끝난 까닭. 닫을 때까지 띠에 남는다. */
@@ -60,7 +74,7 @@ export interface DrawState {
 }
 
 export function initialDrawState(): DrawState {
-  return { session: null, problem: null, failure: null, announcement: { id: 0, note: null } };
+  return { session: null, parked: null, problem: null, failure: null, announcement: { id: 0, note: null } };
 }
 
 export const useDrawStore = create<DrawState>()(initialDrawState);

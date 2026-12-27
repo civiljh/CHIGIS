@@ -10,13 +10,22 @@ import threading
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
-from typing import Any, Final, Literal, Self
+from typing import Final, Literal, Self
 
+import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from chigis.address.search import Address, AddressIndex, Place, RelatedLot, Source
+from chigis.address.columns import Column, NumberColumn, TextColumn
+from chigis.address.search import (
+    Address,
+    AddressIndex,
+    AddressTable,
+    RelatedLot,
+    Source,
+    address_values,
+)
 from chigis.results import ResultStore, ResultUnavailableError
 
 DIRNAME: Final = "address"
@@ -63,6 +72,8 @@ _LOT_SCHEMA: Final = pa.schema(
         ("lot_sub", pa.int32()),
     ]
 )
+
+_NULLABLE: Final = frozenset({"lon", "lat", "within_m", "area_name"})
 
 logger = logging.getLogger(__name__)
 
@@ -166,33 +177,8 @@ def _parquet(table: pa.Table) -> bytes:
     return data
 
 
-def _address_values(address: Address) -> tuple[object, ...]:
-    place = address.place
-    return (
-        address.road_code,
-        address.underground,
-        address.main,
-        address.sub,
-        address.road,
-        address.district,
-        address.ri,
-        address.mountain,
-        address.lot_main,
-        address.lot_sub,
-        address.postal_code,
-        address.building_name,
-        place.source,
-        place.basis,
-        place.lon,
-        place.lat,
-        place.within_m,
-        *place.bounds,
-        place.area_name,
-    )
-
-
 def address_table_bytes(addresses: Sequence[Address]) -> bytes:
-    rows = [_address_values(address) for address in addresses]
+    rows = [address_values(address) for address in addresses]
     columns = list(zip(*rows, strict=True)) if rows else [()] * len(_ADDRESS_SCHEMA)
     arrays = [
         pa.array(column, type=field.type)
@@ -209,42 +195,51 @@ def lot_table_bytes(related: Sequence[RelatedLot]) -> bytes:
     return _parquet(pa.Table.from_arrays(arrays, schema=_LOT_SCHEMA))
 
 
-def _rows(content: bytes, schema: pa.Schema) -> list[tuple[Any, ...]]:
+def _table(content: bytes, schema: pa.Schema) -> pa.Table:
     table = pq.read_table(pa.BufferReader(content), use_threads=False)
     if not table.schema.equals(schema, check_metadata=False):
         raise ValueError("표의 열이 다릅니다")
-    return list(zip(*(column.to_pylist() for column in table.columns), strict=True))
+    return table
 
 
-def _address(row: tuple[Any, ...]) -> Address:
-    """`_address_values`의 차례로 읽은 행."""
-    place = Place(row[12], row[13], row[14], row[15], row[16], row[17:21], row[21])
-    road_code, underground, main, sub, road, district, ri, mountain = row[:8]
-    lot_main, lot_sub, postal_code, building_name = row[8:12]
-    return Address(
-        road_code,
-        underground,
-        main,
-        sub,
-        road,
-        district,
-        ri,
-        mountain,
-        lot_main,
-        lot_sub,
-        postal_code,
-        building_name,
-        place,
-    )
+def _column(values: pa.ChunkedArray, name: str) -> Column:
+    array = values.combine_chunks()
+    if array.null_count and name not in _NULLABLE:
+        raise ValueError(f"{name}에 빈 값이 있습니다")
+    if pa.types.is_string(array.type):
+        encoded = array.dictionary_encode()
+        pool = [*encoded.dictionary.to_pylist(), None]
+        # 빈 값은 끝에 붙인 None을 가리킨다.
+        codes = encoded.indices.fill_null(len(pool) - 1).to_numpy(zero_copy_only=False)
+        return TextColumn(np.array(codes, dtype=np.int32), pool)
+    missing = None
+    if array.null_count:
+        missing = np.array(array.is_null().to_numpy(zero_copy_only=False), dtype=bool)
+    # arrow의 버퍼를 가리키지 않게 복사한다.
+    return NumberColumn(np.array(array.fill_null(0).to_numpy(zero_copy_only=False)), missing)
+
+
+def _address_table(content: bytes) -> AddressTable:
+    table = _table(content, _ADDRESS_SCHEMA)
+    columns = [_column(table.column(name), name) for name in _ADDRESS_SCHEMA.names]
+    return AddressTable(columns, table.num_rows)
+
+
+def _related(content: bytes) -> list[RelatedLot]:
+    table = _table(content, _LOT_SCHEMA)
+    columns = [column.to_pylist() for column in table.columns]
+    return [RelatedLot(*row) for row in zip(*columns, strict=True)]
 
 
 def read_index(address_content: bytes, lot_content: bytes) -> AddressIndex:
     """두 표의 바이트로 찾기 색인을 만든다. 열이 다르면 ValueError."""
-    addresses = [_address(row) for row in _rows(address_content, _ADDRESS_SCHEMA)]
-    related = [RelatedLot(*row) for row in _rows(lot_content, _LOT_SCHEMA)]
+    addresses = _address_table(address_content)
+    related = _related(lot_content)
     if not all(0 <= lot.address < len(addresses) for lot in related):
         raise ValueError("관련 지번이 주소 표 밖을 가리킵니다")
-    return AddressIndex(addresses, related)
+    index = AddressIndex(addresses, related)
+    pa.default_memory_pool().release_unused()  # 읽는 데만 쓴 버퍼를 운영체제에 돌려준다.
+    return index
 
 
 # --- 서버 --------------------------------------------------------------------------------------

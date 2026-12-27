@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SidePanel } from "@/components/side-panel";
 
@@ -36,5 +36,18 @@ describe("SidePanel의 내용 영역", () => {
 
     expect(content()).not.toHaveAttribute("tabindex");
     expect(content()).not.toHaveAttribute("role");
+  });
+});
+
+describe("SidePanel의 보던 자리", () => {
+  it("화면을 다녀와 다시 만들어도 스크롤한 자리에 있다", () => {
+    const first = render(panel(false));
+    content().scrollTop = 120;
+    fireEvent.scroll(content());
+    first.unmount();
+
+    render(panel(false));
+
+    expect(content().scrollTop).toBe(120);
   });
 });

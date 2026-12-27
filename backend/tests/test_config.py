@@ -10,7 +10,15 @@ from pydantic import ValidationError
 from chigis.config import Settings
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ENV_VARIABLES = ("CHIGIS_DATA_DIR", "CHIGIS_FRONTEND_DIR", "CHIGIS_HOST", "CHIGIS_PORT")
+ENV_VARIABLES = (
+    "CHIGIS_DATA_DIR",
+    "CHIGIS_FRONTEND_DIR",
+    "CHIGIS_HOST",
+    "CHIGIS_PORT",
+    "CHIGIS_MAX_BODY_KB",
+    "CHIGIS_MAX_CALCULATIONS",
+    "CHIGIS_PRELOAD",
+)
 
 
 def test_defaults_point_to_repository_root() -> None:

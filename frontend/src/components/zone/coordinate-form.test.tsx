@@ -57,6 +57,24 @@ async function fillSize(user: ReturnType<typeof userEvent.setup>) {
 
 const create = () => screen.getByRole("button", { name: "사각형 만들기" });
 
+describe("화면을 다녀온 좌표 칸", () => {
+  it("주소로 채운 알림과 이름 선택이 남아, 사각형의 이름이 달라지지 않는다", async () => {
+    const { user, unmount } = setup();
+    await pick(user);
+    await fillSize(user);
+    unmount();
+
+    render(
+      <CoordinateFields bounds={makeMeta().study_area.bounds} getMapCenter={() => null} full={false} onCreated={vi.fn()} />,
+    );
+
+    expect(screen.getByText(FILLED)).toBeInTheDocument();
+    expect(nameCheckbox()).toBeChecked();
+    await user.click(create());
+    expect(zones().map((zone) => zone.name)).toEqual(["시험로 14-2"]);
+  });
+});
+
 describe("좌표로 만들기의 주소 칸", () => {
   it("주소 칸은 form 밖, 좌표 칸 앞에 두어 자판의 차례가 보이는 차례와 같다", async () => {
     const { user } = setup();

@@ -166,7 +166,7 @@ async function expectOneLine(control: Locator): Promise<void> {
   expect((await control.boundingBox())!.height).toBeLessThanOrEqual(34);
 }
 
-test("지도 화면의 과거 지도 묶음에서 새 탭으로 연다", async ({ page, context }) => {
+test("지도 화면의 과거 지도 묶음에서 같은 창으로 연다", async ({ page, context }) => {
   await serveAnalysisFixtures(context as unknown as Page);
   await serve(context);
   await page.goto("/");
@@ -175,15 +175,14 @@ test("지도 화면의 과거 지도 묶음에서 새 탭으로 연다", async (
     name: "옛 지도에서 읽은 땅 쓰임",
   });
 
-  const opened = context.waitForEvent("page");
+  const errors = collectErrors(page);
   await link.click();
-  const oldmap = await opened;
-  const errors = collectErrors(oldmap);
 
-  await expect(oldmap).toHaveURL(/\/oldmap\/$/);
-  await expect(oldmap).toHaveTitle("옛 지도에서 읽은 땅 쓰임 · CHIGIS");
-  await expect(oldmap.getByRole("heading", { level: 1, name: "옛 지도에서 읽은 땅 쓰임" })).toBeVisible();
-  await expect(oldmap.getByRole("region", { name: "얼마나 맞나" })).toContainText("시험 칸 96곳 가운데 81곳");
+  await expect(page).toHaveURL(/\/oldmap\/$/);
+  await expect(page).toHaveTitle("옛 지도에서 읽은 땅 쓰임 · CHIGIS");
+  await expect(page.getByRole("heading", { level: 1, name: "옛 지도에서 읽은 땅 쓰임" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "얼마나 맞나" })).toContainText("시험 칸 96곳 가운데 81곳");
+  expect(context.pages()).toHaveLength(1);
   expectNoErrors(errors);
 });
 
@@ -342,3 +341,35 @@ for (const width of [360, 390, 768, 1024]) {
     expectNoErrors(errors);
   });
 }
+
+test("지도와 옛 지도를 열 번 오가도 지도가 쌓이지 않고 콘솔에 오류와 경고가 없다", async ({ page, context }) => {
+  test.setTimeout(150_000);
+  await serveAnalysisFixtures(context as unknown as Page);
+  await serve(context);
+  const errors = collectErrors(page);
+  const warnings: string[] = [];
+  page.on("console", (message) => {
+    // GPU 없이 그리는 환경에서 그림 읽기가 늦다는 드라이버의 알림은 앱의 것이 아니다.
+    if (message.type() === "warning" && !/GPU stall|GL Driver Message/.test(message.text())) warnings.push(message.text());
+  });
+  await page.goto("/");
+  const link = page.getByRole("group", { name: "과거 지도", exact: true }).getByRole("link", {
+    name: "옛 지도에서 읽은 땅 쓰임",
+  });
+
+  for (let round = 0; round < 10; round += 1) {
+    await expectMapState(page, "ready");
+    await expect(canvas(page)).toHaveCount(1);
+    await link.click();
+    await expect(page).toHaveURL(/\/oldmap\/$/);
+    await expectMapState(page, "ready");
+    await expect(canvas(page)).toHaveCount(1);
+    await page.getByRole("link", { name: "지도로 돌아가기" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+  }
+  await expectMapState(page, "ready");
+
+  await expect(canvas(page)).toHaveCount(1);
+  expect(warnings).toEqual([]);
+  expectNoErrors(errors);
+});

@@ -1,3 +1,6 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
 from chigis import __version__
@@ -18,7 +21,9 @@ from chigis.api import (
     zones,
 )
 from chigis.api.frontend import FrontendFallback
+from chigis.api.limits import LimitsMiddleware
 from chigis.api.paths import API_V1_PREFIX, DOCS_URL, OPENAPI_URL
+from chigis.api.preload import preload
 from chigis.api.privacy import install_access_log_privacy
 from chigis.config import Settings
 from chigis.errors import ERROR_RESPONSES, install_error_handlers
@@ -34,7 +39,16 @@ DESCRIPTION = (
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     resolved = settings if settings is not None else Settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # 아직 요청을 받기 전이라 이벤트 루프에서 바로 읽는다.
+        if resolved.preload:
+            preload(app.state.analysis_store, app.state.address_store)
+        yield
+
     app = FastAPI(
+        lifespan=lifespan,
         title="CHIGIS API",
         description=DESCRIPTION,
         version=__version__,
@@ -59,6 +73,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.address_store = addresses.create_store(resolved.data_dir)
     install_error_handlers(app)
     install_access_log_privacy()
+    # 나중에 더한 것이 바깥이다. 제한의 오류 문장도 언어 미들웨어가 옮기도록 먼저 더한다.
+    app.add_middleware(
+        LimitsMiddleware,
+        max_body_kb=resolved.max_body_kb,
+        max_calculations=resolved.max_calculations,
+    )
     # `/api/v1/`의 JSON 응답은 Accept-Language에 따라 영어로도 낸다(ADR-0014).
     app.add_middleware(LanguageMiddleware)
     app.include_router(health.router, prefix=API_V1_PREFIX)

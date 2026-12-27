@@ -14,6 +14,7 @@ from typing import Any, Final, Literal, cast
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+import shapely
 from numpy.typing import NDArray
 from shapely.geometry import MultiPolygon, Polygon
 
@@ -296,7 +297,7 @@ def _check_strings(values: Sequence[str], label: str) -> tuple[str, ...]:
 
 def _study_bounds(cells: CellTable, water: CellIndex) -> LonLatBounds:
     boxes = np.concatenate([cells.index.boxes, water.boxes])
-    bounds = np.array([box.bounds for box in boxes], dtype=np.float64)
+    bounds = shapely.bounds(boxes)
     west, south = bounds[:, 0].min(), bounds[:, 1].min()
     east, north = bounds[:, 2].max(), bounds[:, 3].max()
     along_x = np.linspace(west, east, _BOUND_POINTS)

@@ -25,7 +25,7 @@ from chigis.catalog.models import DatasetRecord
 from chigis.catalog.quality import QualityCheck
 from chigis.catalog.quality_osm import run_osm_checks
 from chigis.catalog.quality_raster import run_dem_checks, run_landcover_checks
-from chigis.catalog.status import dataset_status
+from chigis.catalog.status import STATUS_FILE_PROBLEM, dataset_status
 from chigis.catalog.store import manifest_path
 from chigis.compare import payload as compare
 from chigis.compare.evaluate import METHODS
@@ -464,5 +464,6 @@ def test_dataset_problem_sentences_have_english(tmp_path: Path) -> None:
         problem = dataset_status(record, tmp_path).problem
         assert problem is not None
         problems.append(problem)
+    problems.append(STATUS_FILE_PROBLEM)
 
     english_of(problems)

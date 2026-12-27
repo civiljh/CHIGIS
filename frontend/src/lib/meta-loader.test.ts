@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Api from "@/lib/api";
 import { ApiError, getMeta, type Meta } from "@/lib/api";
-import { cancelMetaLoad, loadMeta } from "@/lib/meta-loader";
+import { cancelMetaLoad, loadMeta, openMeta } from "@/lib/meta-loader";
 import { initialMapState, useMapStore } from "@/lib/store";
 import { makeMeta } from "@/test-utils/api-fixtures";
 
@@ -86,5 +86,31 @@ describe("loadMeta", () => {
     cancelMetaLoad();
     await loading;
     expect(metaState()).toEqual({ status: "loading" });
+  });
+});
+
+describe("openMeta", () => {
+  it("처음에는 불러오는 중을 알리며 받는다", async () => {
+    vi.mocked(getMeta).mockResolvedValue(makeMeta());
+
+    const opening = openMeta();
+    expect(metaState()).toEqual({ status: "loading" });
+    await opening;
+
+    expect(metaState().status).toBe("ready");
+  });
+
+  it("다녀온 것이면 받아 둔 것을 둔 채 다시 받고, 받지 못해도 그대로다", async () => {
+    const meta = makeMeta();
+    vi.mocked(getMeta).mockResolvedValue(meta);
+    await openMeta();
+    vi.mocked(getMeta).mockRejectedValue(new ApiError("network", "서버에 연결하지 못했습니다."));
+
+    const opening = openMeta();
+    expect(metaState()).toEqual({ status: "ready", meta });
+    await opening;
+
+    expect(metaState()).toEqual({ status: "ready", meta });
+    expect(getMeta).toHaveBeenCalledTimes(2);
   });
 });

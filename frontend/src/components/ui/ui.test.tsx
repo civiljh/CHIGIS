@@ -1,3 +1,4 @@
+import "@/test-utils/trailing-slash";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -5,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   Disclosure,
   ExternalLink,
+  InternalLink,
   LevelBadge,
   LevelBar,
   LevelSwatch,
@@ -385,6 +387,35 @@ describe("ExternalLink", () => {
     expect(link).toHaveAttribute("href", "https://example.org/law");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it.each(["/quality/", "/graph/#id=1", "#section", "./oldmap/"])(
+    "안의 주소(%s)를 넣으면 드러난다. 안의 화면은 InternalLink로 연다",
+    (href) => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      expect(() => render(<ExternalLink href={href}>링크</ExternalLink>)).toThrow("InternalLink");
+    },
+  );
+
+  it("주소 앞이 //인 바깥 사이트는 받는다", () => {
+    render(<ExternalLink href="//example.org/law">법령 보기</ExternalLink>);
+    expect(screen.getByRole("link", { name: "법령 보기" })).toHaveAttribute("target", "_blank");
+  });
+});
+
+describe("InternalLink", () => {
+  it("같은 창에서 연다. 모양은 바깥 링크와 같다", () => {
+    render(
+      <>
+        <InternalLink href="/quality/">자료 품질</InternalLink>
+        <ExternalLink href="https://example.org/law">법령 보기</ExternalLink>
+      </>,
+    );
+
+    const inside = screen.getByRole("link", { name: "자료 품질" });
+    expect(inside).toHaveAttribute("href", "/quality/");
+    expect(inside).not.toHaveAttribute("target");
+    expect(inside.className).toBe(screen.getByRole("link", { name: "법령 보기" }).className);
   });
 });
 

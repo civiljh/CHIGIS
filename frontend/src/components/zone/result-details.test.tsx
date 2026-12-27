@@ -1,3 +1,4 @@
+import "@/test-utils/trailing-slash";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ResultDetails } from "@/components/zone/result-details";
@@ -32,7 +33,7 @@ describe("구역 결과: 관계 화면으로 가는 링크", () => {
       ["시험용 유산 2 관계 찾아보기", "/graph/#id=00000000000000002", "시험용 유산 2"],
       ["시험용 유산 1 관계 찾아보기", "/graph/#id=00000000000000001", "시험용 유산 1"],
     ]);
-    for (const link of links()) expect(link).toHaveAttribute("target", "_blank");
+    for (const link of links()) expect(link).not.toHaveAttribute("target");
   });
 
   it("한 목록에 같은 유산이 구역 종류마다 있으면 한 번만 둔다", async () => {

@@ -1,4 +1,4 @@
-import { ExternalLink } from "@/components/ui";
+import { InternalLink } from "@/components/ui";
 import { EmbeddingComparisonSection } from "@/components/validation/embedding-comparison";
 import { ModelComparisonSection } from "@/components/validation/model-comparison";
 import { ValidationSummary } from "@/components/validation/validation-summary";
@@ -17,7 +17,7 @@ function MissingInputs({ inputs }: { inputs: Meta["missing_inputs"] }) {
     <InfoItem title={text.missingHeading}>
       <p className="m-0">{text.missing(inputs.map((input) => input.name).join(", "))}</p>
       <p className="m-0 mt-1">
-        <ExternalLink href="/quality/">{text.missingWhy}</ExternalLink>
+        <InternalLink href="/quality/">{text.missingWhy}</InternalLink>
       </p>
     </InfoItem>
   );

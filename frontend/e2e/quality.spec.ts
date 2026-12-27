@@ -1,5 +1,5 @@
 /**
- * 자료 품질과 이용 조건 화면 `/quality/`. 정보 패널의 링크로 새 탭에서 열거나 주소로 연다.
+ * 자료 품질과 이용 조건 화면 `/quality/`. 정보 패널의 링크로 같은 창에서 열거나 주소로 연다.
  * 자료 목록, 분석 정보, 배경지도는 시험용 자료(data_status "simulated", 지어낸 값)로 대신한다.
  */
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
@@ -60,7 +60,7 @@ const UNUSED = DATASETS[1]!.title;
 const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-test("정보 패널의 링크가 새 탭에서 자료 품질 화면을 연다", async ({ page, context }) => {
+test("정보 패널의 링크가 같은 창에서 자료 품질 화면을 연다. 돌아갔다 다시 열면 맨 위다", async ({ page, context }) => {
   await serve(context);
   await page.goto("/");
   const panel = page.getByRole("complementary", { name: "정보", exact: true });
@@ -68,10 +68,9 @@ test("정보 패널의 링크가 새 탭에서 자료 품질 화면을 연다", 
   await panel.getByRole("button", { name: "자료 출처", exact: true }).click();
   const link = panel.getByRole("link", { name: "자료 품질과 이용 조건 자세히 보기" });
 
-  const opened = context.waitForEvent("page");
+  const errors = collectErrors(page);
   await link.click();
-  const quality = await opened;
-  const errors = collectErrors(quality);
+  const quality = page;
 
   await expect(quality).toHaveURL(/\/quality\/$/);
   await expect(quality).toHaveTitle("자료 품질과 이용 조건 · CHIGIS");
@@ -82,6 +81,14 @@ test("정보 패널의 링크가 새 탭에서 자료 품질 화면을 연다", 
     "분석에 쓰지 않은 자료위험도 계산에는 쓰지 않았습니다.",
   ]);
   await expect(quality.getByText("시험용 지질 자료가 없는 이유입니다.")).toBeVisible();
+  expect(context.pages()).toHaveLength(1);
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.goBack();
+  await expect(panel).toBeVisible();
+  await link.click();
+  await expect(page).toHaveTitle("자료 품질과 이용 조건 · CHIGIS");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   expect(errors.pageErrors).toEqual([]);
   expect(errors.consoleErrors).toEqual([]);
 });

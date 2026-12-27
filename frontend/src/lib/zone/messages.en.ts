@@ -134,6 +134,7 @@ export const zoneEn: Shape<typeof zoneKo> = {
       drawCancelled: "Drawing canceled.",
       editCancelled: "Editing canceled. The shape did not change.",
       basemapChanged: "The basemap changed, so the shape you were drawing was cleared. Draw it again.",
+      screenChanged: "Leaving the map cleared the shape you were drawing. Draw it again.",
       unavailable: "Could not start drawing on the map. Reload and try again.",
       needThreePoints: "Place at least 3 vertices first.",
       keepThree: "At least 3 vertices must remain.",

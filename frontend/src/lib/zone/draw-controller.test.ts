@@ -438,3 +438,67 @@ describe("화면에서 사라질 때", () => {
     expect(map.zoomOnDoubleClick).toBe(true);
   });
 });
+
+describe("다른 화면에 다녀올 때", () => {
+  /** 화면을 떠났다가(park) 새 화면의 도구가 이어받는다(resume). 지도는 그 뒤에 붙는다. */
+  async function leaveAndReturn(): Promise<void> {
+    controller.park();
+    expect(draw().session).toBeNull();
+    expect(selectionEnabled()).toBe(true);
+    map = new DrawMap({});
+    controller = new DrawController(host, async () => factory);
+    controller.resume();
+    controller.attach(asMap(map));
+    await vi.waitFor(() => expect(useDrawStore.getState().parked).toBeNull());
+    await Promise.resolve();
+  }
+
+  it("고치던 모양과 꼭짓점 지우기를 이어 간다", async () => {
+    const id = useZoneStore.getState().addZone(SQUARE)!;
+    await controller.edit(id);
+    engine().shape = OTHER_SQUARE;
+    controller.setDeleting(true);
+
+    await leaveAndReturn();
+
+    expect(engines).toHaveLength(2);
+    expect(engines[0]!.destroyed).toBe(true);
+    expect(draw().session).toEqual({ type: "edit", zoneId: id, deleting: true });
+    expect(engine().edit).toHaveBeenCalledExactlyOnceWith(OTHER_SQUARE);
+    expect(engine().setDeleting).toHaveBeenCalledWith(true);
+    expect(selectionEnabled()).toBe(false);
+    // 저장은 편집을 끝낼 때 한다.
+    expect(zones()[0]!.geometry).toEqual(SQUARE);
+    controller.finish();
+    expect(zones()[0]!.geometry).toEqual(OTHER_SQUARE);
+  });
+
+  it("찍던 점은 이어 갈 수 없어 같은 도구로 다시 시작하고 알린다", async () => {
+    await controller.start("polygon");
+    engine().draft = true;
+
+    await leaveAndReturn();
+
+    expect(draw().session).toEqual({ type: "draw", shape: "polygon" });
+    expect(engine().draw).toHaveBeenCalledExactlyOnceWith("polygon");
+    expect(draw().problem).toBe("다른 화면에 다녀오면서 그리던 점이 지워졌습니다. 다시 그려 주세요.");
+  });
+
+  it("찍은 점이 없었으면 알릴 것이 없다", async () => {
+    await controller.start("circle");
+
+    await leaveAndReturn();
+
+    expect(draw().session).toEqual({ type: "draw", shape: "circle" });
+    expect(draw().problem).toBeNull();
+  });
+
+  it("그리지 않고 있었으면 맡길 것이 없다", () => {
+    controller.park();
+    controller.resume();
+
+    expect(useDrawStore.getState().parked).toBeNull();
+    expect(draw().session).toBeNull();
+    expect(host.setCellSelectionEnabled).not.toHaveBeenCalled();
+  });
+});

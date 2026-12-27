@@ -9,6 +9,7 @@ from chigis.catalog.manifest import MANIFEST_FILENAME
 from chigis.catalog.models import DATASET_ID_RE, CatalogFile, DatasetRecord
 
 CATALOG_RELATIVE_PATH: Final = Path("catalog") / "datasets.json"
+STATUS_RELATIVE_PATH: Final = Path("catalog") / "status.json"
 RAW_DIRNAME: Final = "raw"
 
 
@@ -18,6 +19,10 @@ class CatalogError(Exception):
 
 def catalog_path(data_dir: Path) -> Path:
     return data_dir / CATALOG_RELATIVE_PATH
+
+
+def status_path(data_dir: Path) -> Path:
+    return data_dir / STATUS_RELATIVE_PATH
 
 
 def raw_dir(data_dir: Path, dataset_id: str) -> Path:

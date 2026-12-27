@@ -695,3 +695,17 @@ describe("영어 화면", () => {
     expect(first()).toHaveAttribute("title", "Test site 2");
   });
 });
+
+describe("지도에서 건너온 화면의 방문 기록", () => {
+  it("`#`만 바뀐 기록에 화면의 상태를 붙여, 뒤로 가기가 이 화면을 보이게 한다", async () => {
+    serve();
+    window.history.replaceState({ screen: "graph" }, "");
+    render(<GraphScreen />);
+    await screen.findByRole("heading", { name: "찾기" });
+
+    window.location.hash = writeAddress(SITE.pagoda);
+
+    await waitFor(() => expect(window.history.state).toEqual({ screen: "graph" }));
+    window.history.replaceState(null, "");
+  });
+});

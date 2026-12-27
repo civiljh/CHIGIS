@@ -46,13 +46,15 @@ export function useZoneMap(handlers: SessionHandlers): ZoneDrawing {
   useEffect(() => {
     // 패널을 열지 않아도 구역이 보여야 하므로 여기서 읽는다(한 번만 읽는다).
     useZoneStore.getState().load();
-    const layers = new ZoneLayers(layerState());
     const { setCellSelectionEnabled, requestBounds } = useMapStore.getState();
     const drawing = new DrawController(
       { setCellSelectionEnabled, showBounds: requestBounds, onEnd: () => latest.current.onSessionEnd() },
       loadTerraDrawEngine,
     );
     controller.current = drawing;
+    // 다른 화면에 가며 맡긴 그리기를 잇는다. 편집 중인 구역을 감추려면 그림을 만들기 전이어야 한다.
+    drawing.resume();
+    const layers = new ZoneLayers(layerState());
     // 그리기 도구의 레이어가 저장한 구역보다 위에 오도록 뒤에 등록한다.
     const unregisterLayers = registerMapOverlay(layers);
     const unregisterDrawing = registerMapOverlay(drawing);
@@ -66,7 +68,7 @@ export function useZoneMap(handlers: SessionHandlers): ZoneDrawing {
     return () => {
       unsubscribeZones();
       unsubscribeDraw();
-      drawing.dispose();
+      drawing.park();
       unregisterDrawing();
       unregisterLayers();
       controller.current = null;

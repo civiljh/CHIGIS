@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { Button } from "@/components/button";
-import { ExternalLink, Notice } from "@/components/ui";
+import { InternalLink, Notice } from "@/components/ui";
 import type { HistoryMap } from "@/lib/api";
 import { showsFeature, useFeature } from "@/lib/features/use-feature";
 import { formatDistance, formatPercent } from "@/lib/format";
@@ -90,7 +90,7 @@ function AlignmentLink() {
   if (!showsFeature(state)) return null;
   return (
     <p className="m-0 mt-1 text-[13px]">
-      <ExternalLink href="/georef/">{georefMessages.link}</ExternalLink>
+      <InternalLink href="/georef/">{georefMessages.link}</InternalLink>
     </p>
   );
 }
@@ -101,7 +101,7 @@ function LandUseLink() {
   if (!showsFeature(state)) return null;
   return (
     <p className="m-0 mt-1 text-[13px]">
-      <ExternalLink href="/oldmap/">{oldmapMessages.link}</ExternalLink>
+      <InternalLink href="/oldmap/">{oldmapMessages.link}</InternalLink>
     </p>
   );
 }

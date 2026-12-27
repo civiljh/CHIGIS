@@ -6,7 +6,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import type { Bounds, PolygonGeometry } from "@/lib/api";
 import type { ReleasableOverlay } from "@/lib/map/overlays";
 import type { DrawEngine, DrawEngineEvents, DrawEngineFactory } from "./draw-engine";
-import { announce, useDrawStore, type DrawNote, type DrawSession, type DrawingKind } from "./draw-store";
+import { announce, useDrawStore, type DrawNote, type DrawSession, type DrawingKind, type LostDraft } from "./draw-store";
 import { boundsOf } from "./geometry";
 import { MAX_ZONES } from "./record";
 import { sameGeometry } from "./request";
@@ -35,7 +35,7 @@ export class DrawController implements ReleasableOverlay {
   /** 편집을 시작할 때의 모양과, 배경지도를 바꿀 때 지켜 두는 지금 모양 */
   private original: PolygonGeometry | null = null;
   private working: PolygonGeometry | null = null;
-  private lostDraft = false;
+  private lostDraft: LostDraft | null = null;
   private holding = false;
   private restoreTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -101,6 +101,30 @@ export class DrawController implements ReleasableOverlay {
     useDrawStore.setState({ failure: null });
   }
 
+  /** 다른 화면으로 옮긴다. 하던 일을 맡겨 두고 치운다. 찍던 점은 도구와 함께 사라진다. */
+  park(): void {
+    const { session } = useDrawStore.getState();
+    if (session) {
+      this.release();
+      const lostDraft = this.lostDraft && "screenChanged";
+      useDrawStore.setState({ parked: { session, original: this.original, working: this.working, lostDraft } });
+    }
+    this.dispose();
+  }
+
+  /** 맡겨 둔 그리기·편집을 이어 간다. 도구는 지도가 붙을 때(attach) 만든다. */
+  resume(): void {
+    const { parked } = useDrawStore.getState();
+    if (!parked) return;
+    useDrawStore.setState({ parked: null });
+    this.begin(parked.session);
+    this.original = parked.original;
+    this.working = parked.working;
+    this.lostDraft = parked.lostDraft;
+    const { session } = parked;
+    announce({ kind: "hint", hint: session.type === "draw" ? session.shape : session.deleting ? "delete" : "edit" });
+  }
+
   /** 화면에서 사라진다. 기다리지 않고 모두 원래대로 돌린다. */
   dispose(): void {
     this.generation += 1;
@@ -114,8 +138,8 @@ export class DrawController implements ReleasableOverlay {
     this.map = map;
     if (!useDrawStore.getState().session) return;
     if (this.lostDraft) {
-      this.lostDraft = false;
-      this.warn({ kind: "notice", notice: "basemapChanged" });
+      this.warn({ kind: "notice", notice: this.lostDraft });
+      this.lostDraft = null;
     }
     void this.mount();
   }
@@ -125,7 +149,7 @@ export class DrawController implements ReleasableOverlay {
     this.generation += 1;
     if (this.engine) {
       if (useDrawStore.getState().session?.type === "edit") this.working = this.engine.current() ?? this.working;
-      else if (this.engine.hasDraft()) this.lostDraft = true;
+      else if (this.engine.hasDraft()) this.lostDraft = "basemapChanged";
       this.destroyEngine();
     }
     this.map = null;
@@ -141,7 +165,7 @@ export class DrawController implements ReleasableOverlay {
     clearTimeout(this.restoreTimer);
     this.original = null;
     this.working = null;
-    this.lostDraft = false;
+    this.lostDraft = null;
     useDrawStore.setState({ session, problem: null, failure: null });
     this.holding = true;
     this.host.setCellSelectionEnabled(false);
@@ -244,7 +268,7 @@ export class DrawController implements ReleasableOverlay {
     this.destroyEngine();
     this.original = null;
     this.working = null;
-    this.lostDraft = false;
+    this.lostDraft = null;
     useDrawStore.setState({ session: null, problem: null, failure });
     announce(announcement);
     clearTimeout(this.restoreTimer);

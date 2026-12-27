@@ -141,3 +141,20 @@ def test_openapi_documents_the_error_schema(client: TestClient) -> None:
         for status in ("404", "405", "422", "500"):
             content = operation["responses"][status]["content"]["application/json"]
             assert content["schema"]["$ref"].endswith("/ErrorResponse"), (path, status)
+
+
+def test_only_the_first_hundred_problems_are_listed(client: TestClient) -> None:
+    extra = {f"k{number}": 1 for number in range(150)}
+
+    many = client.post("/api/v1/zones/analyze", json=extra)
+    few = client.post("/api/v1/zones/analyze", json={"k0": 1})
+
+    assert many.status_code == few.status_code == 422
+    assert len(many.json()["error"]["details"]) == 100
+    # 필수 항목 3개와 모르는 항목 1개
+    assert [item["field"] for item in few.json()["error"]["details"]] == [
+        "body.name",
+        "body.geometry",
+        "body.conditions",
+        "body.k0",
+    ]

@@ -19,6 +19,8 @@ INTERNAL_ERROR_MESSAGE: Final = "서버에서 오류가 발생했습니다."
 # 처리하지 못한 예외의 응답은 언어 미들웨어 밖에서 나가므로 영어 문장을 여기에도 둔다.
 INTERNAL_ERROR_MESSAGE_EN: Final = "A server error occurred."
 HTTP_ERROR_MESSAGE: Final = "요청을 처리할 수 없습니다."
+# 틀린 항목을 모두 적으면 작은 본문(수백 KB)이 수 MB의 응답이 되어 작은 서버의 메모리가 넘친다.
+MAX_VALIDATION_DETAILS: Final = 100
 
 
 class ErrorBody(BaseModel):
@@ -122,13 +124,13 @@ def _validation_field(error_type: str, location: tuple[Any, ...]) -> str:
 
 
 def validation_details(exc: RequestValidationError) -> list[JsonValue]:
-    """사용자가 보낸 값은 빼고 어느 항목이 왜 틀렸는지만 돌려준다."""
+    """사용자가 보낸 값은 빼고 어느 항목이 왜 틀렸는지만, 앞의 `MAX_VALIDATION_DETAILS`개만."""
     details: list[JsonValue] = [
         {
             "field": _validation_field(error["type"], tuple(error["loc"])),
             "reason": _validation_reason(error["type"]),
         }
-        for error in exc.errors()
+        for error in exc.errors()[:MAX_VALIDATION_DETAILS]
     ]
     return details
 

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { strayHangul } from "@/lib/address/testing";
 import type { FitRequest } from "@/lib/api/georef";
+import { forgetEdits } from "@/lib/georef/kept-edits";
 import { makeFitResult, makeGeorefResult } from "@/lib/georef/testing";
 import { LAYER_IDS, sourceId } from "@/lib/georef/overlay";
 import { makeHistoryMap } from "@/lib/histmap/testing";
@@ -115,6 +116,7 @@ const fitBodies = (fetchMock: ReturnType<typeof vi.fn>): FitRequest[] =>
 
 beforeEach(() => {
   FakeMap.reset();
+  forgetEdits();
   vi.mocked(downloadFile).mockClear();
 });
 
@@ -444,6 +446,22 @@ describe("기준점 고치기", () => {
     expect(screen.getByRole("button", { name: "다시 계산 다시 시도" })).toBeEnabled();
   });
 
+  it("429면 서버의 문장을 보이고 다시 계산을 또 누를 수 있다", async () => {
+    const { user } = await open({
+      fit: () =>
+        jsonResponse(
+          { error: { code: "too_many_requests", message: "시험용 안내: 잠시 뒤 다시 해 주세요.", details: null } },
+          { status: 429 },
+        ),
+    });
+    await startEditing(user);
+    await user.click(screen.getByRole("button", { name: "다시 계산" }));
+
+    expect(await screen.findByText("시험용 안내: 잠시 뒤 다시 해 주세요.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "다시 계산" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "다시 계산 다시 시도" })).toBeEnabled();
+  });
+
   it("경도와 위도를 적어 옮긴다. 지도 밖의 숫자는 받지 않는다", async () => {
     const { user } = await open();
     await startEditing(user);
@@ -589,5 +607,39 @@ describe("언어", () => {
     expect(await screen.findByRole("table", { name: /Seven transformations/ })).toBeInTheDocument();
     expect(screen.getByText("옮긴 자리가 2km보다 멉니다.")).toHaveAttribute("lang", "ko");
     expect(screen.getByText("Out of date")).toBeInTheDocument();
+  });
+});
+
+describe("지도를 보러 다녀온 뒤", () => {
+  const firstOff = () => screen.getByRole("button", { name: "1번 점 끄기" });
+
+  it("고친 점이 남는다", async () => {
+    const first = await open();
+    await startEditing(first.user);
+    await first.user.click(firstOff());
+    const counted = screen.getByText(/^켜진 점 \d+개/).textContent;
+    first.unmount();
+
+    FakeMap.reset();
+    const again = await open();
+    await startEditing(again.user);
+
+    expect(screen.getByText(/^켜진 점 \d+개/)).toHaveTextContent(counted!);
+  });
+
+  it("서버의 기준점이 달라졌으면 앞의 것을 쓰지 않는다", async () => {
+    const first = await open();
+    await startEditing(first.user);
+    const before = screen.getByText(/^켜진 점 \d+개/).textContent;
+    await first.user.click(firstOff());
+    first.unmount();
+
+    FakeMap.reset();
+    const result = makeGeorefResult();
+    const points = result.points.map((point) => ({ ...point, target: [point.target[0] + 0.001, point.target[1]] as const }));
+    const again = await open({ georef: () => jsonResponse({ available: true, result: { ...result, points } }) });
+    await startEditing(again.user);
+
+    expect(screen.getByText(/^켜진 점 \d+개/)).toHaveTextContent(before!);
   });
 });

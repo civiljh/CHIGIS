@@ -19,10 +19,10 @@ beforeEach(() => {
 
 function renderPanel() {
   const onShowOnMap = vi.fn();
-  render(
+  const { unmount } = render(
     <ZonePanel meta={makeMeta()} onShowOnMap={onShowOnMap} onOpenCell={vi.fn()} getMapCenter={() => null} />,
   );
-  return { onShowOnMap, user: userEvent.setup() };
+  return { onShowOnMap, unmount, user: userEvent.setup() };
 }
 
 const square = (x: number, y: number, size = 0.002) => {
@@ -368,5 +368,20 @@ describe("파일에서 가져오기: 읽지 않는 파일", () => {
     await userEvent.setup({ applyAccept: false }).upload(input(), fileOf(MIXED, "zones.kml"));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("GeoJSON 파일(.geojson, .json)만 읽습니다.");
+  });
+});
+
+describe("화면을 다녀온 가져오기", () => {
+  it("펼친 채로 있고 고르던 목록과 선택이 남는다", async () => {
+    const view = renderPanel();
+    await open(view.user);
+    await view.user.click(boxes()[0]!);
+    const checked = boxes().map((item) => item.checked);
+    view.unmount();
+
+    renderPanel();
+
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    expect(boxes().map((item) => item.checked)).toEqual(checked);
   });
 });

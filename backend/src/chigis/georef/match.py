@@ -6,15 +6,17 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Final, Literal
+from typing import TYPE_CHECKING, Final, Literal
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy import signal
 
-from chigis.georef.field import Field
 from chigis.georef.settings import GeorefSettings
 from chigis.histmap.sheets import Sheet
+
+if TYPE_CHECKING:
+    # field는 rasterio와 scipy.ndimage를 읽는다. 서버는 이 모듈의 이름만 쓰므로 가져오지 않는다.
+    from chigis.georef.field import Field
 
 FloatArray = NDArray[np.float64]
 Reason = Literal["weak", "ambiguous", "outlier"]
@@ -79,8 +81,10 @@ def _box_sums(values: FloatArray, size: int) -> FloatArray:
     return np.asarray(np.clip(boxes, 0.0, None), dtype=np.float64)
 
 
-def score_surface(search: Field, template: Field) -> FloatArray:
+def score_surface(search: "Field", template: "Field") -> FloatArray:
     """찾는 범위의 자리마다의 점수. 무늬가 없으면 모두 0이다."""
+    from scipy import signal
+
     size = search.shape[0] - template.shape[0] + 1
     reference = template.astype(np.complex128)
     norm = float(np.sum(np.abs(reference) ** 2))
@@ -117,7 +121,9 @@ def find_peak(score: FloatArray, search: int, radius: int) -> Peak:
     return Peak(dx, dy, peak, float(np.max(rest)), contrast)
 
 
-def match_windows(sheet: Sheet, old: Field, new: Field, settings: GeorefSettings) -> list[Window]:
+def match_windows(
+    sheet: Sheet, old: "Field", new: "Field", settings: GeorefSettings
+) -> list[Window]:
     """도엽의 모든 창을 맞춘다. 창의 순서는 (행, 열)이다."""
     size, reach, scale = settings.window, settings.search, settings.scale
     windows: list[Window] = []

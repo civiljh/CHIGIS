@@ -144,6 +144,7 @@ int8 64밴드, 자료 없음 -128, 10m, 남쪽에서 북쪽으로 놓인 행	int
 {n}장 모두 JPEG이고 위치를 맞춘 그림과 크기가 같습니다.	{n|The|All} {n} {n|sheet is|sheets are} JPEG with the same size as the aligned images.
 # 수집 기록 상태(chigis.catalog.status, manifest)
 수집 기록(manifest.json)을 쓸 수 없습니다: {reason:phrase}	The download record (manifest.json) cannot be used: {reason}
+데이터셋 상태 파일(status.json)을 읽을 수 없거나 형식을 알 수 없습니다.	The dataset status file (status.json) cannot be read or has an unknown format.
 파일을 읽을 수 없습니다({kind:text})	the file cannot be read ({kind})
 형식이 올바르지 않습니다(항목: {fields:list})	the format is not valid (fields: {fields})
 (전체)	(whole file)

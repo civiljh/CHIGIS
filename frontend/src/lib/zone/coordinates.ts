@@ -68,3 +68,9 @@ export function parseCoordinates(form: CoordinateForm, bounds: Bounds): ParsedCo
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, center: { lon, lat }, widthM, heightM };
 }
+
+/** 주소를 골라 좌표를 채운 결과. 문장은 담지 않고 그릴 때 만든다. */
+export type CoordinateFill =
+  | { kind: "point"; label: string }
+  | { kind: "estimate"; label: string; meters: number }
+  | { kind: "area"; area: string };

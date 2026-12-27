@@ -127,6 +127,19 @@ describe("지도 만들기", () => {
     expect(String(options["localIdeographFontFamily"])).toContain("IBM Plex Sans KR");
   });
 
+  it("앞서 보던 자리를 주면 경주시 전체가 아니라 그 자리로 만든다", async () => {
+    const harness = createHarness({ initialView: { lng: 129.21, lat: 35.83, zoom: 14.5 } });
+
+    await harness.controller.start();
+
+    const { options } = FakeMap.last;
+    expect(options["center"]).toEqual([129.21, 35.83]);
+    expect(options["zoom"]).toBe(14.5);
+    // `bounds`가 있으면 MapLibre는 center와 zoom을 따르지 않는다.
+    expect(options).not.toHaveProperty("bounds");
+    expect(options["maxBounds"]).toEqual(MAX_BOUNDS);
+  });
+
   it("회전과 기울기를 끈다", async () => {
     const harness = createHarness();
 

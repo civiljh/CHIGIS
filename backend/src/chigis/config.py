@@ -29,3 +29,6 @@ class Settings(BaseSettings):
     frontend_dir: Path = REPO_ROOT / "frontend" / "out"
     host: str = "127.0.0.1"
     port: int = Field(default=8000, ge=PORT_MIN, le=PORT_MAX)
+    max_body_kb: int = Field(default=512, ge=1)
+    max_calculations: int = Field(default=2, ge=1)
+    preload: bool = False

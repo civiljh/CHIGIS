@@ -89,6 +89,7 @@ export function MapView({ loadMaplibre = importMapLibre }: MapViewProps = {}) {
     if (!container) return;
     let cancelled = false;
     let controller: MapController | null = null;
+    const seenBounds = useMapStore.getState().boundsRequest?.id ?? 0;
 
     loadMaplibre()
       .then((maplibre) => {
@@ -104,6 +105,8 @@ export function MapView({ loadMaplibre = importMapLibre }: MapViewProps = {}) {
           maplibre,
           styleUrl: BASEMAP_STYLE_URL,
           initialBasemap: store.basemap,
+          // 다른 화면에 다녀온 지도는 보던 자리에서 연다.
+          initialView: store.viewport,
           describedBy: descriptionId,
           callbacks: {
             onPhase: store.setPhase,
@@ -116,7 +119,9 @@ export function MapView({ loadMaplibre = importMapLibre }: MapViewProps = {}) {
           },
         });
         controllerRef.current = controller;
-        if (store.boundsRequest) controller.fitTo(store.boundsRequest.bounds);
+        // 앞의 지도가 이미 따른 부탁을 다시 따르면 보던 자리를 잃는다.
+        const request = store.boundsRequest;
+        if (request && (store.viewport === null || request.id > seenBounds)) controller.fitTo(request.bounds);
         void controller.start();
       })
       .catch((error: unknown) => {
@@ -129,6 +134,8 @@ export function MapView({ loadMaplibre = importMapLibre }: MapViewProps = {}) {
       cancelled = true;
       controller?.dispose();
       controllerRef.current = null;
+      // 지도와 함께 사라진 상태. 보던 자리(viewport)는 남겨 다음 지도가 이어 쓴다.
+      useMapStore.setState({ phase: "loading", fatalError: null, retrying: false, retryFailed: false, pointer: null });
     };
   }, [descriptionId, loadMaplibre]);
 

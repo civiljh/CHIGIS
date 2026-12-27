@@ -4,7 +4,7 @@
  * "파일에서 가져오기": 파일은 이 브라우저에서만 읽는다. 면의 목록을 먼저 보이고, 고른 것만 구역으로 더한다.
  * 파일 이름, 구역 이름, 좌표는 주소와 콘솔에 남기지 않는다.
  */
-import { useId, useRef, useState, type ChangeEvent } from "react";
+import { useId, useRef, type ChangeEvent } from "react";
 import { Button } from "@/components/button";
 import { Disclosure, Notice } from "@/components/ui";
 import type { Bounds } from "@/lib/api";
@@ -16,18 +16,14 @@ import { boundsOf } from "@/lib/zone/geometry";
 import { readZoneFile, type Candidate, type FileProblem, type ReadOutcome, type SkippedCounts } from "@/lib/zone/geojson/read";
 import { zoneMessages } from "@/lib/zone/messages";
 import { MAX_ZONES } from "@/lib/zone/record";
-import { useZoneStore } from "@/lib/zone/store";
+import { useZoneStore, type ImportView } from "@/lib/zone/store";
 
 const messages = zoneMessages.importing;
 
 type Loaded = Extract<ReadOutcome, { ok: true }>;
 
-type View =
-  | { kind: "idle" }
-  | { kind: "reading" }
-  | { kind: "error"; problem: FileProblem }
-  | { kind: "list"; loaded: Loaded; checked: ReadonlySet<number> }
-  | { kind: "added"; count: number };
+/** 늦게 끝난 앞의 읽기가 뒤에 고른 파일을 덮지 않게 한다. 화면을 옮겨도 이어 센다. */
+let latestRead = 0;
 
 /** 고른 것 가운데 쓸 수 있는 것을 앞에서부터 남은 자리만큼 */
 function selectionOf(candidates: readonly Candidate[], checked: ReadonlySet<number> | null, room: number): Set<number> {
@@ -156,24 +152,25 @@ function CandidateList({ loaded, selected, room, onToggle, onAdd, onCancel }: Li
 }
 
 export function ZoneImport({ bounds, onImported }: { bounds: Bounds; onImported: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [view, setView] = useState<View>({ kind: "idle" });
+  // 다른 화면에 다녀와도 고르던 목록이 남는다.
+  const open = useZoneStore((state) => state.importOpen);
+  const view = useZoneStore((state) => state.importView);
+  const keepInput = useZoneStore((state) => state.keepInput);
+  const setView = (importView: ImportView) => keepInput({ importView });
   const room = useZoneStore((state) => MAX_ZONES - state.zones.length);
   const addZones = useZoneStore((state) => state.addZones);
   const input = useRef<HTMLInputElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
-  // 늦게 끝난 앞의 읽기가 뒤에 고른 파일을 덮지 않게 한다.
-  const latest = useRef(0);
 
   async function pick(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     // 고친 파일을 같은 이름으로 다시 골라도 알 수 있게 비운다.
     event.target.value = "";
     if (!file) return;
-    const token = ++latest.current;
+    const token = ++latestRead;
     setView({ kind: "reading" });
     const outcome = await readZoneFile(file, bounds);
-    if (token !== latest.current) return;
+    if (token !== latestRead) return;
     if (!outcome.ok) setView({ kind: "error", problem: outcome.problem });
     else setView({ kind: "list", loaded: outcome, checked: selectionOf(outcome.candidates, null, room) });
   }
@@ -216,7 +213,7 @@ export function ZoneImport({ bounds, onImported }: { bounds: Bounds; onImported:
           : "";
 
   return (
-    <Disclosure id="zone-import" title={messages.title} open={open} onToggle={setOpen}>
+    <Disclosure id="zone-import" title={messages.title} open={open} onToggle={(importOpen) => keepInput({ importOpen })}>
       <p className="m-0 mb-2 text-[13px] text-ink-2">{messages.hint}</p>
       <Button ref={chooseButton} disabled={view.kind === "reading"} onClick={() => input.current?.click()}>
         {messages.choose}

@@ -3,6 +3,8 @@ export { Disclosure } from "./disclosure";
 export type { DisclosureProps } from "./disclosure";
 export { ExternalLink } from "./external-link";
 export type { ExternalLinkProps } from "./external-link";
+export { InternalLink } from "./internal-link";
+export type { InternalLinkProps } from "./internal-link";
 export { LevelBadge } from "./level-badge";
 export type { LevelBadgeProps } from "./level-badge";
 export { LevelBar } from "./level-bar";

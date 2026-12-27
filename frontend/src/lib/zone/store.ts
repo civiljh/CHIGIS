@@ -16,7 +16,8 @@ import { apiMessages } from "@/lib/api/messages";
 import { currentLanguage, useLanguageStore, type Language } from "@/lib/i18n/language";
 import { analysisLanguage, noteAnalysisLanguage, relocalized } from "./analysis-language";
 import { emptyConditionForm, type ConditionField, type ConditionForm } from "./conditions";
-import { emptyCoordinateForm, type CoordinateField, type CoordinateForm } from "./coordinates";
+import { emptyCoordinateForm, type CoordinateField, type CoordinateFill, type CoordinateForm } from "./coordinates";
+import type { FileProblem, ReadOutcome } from "./geojson/read";
 import { zoneMessages } from "./messages";
 import { MAX_ZONES, isValidName, newZoneId, nextZoneName, type ZoneRecord } from "./record";
 import { buildZoneRequest, isResultCurrent } from "./request";
@@ -36,6 +37,14 @@ export interface NewZone {
   /** null이면 빈 조건 */
   form: ConditionForm | null;
 }
+
+/** "파일에서 가져오기"에서 보이는 것 */
+export type ImportView =
+  | { kind: "idle" }
+  | { kind: "reading" }
+  | { kind: "error"; problem: FileProblem }
+  | { kind: "list"; loaded: Extract<ReadOutcome, { ok: true }>; checked: ReadonlySet<number> }
+  | { kind: "added"; count: number };
 
 export interface ZoneFailure {
   kind: ApiErrorKind | "unknown";
@@ -58,6 +67,13 @@ export interface ZoneState {
   pendingId: string | null;
   coordinates: CoordinateForm;
   coordinatesOpen: boolean;
+  /** 좌표 칸을 주소로 채운 결과. 사각형의 이름에도 쓴다. */
+  coordinateFill: CoordinateFill | null;
+  coordinateUseAsName: boolean;
+  /** 사각형 만들기를 눌러 본 뒤에는 입력 오류를 보인다. */
+  coordinatesSubmitted: boolean;
+  importOpen: boolean;
+  importView: ImportView;
   renaming: { id: string; draft: string } | null;
   /** 저장해 둔 것을 읽었는지 */
   loaded: boolean;
@@ -85,6 +101,12 @@ export interface ZoneActions {
   setCondition: <K extends ConditionField>(id: string, field: K, value: ConditionForm[K]) => void;
   setCoordinate: (field: CoordinateField, value: string) => void;
   setCoordinatesOpen: (open: boolean) => void;
+  /** 화면을 옮겨도 남아야 하는 입력 칸의 상태 */
+  keepInput: (
+    patch: Partial<
+      Pick<ZoneState, "coordinateFill" | "coordinateUseAsName" | "coordinatesSubmitted" | "importOpen" | "importView">
+    >,
+  ) => void;
   analyze: (id: string) => Promise<void>;
   cancelAnalysis: () => void;
   /** 지금 언어가 아닌 언어로 받은 결과를 다시 받아 서버 문장을 바꾼다. 언어가 바뀌면 스스로 부른다. */
@@ -103,6 +125,11 @@ export function initialZoneState(): ZoneState {
     pendingId: null,
     coordinates: emptyCoordinateForm(),
     coordinatesOpen: false,
+    coordinateFill: null,
+    coordinateUseAsName: true,
+    coordinatesSubmitted: false,
+    importOpen: false,
+    importView: { kind: "idle" },
     renaming: null,
     loaded: false,
     storageLost: false,
@@ -125,7 +152,9 @@ function describeFailure(error: unknown): ZoneFailure {
       : null;
   // 우리 문장은 담지 않는다. 담아 두면 언어를 바꿔도 앞의 언어가 남는다.
   const sentence = message === apiMessages[kind] ? null : message;
-  return { kind, message: sentence, reason, retryable: status === null || status < 400 || status >= 500 };
+  // 429는 계산이 밀린 것이라 잠시 뒤 다시 보내면 된다.
+  const retryable = status === null || status < 400 || status === 429 || status >= 500;
+  return { kind, message: sentence, reason, retryable };
 }
 
 /** 실패를 지금 언어의 문장으로 */
@@ -287,6 +316,8 @@ export const useZoneStore = create<ZoneState & ZoneActions>()((set, get) => {
     setCoordinate: (field, value) => set(({ coordinates }) => ({ coordinates: { ...coordinates, [field]: value } })),
 
     setCoordinatesOpen: (coordinatesOpen) => set({ coordinatesOpen }),
+
+    keepInput: (patch) => set(patch),
 
     analyze: async (id) => {
       ensureLoaded();

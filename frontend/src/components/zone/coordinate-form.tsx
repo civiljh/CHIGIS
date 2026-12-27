@@ -9,7 +9,7 @@ import type { Bounds, LonLat } from "@/lib/api";
 import type { AddressMatch } from "@/lib/api/addresses";
 import { useLanguage } from "@/lib/i18n/language";
 import { mixedText } from "@/lib/i18n/mixed-text";
-import { parseCoordinates, type CoordinateField } from "@/lib/zone/coordinates";
+import { parseCoordinates, type CoordinateField, type CoordinateFill } from "@/lib/zone/coordinates";
 import { useDrawStore } from "@/lib/zone/draw-store";
 import { rectangleAround } from "@/lib/zone/geometry";
 import { zoneMessages } from "@/lib/zone/messages";
@@ -21,13 +21,7 @@ const ORDER: readonly CoordinateField[] = ["lon", "lat", "width", "height"];
 /** 소수 여섯째 자리는 약 0.1m다. */
 const CENTER_DIGITS = 6;
 
-/** 주소를 골라 채운 결과. 문장은 담지 않고 그릴 때 만든다. */
-type Filled =
-  | { kind: "point"; label: string }
-  | { kind: "estimate"; label: string; meters: number }
-  | { kind: "area"; area: string };
-
-function filledSentence(filled: Filled): string {
+function filledSentence(filled: CoordinateFill): string {
   const text = addressMessages.zone;
   if (filled.kind === "area") return text.areaOnly(filled.area);
   return filled.kind === "estimate" ? text.estimated(filled.label, filled.meters) : text.filled(filled.label);
@@ -47,10 +41,14 @@ export function CoordinateFields({ bounds, getMapCenter, full, onCreated }: Coor
   const form = useZoneStore((state) => state.coordinates);
   const setCoordinate = useZoneStore((state) => state.setCoordinate);
   const addZones = useZoneStore((state) => state.addZones);
-  const [submitted, setSubmitted] = useState(false);
   const [centerMissing, setCenterMissing] = useState(false);
-  const [filled, setFilled] = useState<Filled | null>(null);
-  const [useAsName, setUseAsName] = useState(true);
+  const submitted = useZoneStore((state) => state.coordinatesSubmitted);
+  const filled = useZoneStore((state) => state.coordinateFill);
+  const useAsName = useZoneStore((state) => state.coordinateUseAsName);
+  const keepInput = useZoneStore((state) => state.keepInput);
+  const setSubmitted = (coordinatesSubmitted: boolean) => keepInput({ coordinatesSubmitted });
+  const setFilled = (coordinateFill: CoordinateFill | null) => keepInput({ coordinateFill });
+  const setUseAsName = (coordinateUseAsName: boolean) => keepInput({ coordinateUseAsName });
   const note = useRef<HTMLParagraphElement>(null);
   const focusNote = useRef(false);
   const picker = useRef<AddressPickerHandle>(null);
@@ -103,7 +101,7 @@ export function CoordinateFields({ bounds, getMapCenter, full, onCreated }: Coor
   }
 
   /** 범위만 아는 주소는 좌표를 채우지 않고 까닭을 알린다. 앞의 좌표는 이 주소의 것이 아니므로 비운다. */
-  function fillFrom({ road_address, place }: AddressMatch): Filled {
+  function fillFrom({ road_address, place }: AddressMatch): CoordinateFill {
     setCenterMissing(false);
     if (place.lon === null || place.lat === null) {
       setCoordinate("lon", "");

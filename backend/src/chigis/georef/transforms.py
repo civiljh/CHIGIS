@@ -9,7 +9,6 @@ from typing import Final, Literal
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.interpolate import RBFInterpolator
 
 FloatArray = NDArray[np.float64]
 Mapping = Callable[[FloatArray], FloatArray]
@@ -139,6 +138,9 @@ def _projective(source: FloatArray, target: FloatArray) -> Predict:
 
 
 def _thin_plate(source: FloatArray, target: FloatArray) -> Predict:
+    # scipy는 서버의 메모리를 크게 늘려 처음 쓸 때 가져온다.
+    from scipy.interpolate import RBFInterpolator
+
     try:
         spline = RBFInterpolator(
             source, target, kernel="thin_plate_spline", smoothing=TPS_SMOOTHING

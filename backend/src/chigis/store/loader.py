@@ -215,8 +215,9 @@ def _feature_names(model: ModelDocument) -> tuple[str, ...]:
 
 
 def _cell_columns(
-    manifest: ManifestDocument, model: ModelDocument, files: Mapping[str, bytes]
+    manifest: ManifestDocument, model: ModelDocument, files: dict[str, bytes]
 ) -> CellColumns:
+    """`files`에서 두 표의 바이트를 꺼내 쓴다. 표로 만든 바이트는 바로 놓아 최대 메모리를 낮춘다."""
     feature_names = _feature_names(model)
     components = [
         component_column(item.key, part)
@@ -229,13 +230,13 @@ def _cell_columns(
     features = _parse(
         _FEATURES,
         lambda: _read_table(
-            _FEATURES, files[_FEATURES], ("cell_id", "easting", "northing", *feature_names)
+            _FEATURES, files.pop(_FEATURES), ("cell_id", "easting", "northing", *feature_names)
         ),
     )
     risk = _parse(
         _RISK,
         lambda: _read_table(
-            _RISK, files[_RISK], ("cell_id", "dominant_type", *score_names, *_LEVEL_NAMES)
+            _RISK, files.pop(_RISK), ("cell_id", "dominant_type", *score_names, *_LEVEL_NAMES)
         ),
     )
     counts = {
@@ -251,9 +252,13 @@ def _cell_columns(
     cell_id = features.column("cell_id").to_pylist()
     if risk.column("cell_id").to_pylist() != cell_id:
         raise DataNotReadyError(f"{_RISK}의 격자 순서가 {_FEATURES}와 다릅니다.")
-    dominant_type = risk.column("dominant_type").to_pylist()
-    if not set(dominant_type) <= set(HERITAGE_TYPE_KEYS):
+    types = risk.column("dominant_type").to_pylist()
+    if not set(types) <= set(HERITAGE_TYPE_KEYS):
         raise DataNotReadyError(f"{_RISK}의 dominant_type에 알 수 없는 유형이 있습니다.")
+    # 격자마다 같은 글자를 따로 두지 않고 유형 코드 하나를 함께 쓴다.
+    same = {key: key for key in HERITAGE_TYPE_KEYS}
+    dominant_type = tuple(same[value] for value in types)
+    del types
 
     def build() -> CellColumns:
         levels = {name: _array(risk, _RISK, name, np.int8) for name in _LEVEL_NAMES}
@@ -263,7 +268,7 @@ def _cell_columns(
             cell_id=tuple(cell_id),
             easting=_array(features, _FEATURES, "easting", np.int64),
             northing=_array(features, _FEATURES, "northing", np.int64),
-            dominant_type=tuple(dominant_type),
+            dominant_type=dominant_type,
             scores={name: _array(risk, _RISK, name, np.float32) for name in score_names},
             levels=levels,
             features={
@@ -287,13 +292,14 @@ def _zone_context(
     analysis: AnalysisInfo,
     columns: CellColumns,
     excluded: pa.Table,
-    files: Mapping[str, bytes],
+    context_data: bytes,
 ) -> ZoneContext:
-    heritage = _parse(_CONTEXT, lambda: _read_heritage(files[_CONTEXT]))
+    heritage = _parse(_CONTEXT, lambda: _read_heritage(context_data))
 
     def build() -> ZoneContext:
         values: Mapping[str, Any] = {
-            "cell_id": columns.cell_id,
+            # object로 두면 ID 글자를 복사하지 않고 격자 색인과 함께 쓴다.
+            "cell_id": pd.Series(columns.cell_id, dtype=object),
             "easting": columns.easting,
             "northing": columns.northing,
             **columns.features,
@@ -342,8 +348,10 @@ def load_snapshot(build_dir: Path, manifest_bytes: bytes) -> AnalysisSnapshot:
         data_status=manifest.data_status,
     )
     columns = _cell_columns(manifest, model, files)
-    excluded = _parse(_EXCLUDED, lambda: _read_table(_EXCLUDED, files[_EXCLUDED], EXCLUDED_COLUMNS))
-    context = _zone_context(model, analysis, columns, excluded, files)
+    excluded = _parse(
+        _EXCLUDED, lambda: _read_table(_EXCLUDED, files.pop(_EXCLUDED), EXCLUDED_COLUMNS)
+    )
+    context = _zone_context(model, analysis, columns, excluded, files.pop(_CONTEXT))
     cells = CellLookup(
         columns,
         grid=GridSpec(model.grid.cell_size_m),

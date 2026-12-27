@@ -21,9 +21,21 @@
 | 404 | `water_cell` | 경계 안이지만 수면이라 분석하지 않은 위치 |
 | 404 | `cell_not_found` | 없는 격자 ID |
 | 404 | `not_found` | 없는 지도 파일 |
+| 413 | `request_too_large` | 요청 본문이 `CHIGIS_MAX_BODY_KB`(기본 512KB)보다 큼. 모든 요청에 적용한다 |
 | 416 | `range_not_satisfiable` | 지도 파일 밖을 가리키거나 형식이 틀린 범위 요청 |
-| 422 | `validation_error` | 요청 형식 오류(경도 ±180, 위도 ±90 밖의 값 포함) |
+| 422 | `validation_error` | 요청 형식 오류(경도 ±180, 위도 ±90 밖의 값 포함). `details`는 앞의 100개까지만 적는다 |
+| 429 | `too_many_requests` | 이미 `CHIGIS_MAX_CALCULATIONS`(기본 2)건을 계산하고 있음. `zones/analyze`와 `georef/fit`을 합쳐 센다. 기다리지 않고 바로 답하며 `Retry-After: 5`가 붙는다 |
 | 503 | `data_not_ready` | 분석 결과를 아직 만들지 않음. `meta`는 모델 비교 결과(`model_comparison.json`)를 읽을 수 없을 때도, `history-map`은 과거 지도 파일이 깨졌을 때도, `georef`·`graph`·`oldmap`·`embedding`은 그 결과 파일을 쓸 수 없을 때도 이 코드를 쓰며, 안내 문구가 다르다 |
+
+### 서버 설정
+
+환경변수나 저장소 루트의 `.env`에 적는다. 주소·포트·폴더 설정은 `.env.example`에 있다.
+
+| 이름 | 기본값 | 뜻 |
+|---|---|---|
+| `CHIGIS_MAX_BODY_KB` | 512 | 요청 본문의 크기 한도(KB, 1 이상). 길이를 알리지 않고 보내면(chunked) 받은 바이트를 센다 |
+| `CHIGIS_MAX_CALCULATIONS` | 2 | 동시에 도는 계산의 수(1 이상) |
+| `CHIGIS_PRELOAD` | `false` | `true`면 요청을 받기 전에 분석 결과와 주소 색인을 읽는다. 읽지 못해도 서버는 켜진다. `false`면 처음 필요할 때 읽는다 |
 
 ### `null`이 될 수 있는 항목
 
@@ -257,7 +269,7 @@ HTTP 범위 요청(206)을 지원한다.
 
 ## 5. `GET /api/v1/datasets`
 
-카탈로그(`data/catalog/datasets.json`)에 등록된 모든 데이터셋과 수집 상태. 자료의 뜻과 한계는 [데이터 카탈로그](DATA_CATALOG.md)에 있다. 아직 받지 않은 데이터셋도 목록에 나오며 오류가 아니다.
+카탈로그(`data/catalog/datasets.json`)에 등록된 모든 데이터셋과 수집 상태. 자료의 뜻과 한계는 [데이터 카탈로그](DATA_CATALOG.md)에 있다. 아직 받지 않은 데이터셋도 목록에 나오며 오류가 아니다. 원본 폴더(`data/raw`)가 아예 없는 서버는 `python -m chigis.catalog.export`로 만든 `data/catalog/status.json`에서 수집 상태(`fetched`, `retrieved_at`, `record_count`, `quality`, `problem`)를 읽는다.
 
 ```json
 {

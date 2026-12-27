@@ -7,6 +7,8 @@ import { useHistoryStore, type HistoryLoad } from "./store";
 let current: AbortController | null = null;
 /** 마지막으로 요청한 언어 */
 let requested: Language | null = null;
+/** 지금 담아 둔 답의 언어 */
+let shown: Language | null = null;
 
 /** 한 번 받은 정보는 바뀌지 않으므로 다시 받지 않는다(언어가 바뀌면 `refreshHistoryMap`이 받는다). */
 export async function loadHistoryMap(): Promise<void> {
@@ -39,12 +41,14 @@ async function request(): Promise<void> {
   current?.abort();
   const controller = new AbortController();
   current = controller;
-  requested = currentLanguage();
+  const language = currentLanguage();
+  requested = language;
   // 받아 둔 것이 있으면 언어만 바꿔 다시 받는 것이라, 받지 못해도 그대로 둔다.
   const quiet = useHistoryStore.getState().load.status === "ready";
   try {
     const { map } = await getHistoryMap({ signal: controller.signal });
     if (controller.signal.aborted) return;
+    shown = language;
     useHistoryStore.setState({ load: map ? { status: "ready", map } : { status: "absent" } });
   } catch (error) {
     if (controller.signal.aborted || isAbortError(error)) return;
@@ -59,4 +63,6 @@ async function request(): Promise<void> {
 export function cancelHistoryMapLoad(): void {
   current?.abort();
   current = null;
+  // 끊긴 요청의 언어를 받은 것으로 치지 않는다.
+  if (shown !== null) requested = shown;
 }

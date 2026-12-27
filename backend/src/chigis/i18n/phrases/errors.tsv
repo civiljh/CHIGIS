@@ -4,6 +4,9 @@
 요청 형식이 올바르지 않습니다.	The request format is not valid.
 서버에서 오류가 발생했습니다.	A server error occurred.
 요청을 처리할 수 없습니다.	The request could not be processed.
+# 요청 제한(chigis.api.limits)
+보낸 내용이 너무 큽니다. {kb}KB 이하로 줄여 주세요.	The request is too large. Keep it under {kb} KB.
+지금 다른 분석을 처리하고 있습니다. 잠시 뒤 다시 시도해 주세요.	The server is busy with other analyses. Try again in a moment.
 필수 항목입니다.	This field is required.
 값의 형식이 올바르지 않습니다.	The value has the wrong format.
 허용 범위를 벗어났습니다.	Out of the allowed range.

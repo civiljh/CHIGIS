@@ -1,3 +1,4 @@
+import "@/test-utils/trailing-slash";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -224,25 +225,30 @@ describe("정보 패널", () => {
       ]);
     }
     expect(within(table).getByRole("link", { name: "OpenFreeMap" })).toHaveAttribute("href", "https://openfreemap.org");
-    for (const link of within(panel()).getAllByRole("link")) {
+    // 바깥 사이트만 새 탭에서 연다. 안의 화면은 같은 창이다.
+    const links = within(panel()).getAllByRole("link");
+    const outside = links.filter((link) => !link.getAttribute("href")!.startsWith("/"));
+    expect(outside.length).toBeGreaterThan(0);
+    expect(outside.length).toBeLessThan(links.length);
+    for (const link of outside) {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link.getAttribute("rel")).toContain("noopener");
       expect(link.getAttribute("rel")).toContain("noreferrer");
     }
+    for (const link of links.filter((item) => !outside.includes(item))) expect(link).not.toHaveAttribute("target");
   });
 
   it.each([
     ["분석 정보를 받기 전", undefined],
     ["분석 정보를 받은 뒤", makeMeta()],
-  ])("'자료 출처' 끝에 자료 품질 화면을 새 탭에서 여는 링크가 있다(%s)", (_, meta) => {
+  ])("'자료 출처' 끝에 자료 품질 화면을 같은 창에서 여는 링크가 있다(%s)", (_, meta) => {
     if (meta) ready(meta);
     renderPanel();
     openAll();
 
     const link = within(group("자료 출처")).getByRole("link", { name: "자료 품질과 이용 조건 자세히 보기" });
     expect(link).toHaveAttribute("href", "/quality/");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(link).not.toHaveAttribute("target");
     expect(group("자료 출처").lastElementChild).toContainElement(link);
   });
 
@@ -728,13 +734,13 @@ describe("주소 자료의 설명", () => {
 describe("정보 패널: 관계 화면으로 가는 링크", () => {
   const link = () => screen.queryByRole("link", { name: "유산의 관계 찾아보기" });
 
-  it.each<FeatureStatus>(["available", "broken"])("관계 자료가 %s이면 '더 살펴보기' 맨 앞에 새 탭 링크를 둔다", async (status) => {
+  it.each<FeatureStatus>(["available", "broken"])("관계 자료가 %s이면 '더 살펴보기' 맨 앞에 같은 창 링크를 둔다", async (status) => {
     serve({ graph: status });
     renderPanel();
 
     const found = await screen.findByRole("link", { name: "유산의 관계 찾아보기" });
     expect(found).toHaveAttribute("href", "/graph/");
-    expect(found).toHaveAttribute("target", "_blank");
+    expect(found).not.toHaveAttribute("target");
     expect(within(item("안내", "더 살펴보기")).getAllByRole("link").map((node) => node.textContent)).toEqual([
       "유산의 관계 찾아보기",
       "자료 품질 보기",
@@ -763,13 +769,13 @@ describe("정보 패널: 관계 화면으로 가는 링크", () => {
 describe("정보 패널: 옛 지도에서 읽은 땅 쓰임 화면으로 가는 링크", () => {
   const link = () => screen.queryByRole("link", { name: "옛 지도에서 읽은 땅 쓰임" });
 
-  it.each<FeatureStatus>(["available", "broken"])("결과가 %s이면 '더 살펴보기'에 새 탭 링크를 둔다", async (status) => {
+  it.each<FeatureStatus>(["available", "broken"])("결과가 %s이면 '더 살펴보기'에 같은 창 링크를 둔다", async (status) => {
     serve({ graph: "available", oldmap: status });
     renderPanel();
 
     const found = await screen.findByRole("link", { name: "옛 지도에서 읽은 땅 쓰임" });
     expect(found).toHaveAttribute("href", "/oldmap/");
-    expect(found).toHaveAttribute("target", "_blank");
+    expect(found).not.toHaveAttribute("target");
     expect(within(item("안내", "더 살펴보기")).getAllByRole("link").map((node) => node.textContent)).toEqual([
       "유산의 관계 찾아보기",
       "옛 지도에서 읽은 땅 쓰임",

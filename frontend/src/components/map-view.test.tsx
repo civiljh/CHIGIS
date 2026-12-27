@@ -314,6 +314,43 @@ describe("정리", () => {
     expect(useMapStore.getState().pointer).toBeNull();
   });
 
+  it("다녀오면 보던 자리에서 열고, 앞의 지도가 따른 범위 부탁을 다시 따르지 않는다", async () => {
+    stubFetch({ [STYLE_ROUTE]: () => jsonResponse(STYLE) });
+    const first = render(<MapView />);
+    const before = await waitForMap();
+    settle(before);
+    act(() => useMapStore.getState().requestBounds([129.1, 35.8, 129.2, 35.9]));
+    expect(before.fitBounds).toHaveBeenCalledTimes(1);
+    act(() => {
+      useMapStore.getState().setViewport({ lng: 129.25, lat: 35.85, zoom: 13 });
+      useMapStore.getState().setRetrying(true);
+    });
+
+    first.unmount();
+
+    // 지도와 함께 사라진 상태는 처음으로, 보던 자리는 그대로
+    expect(useMapStore.getState()).toMatchObject({ phase: "loading", retrying: false, pointer: null });
+    expect(useMapStore.getState().viewport).toEqual({ lng: 129.25, lat: 35.85, zoom: 13 });
+
+    FakeMap.reset();
+    render(<MapView />);
+    const after = await waitForMap();
+
+    expect(after.options).toMatchObject({ center: [129.25, 35.85], zoom: 13 });
+    expect(after.fitBounds).not.toHaveBeenCalled();
+  });
+
+  it("다녀와서 지도를 만드는 사이에 온 범위 부탁은 따른다", async () => {
+    stubFetch({ [STYLE_ROUTE]: () => jsonResponse(STYLE) });
+    useMapStore.getState().setViewport({ lng: 129.25, lat: 35.85, zoom: 13 });
+
+    render(<MapView />);
+    act(() => useMapStore.getState().requestBounds([129.1, 35.8, 129.2, 35.9]));
+    const map = await waitForMap();
+
+    expect(map.fitBounds).toHaveBeenCalledTimes(1);
+  });
+
   it("지도가 만들어지기 전에 떠나면 지도를 만들지 않는다", async () => {
     stubFetch({ [STYLE_ROUTE]: () => jsonResponse(STYLE) });
     const { unmount } = render(<MapView />);

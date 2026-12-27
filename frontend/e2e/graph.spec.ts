@@ -1,5 +1,5 @@
 /**
- * 유산의 관계 찾아보기 `/graph/`. 지도의 정보 패널에서 새 탭으로 열거나 주소로 연다.
+ * 유산의 관계 찾아보기 `/graph/`. 지도의 정보 패널에서 같은 창으로 열거나 주소로 연다.
  * 관계 자료, 기능 상태, 분석 정보, 배경지도는 시험용 자료(지어낸 값)로 대신한다.
  */
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
@@ -45,17 +45,16 @@ function expectNoErrors(errors: ReturnType<typeof collectErrors>): void {
   expect(errors.consoleErrors).toEqual([]);
 }
 
-test("지도의 정보 패널에서 새 탭으로 열고, 찾아서 고른다", async ({ page, context }) => {
+test("지도의 정보 패널에서 같은 창으로 열고, 찾아서 고른다", async ({ page, context }) => {
   await serve(context);
   await page.goto("/");
   const panel = page.getByRole("complementary", { name: "정보", exact: true });
   if (await panel.isHidden()) await page.getByRole("button", { name: "정보", exact: true }).click();
   const link = panel.getByRole("link", { name: "유산의 관계 찾아보기" });
 
-  const opened = context.waitForEvent("page");
+  const errors = collectErrors(page);
   await link.click();
-  const graph = await opened;
-  const errors = collectErrors(graph);
+  const graph = page;
 
   await expect(graph).toHaveURL(/\/graph\/$/);
   await expect(graph).toHaveTitle("유산의 관계 찾아보기 · CHIGIS");
@@ -69,6 +68,19 @@ test("지도의 정보 패널에서 새 탭으로 열고, 찾아서 고른다", 
   await expect(graph).toHaveURL(new RegExp(`/graph/${writeAddress(NAME.king)}$`));
   await expect(graph.getByRole("list", { name: "이 이름이 나오는 유산 10곳" })).toBeVisible();
   await expect(graph.getByRole("region", { name: "읽는 법과 한계" })).toContainText(FIXTURE_META.analysis.analysis_id);
+  expect(context.pages()).toHaveLength(1);
+
+  // `#`만 바뀐 기록을 지나 지도로 갔다가 뒤로 가도, 주소와 보이는 화면이 어긋나지 않는다.
+  await page.getByRole("link", { name: "지도로 돌아가기" }).click();
+  await expect(panel).toBeVisible();
+  await page.goBack();
+  await expect(title(page, "인물 가온왕")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("region", { name: "자료의 규모" })).toBeVisible();
+  await expect(title(page, "인물 가온왕")).toHaveCount(0);
+  await page.goBack();
+  await expect(panel).toBeVisible();
+  await expect(page).toHaveURL((url) => url.pathname === "/");
   expectNoErrors(errors);
 });
 

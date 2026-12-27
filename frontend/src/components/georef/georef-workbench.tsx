@@ -8,7 +8,8 @@ import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from
 import { foreignLang } from "@/components/zone/server-text";
 import { getHistoryMap, type HistoryMapResponse } from "@/lib/api/history-map";
 import type { GeorefResult, LonLatPair, TransformId } from "@/lib/api/georef";
-import { addedKey, editReducer, NO_EDITS } from "@/lib/georef/edit";
+import { addedKey, editReducer } from "@/lib/georef/edit";
+import { keepEdits, keptEdits } from "@/lib/georef/kept-edits";
 import { round7 } from "@/lib/georef/format";
 import { boundsAround, boundsOf, isInside } from "@/lib/georef/geo";
 import { mapData, type CurrentFit, type View } from "@/lib/georef/map-data";
@@ -59,7 +60,8 @@ export function GeorefWorkbench({ result, header, loadMaplibre }: GeorefWorkbenc
   const mapRef = useRef<GeorefMapHandle>(null);
   const [view, setView] = useState<View>("now");
   const [toggles, setToggles] = useState<Toggles>(INITIAL_TOGGLES);
-  const [edits, dispatch] = useReducer(editReducer, NO_EDITS);
+  const [edits, dispatch] = useReducer(editReducer, result.points, keptEdits);
+  useEffect(() => keepEdits(result.points, edits), [result.points, edits]);
   const [editOpen, setEditOpen] = useState(false);
   const [sheetChoice, setSheetChoice] = useState(() => result.sheets[0]?.id ?? "");
   const [editing, setEditing] = useState<string | null>(null);

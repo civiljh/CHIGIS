@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { ExternalLink } from "@/components/ui";
+import { InternalLink } from "@/components/ui";
 import type { HistoryMap, Meta, SourceInfo } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { historyMessages } from "@/lib/histmap/messages";
@@ -85,7 +85,7 @@ export function SourcesGroup({ meta, styleUrl, basemapNone }: SourcesGroupProps)
         </p>
       </InfoItem>
       <p className="m-0 mt-5">
-        <ExternalLink href="/quality/">{qualityMessages.infoLink}</ExternalLink>
+        <InternalLink href="/quality/">{qualityMessages.infoLink}</InternalLink>
       </p>
     </>
   );

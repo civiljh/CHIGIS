@@ -1,14 +1,33 @@
-"""카탈로그 항목에 수집 결과(manifest)를 붙인 현재 상태. `GET /api/v1/datasets`가 쓴다."""
+"""카탈로그 항목에 수집 결과(manifest)를 붙인 현재 상태. `GET /api/v1/datasets`가 쓴다.
 
+원본(`data/raw`)을 올리지 않은 서버는 미리 내보낸 상태 파일(`chigis.catalog.export`)을 읽는다.
+"""
+
+import logging
 from datetime import datetime
 from pathlib import Path
+from typing import Final, Literal, Self
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from chigis.catalog.manifest import ManifestError, missing_outputs, read_manifest
 from chigis.catalog.models import DatasetRecord
 from chigis.catalog.quality import QualityCheck, summarize
-from chigis.catalog.store import catalog_path, load_catalog, manifest_path, raw_dir
+from chigis.catalog.store import (
+    RAW_DIRNAME,
+    catalog_path,
+    load_catalog,
+    manifest_path,
+    raw_dir,
+    status_path,
+)
+
+logger = logging.getLogger(__name__)
+
+STATUS_SCHEMA_VERSION: Final = 1
+STATUS_FILE_PROBLEM: Final = (
+    "데이터셋 상태 파일(status.json)을 읽을 수 없거나 형식을 알 수 없습니다."
+)
 
 
 class QualityReport(BaseModel):
@@ -64,6 +83,65 @@ def dataset_status(record: DatasetRecord, data_dir: Path) -> DatasetStatus:
     )
 
 
-def dataset_statuses(data_dir: Path) -> list[DatasetStatus]:
-    """카탈로그 전체의 상태. 카탈로그 파일이 없거나 틀리면 CatalogError."""
+class StatusFile(BaseModel):
+    """`data/catalog/status.json`. 읽을 때는 항목마다 수집 결과에 해당하는 값만 쓴다."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal[1]
+    created_at: datetime
+    datasets: list[DatasetStatus]
+
+    @model_validator(mode="after")
+    def _ids_are_unique(self) -> Self:
+        if len({entry.dataset_id for entry in self.datasets}) != len(self.datasets):
+            raise ValueError("dataset_id가 중복되었습니다")
+        return self
+
+
+def _with_saved(record: DatasetRecord, saved: DatasetStatus | None) -> DatasetStatus:
+    """설명 항목은 카탈로그에서, 수집 결과는 상태 파일에서 가져온다."""
+    if saved is None:
+        return _unfetched(record)
+    return DatasetStatus(
+        **record.model_dump(),
+        fetched=saved.fetched,
+        retrieved_at=saved.retrieved_at,
+        record_count=saved.record_count,
+        quality=saved.quality,
+        problem=saved.problem,
+    )
+
+
+def _from_status_file(records: list[DatasetRecord], path: Path) -> list[DatasetStatus]:
+    try:
+        document = StatusFile.model_validate_json(path.read_text(encoding="utf-8"))
+    except ValidationError as exc:
+        # 입력 내용은 남기지 않고 어느 항목이 틀렸는지만 적는다.
+        fields = sorted(
+            {".".join(str(part) for part in e["loc"]) or "(전체)" for e in exc.errors()}
+        )
+        reason = f"형식 오류(항목: {', '.join(fields[:5])})"
+    except (OSError, UnicodeDecodeError, RecursionError) as exc:
+        reason = type(exc).__name__
+    else:
+        saved = {entry.dataset_id: entry for entry in document.datasets}
+        return [_with_saved(record, saved.get(record.dataset_id)) for record in records]
+    logger.error("데이터셋 상태 파일을 쓸 수 없습니다: %s: %s", reason, path)
+    return [_unfetched(record, STATUS_FILE_PROBLEM) for record in records]
+
+
+def collected_statuses(data_dir: Path) -> list[DatasetStatus]:
+    """`data/raw`의 수집 기록만으로 만든 상태. 상태 파일은 읽지 않는다."""
     return [dataset_status(record, data_dir) for record in load_catalog(catalog_path(data_dir))]
+
+
+def dataset_statuses(data_dir: Path) -> list[DatasetStatus]:
+    """카탈로그 전체의 상태. 카탈로그 파일이 없거나 틀리면 CatalogError.
+
+    `data/raw` 폴더가 아예 없고 상태 파일이 있으면 상태 파일로 답한다.
+    """
+    saved = status_path(data_dir)
+    if not (data_dir / RAW_DIRNAME).exists() and saved.exists():
+        return _from_status_file(load_catalog(catalog_path(data_dir)), saved)
+    return collected_statuses(data_dir)

@@ -2,48 +2,35 @@ import argparse
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 import uvicorn
 from pydantic import ValidationError
 
 from chigis import __version__
-from chigis.catalog.quality import QualityCheck
-from chigis.compare.command import check_document, compare_models
 from chigis.compare.params import DOCUMENT_NAME
 from chigis.config import PORT_MAX, PORT_MIN, REPO_ROOT, Settings
-from chigis.geo.errors import GeoError
-from chigis.ingest.context import ConsoleReporter, DatasetOutcome, FetchContext
-from chigis.ingest.errors import (
-    IngestError,
-    InvalidDownloadError,
-    PrerequisiteError,
-    QualityFailedError,
-    SourceRefusedError,
-)
-from chigis.ingest.http import PoliteClient
-from chigis.ingest.refresh import check_updates
-from chigis.ingest.refresh_report import describe
-from chigis.ingest.runner import RunReport, UnknownDatasetError, run_fetch, select_specs
-from chigis.pipeline import run_build
-from chigis.risk.analysis import RiskOptions
-from chigis.risk.errors import RiskError
-from chigis.risk.manifest import MANIFEST_FILE
-from chigis.risk.model_card import (
-    CARD_NAME,
-    first_difference,
-    load_card_sources,
-    render_model_card,
-)
-from chigis.risk.outputs import write_files
 from chigis.risk.params import MAX_JOBS, UNCERTAINTY_RUNS
+
+# `chigis serve`가 수집·분석·비교 모듈을 읽지 않도록, 명령에만 필요한 것은 그 명령 안에서 가져온다.
+if TYPE_CHECKING:
+    from chigis.catalog.quality import QualityCheck
+    from chigis.ingest.context import DatasetOutcome, FetchContext
+    from chigis.ingest.http import PoliteClient
+    from chigis.ingest.runner import RunReport
 
 APP_FACTORY: Final = "chigis.api.app:create_app"
 PACKAGE_DIR: Final = Path(__file__).resolve().parent
 # 모델 카드를 쓰는 폴더. 저장소 밖에 설치한 경우에는 없다. 테스트에서 바꾼다.
 DOCS_DIR: Path = REPO_ROOT / "docs"
 
-_SETTING_HINTS: Final = {"port": f"{PORT_MIN}~{PORT_MAX} 사이의 정수여야 합니다."}
+_AT_LEAST_ONE: Final = "1 이상의 정수여야 합니다."
+_SETTING_HINTS: Final = {
+    "port": f"{PORT_MIN}~{PORT_MAX} 사이의 정수여야 합니다.",
+    "max_body_kb": _AT_LEAST_ONE,
+    "max_calculations": _AT_LEAST_ONE,
+    "preload": "true 또는 false여야 합니다.",
+}
 _DEFAULT_SETTING_HINT: Final = "값이 올바르지 않습니다."
 
 
@@ -98,8 +85,21 @@ def _serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _new_client() -> "PoliteClient":
+    from chigis.ingest.http import PoliteClient
+
+    return PoliteClient()
+
+
 # 시험에서 가짜 전송 계층을 끼운 요청기로 바꿀 수 있게 모듈 값으로 둔다.
-CLIENT_FACTORY: Callable[[], PoliteClient] = PoliteClient
+CLIENT_FACTORY: Callable[[], "PoliteClient"] = _new_client
+
+
+def run_fetch(context: "FetchContext", only: list[str] | None) -> "RunReport":
+    from chigis.ingest import runner
+
+    return runner.run_fetch(context, only)
+
 
 _STATE_TEXT: Final = {
     "fetched": "서버에서 받음",
@@ -110,7 +110,7 @@ _STATE_TEXT: Final = {
 _PIXEL_DATASETS: Final = frozenset({"cop_dem_glo30", "esa_worldcover_2021", "aef_embeddings_2021"})
 
 
-def _describe_outcome(outcome: DatasetOutcome) -> list[str]:
+def _describe_outcome(outcome: "DatasetOutcome") -> list[str]:
     quality = outcome.quality_summary
     state = _STATE_TEXT[outcome.state]
     if outcome.state != "fetched" and not outcome.requests:
@@ -125,11 +125,13 @@ def _describe_outcome(outcome: DatasetOutcome) -> list[str]:
     return lines
 
 
-def _describe_failed_checks(checks: list[QualityCheck]) -> list[str]:
+def _describe_failed_checks(checks: list["QualityCheck"]) -> list[str]:
     return [f"    [{c.status}] {c.check_id}: {c.message}" for c in checks if c.status != "pass"]
 
 
-def _finish_fetch(report: RunReport) -> int:
+def _finish_fetch(report: "RunReport") -> int:
+    from chigis.ingest.errors import QualityFailedError, SourceRefusedError
+
     if report.outcomes:
         print("수집 결과:")
         for outcome in report.outcomes:
@@ -156,6 +158,9 @@ def _finish_fetch(report: RunReport) -> int:
 
 
 def _fetch(args: argparse.Namespace) -> int:
+    from chigis.ingest.context import ConsoleReporter, FetchContext
+    from chigis.ingest.runner import UnknownDatasetError, select_specs
+
     try:
         settings = Settings()
     except ValidationError as exc:
@@ -185,6 +190,17 @@ _CHECK_CHANGED: Final = 3
 
 
 def _check_updates(args: argparse.Namespace) -> int:
+    from chigis.ingest.context import ConsoleReporter
+    from chigis.ingest.errors import (
+        IngestError,
+        InvalidDownloadError,
+        PrerequisiteError,
+        QualityFailedError,
+        SourceRefusedError,
+    )
+    from chigis.ingest.refresh import check_updates
+    from chigis.ingest.refresh_report import describe
+
     try:
         settings = Settings()
     except ValidationError as exc:
@@ -219,6 +235,12 @@ def _check_updates(args: argparse.Namespace) -> int:
 
 
 def _build(args: argparse.Namespace) -> int:
+    from chigis.geo.errors import GeoError
+    from chigis.pipeline import run_build
+    from chigis.risk.analysis import RiskOptions
+    from chigis.risk.errors import RiskError
+    from chigis.risk.manifest import MANIFEST_FILE
+
     try:
         settings = Settings()
     except ValidationError as exc:
@@ -255,6 +277,15 @@ def _docs_dir_missing() -> bool:
 
 
 def _model_card(args: argparse.Namespace) -> int:
+    from chigis.risk.errors import RiskError
+    from chigis.risk.model_card import (
+        CARD_NAME,
+        first_difference,
+        load_card_sources,
+        render_model_card,
+    )
+    from chigis.risk.outputs import write_files
+
     try:
         settings = Settings()
     except ValidationError as exc:
@@ -286,6 +317,10 @@ def _model_card(args: argparse.Namespace) -> int:
 
 
 def _compare_models(args: argparse.Namespace) -> int:
+    from chigis.compare.command import check_document, compare_models
+    from chigis.geo.errors import GeoError
+    from chigis.risk.errors import RiskError
+
     try:
         settings = Settings()
     except ValidationError as exc:

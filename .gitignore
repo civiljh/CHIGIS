@@ -13,6 +13,7 @@ data/oldmap/
 data/embedding/
 data/address/
 data/updates/
+data/catalog/status.json
 
 # Python
 __pycache__/
