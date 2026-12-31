@@ -21,6 +21,7 @@ const screen = (href: string, feature: FeatureName | null, ko: Words, en: Words)
 
 // 화면(src/app/<이름>/page.tsx)이 아직 없는 줄은, 그 화면을 만드는 작업이 결과 파일(검토 업무는 설정)보다 먼저 또는 함께 넣는다.
 export const SCREENS: readonly Screen[] = [
+  screen("/alternatives/", null, ["개발 대안 비교", "구역과 조건을 묶은 대안을 나란히 봅니다."], ["Compare alternatives", "See groups of zones and their conditions side by side."]),
   screen("/timeline/", "timeline", ["연도별 변화", "그해까지 지정된 유산으로 다시 계산한 지수를 봅니다."], ["Change by year", "See the index recalculated with heritage designated up to each year."]),
   screen("/literature/", "literature", ["문헌 찾기", "논문과 옛 기록에서 근거 문장과 쪽을 찾습니다."], ["Search the literature", "Find supporting sentences and pages in papers and old records."]),
   screen("/graph/", "graph", ["유산의 관계 찾아보기", "인물, 절, 문헌과 유산의 이어짐을 봅니다."], ["Explore heritage connections", "Follow links between heritage, people, temples and texts."]),

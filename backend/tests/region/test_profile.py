@@ -41,6 +41,7 @@ def test_gyeongju_holds_the_values_the_code_used_before() -> None:
         "xgaj4dij8ckxeudoh-0000000000-0000008192.tiff",
         "xw7zlq3jk83rqt229-0000000000-0000000000.tiff",
     )
+    assert tiles.wsf_evolution == ("WSFevolution_v1_128_34", "WSFevolution_v1_128_36")
     checks = profile.checks
     assert (checks.bounds.lon, checks.bounds.lat) == ((128.9, 129.6), (35.6, 36.1))
     assert checks.area_km2 == (1_350.0, 1_450.0)

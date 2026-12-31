@@ -96,6 +96,9 @@ class ListItem:
     city: str | None
     registered_at: str | None
     """목록 API의 regDt를 ISO 8601(시간대 없음)로 바꾼 값."""
+    name: str | None = None
+    designation_name: str | None = None
+    """이름과 종목. 허용기준 구역의 유산을 코드와 이을 때 쓴다(`khs_criteria`)."""
 
 
 @dataclass(frozen=True)
@@ -141,6 +144,8 @@ def parse_list_page(data: bytes) -> ListPage:
                 code="".join(part for part in parts if part is not None),
                 city=child_text(element, "ccsiName"),
                 registered_at=converted,
+                name=child_text(element, "ccbaMnm1"),
+                designation_name=child_text(element, "ccmaName"),
             )
         )
     return ListPage(
@@ -194,8 +199,9 @@ def _designated_on(text: str | None) -> tuple[str | None, bool]:
     return None, True
 
 
-def parse_detail(data: bytes, code: str) -> DetailRecord | None:
-    """상세 응답을 읽는다. 항목이 없는 정상 응답이면 None. 다른 유산의 응답이면 거부한다."""
+def detail_elements(data: bytes, code: str) -> tuple[Element, Element | None]:
+    """상세 응답의 최상위 요소와 항목. 항목이 없는 정상 응답이면 항목은 None이고, 다른 유산의
+    응답이면 거부한다."""
     root = parse_xml(data, label=f"상세 응답({code})")
     if root.tag != "result":
         raise InvalidDownloadError(f"상세 응답({code})의 최상위 요소가 <result>가 아닙니다.")
@@ -205,10 +211,16 @@ def parse_detail(data: bytes, code: str) -> DetailRecord | None:
     if item is None:
         if any(part is not None for part in reported) and reported != expected:
             raise InvalidDownloadError(f"상세 응답의 유산 코드가 요청({code})과 다릅니다.")
-        return None
+        return root, None
     if reported != expected:
         raise InvalidDownloadError(f"상세 응답의 유산 코드가 요청({code})과 다릅니다.")
-    return _record_from_item(root, item)
+    return root, item
+
+
+def parse_detail(data: bytes, code: str) -> DetailRecord | None:
+    """상세 응답을 읽는다. 항목이 없는 정상 응답이면 None. 다른 유산의 응답이면 거부한다."""
+    root, item = detail_elements(data, code)
+    return None if item is None else _record_from_item(root, item)
 
 
 def _record_from_item(root: Element, item: Element) -> DetailRecord:
@@ -259,7 +271,7 @@ def _absolute(folder: Path, relative: str) -> Path:
     return folder.joinpath(*PurePosixPath(relative).parts)
 
 
-def _download_and_store[T](
+def download_and_store[T](
     ctx: FetchContext,
     folder: Path,
     relative: str,
@@ -288,12 +300,12 @@ def _download_and_store[T](
     return parsed
 
 
-def _quarantine(path: Path) -> None:
+def quarantine(path: Path) -> None:
     """읽을 수 없는 보관 파일을 `.invalid`로 옮겨 두고 다시 받게 한다(내용은 지우지 않는다)."""
     path.replace(path.with_name(path.name + ".invalid"))
 
 
-def _read_stored[T](path: Path, max_bytes: int, parse: Callable[[bytes], T]) -> T | None:
+def read_stored[T](path: Path, max_bytes: int, parse: Callable[[bytes], T]) -> T | None:
     """보관된 파일을 읽는다. 없으면 None. 크기·형식이 틀리면 InvalidDownloadError."""
     if not path.is_file():
         return None
@@ -310,13 +322,13 @@ def ensure_list(ctx: FetchContext, folder: Path) -> list[ListPage]:
         page: ListPage | None = None
         if not (ctx.force or not _absolute(folder, relative).is_file()):
             try:
-                page = _read_stored(_absolute(folder, relative), LIST_MAX_BYTES, parse_list_page)
+                page = read_stored(_absolute(folder, relative), LIST_MAX_BYTES, parse_list_page)
             except InvalidDownloadError as exc:
                 ctx.reporter.warn(f"보관된 목록 {index}쪽을 쓸 수 없어 다시 받습니다: {exc}")
-                _quarantine(_absolute(folder, relative))
+                quarantine(_absolute(folder, relative))
         if page is None:
             ctx.reporter.info(f"목록 {index}쪽을 요청합니다(khs.go.kr).")
-            page = _download_and_store(
+            page = download_and_store(
                 ctx,
                 folder,
                 relative,
@@ -382,19 +394,19 @@ def ensure_details(
         path = _absolute(folder, detail_relative(code))
         try:
             if path.is_file():
-                details[code] = _read_stored(path, DETAIL_MAX_BYTES, _detail_parser(code))
+                details[code] = read_stored(path, DETAIL_MAX_BYTES, _detail_parser(code))
             else:
                 missing.append(code)
         except InvalidDownloadError as exc:
             ctx.reporter.warn(f"보관된 상세 응답({code})을 쓸 수 없어 다시 받습니다: {exc}")
-            _quarantine(path)
+            quarantine(path)
             missing.append(code)
     ctx.reporter.info(
         f"상세 응답: 필요 {len(codes)}건 중 보관 {len(codes) - len(missing)}건, "
         f"새로 요청 {len(missing)}건" + (f"({_estimate(len(missing))} 걸림)." if missing else ".")
     )
     for number, code in enumerate(missing, start=1):
-        details[code] = _download_and_store(
+        details[code] = download_and_store(
             ctx,
             folder,
             detail_relative(code),

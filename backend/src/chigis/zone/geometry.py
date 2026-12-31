@@ -14,7 +14,7 @@ from typing import Final
 import numpy as np
 import shapely
 from numpy.typing import NDArray
-from shapely.geometry import Polygon
+from shapely.geometry import MultiPolygon, Polygon
 
 from chigis.geo import crs
 from chigis.zone import errors
@@ -51,17 +51,28 @@ _REASONS: Final = (
 
 LonLatBounds = tuple[float, float, float, float]  # (서, 남, 동, 북)
 Rings = Sequence[Sequence[tuple[float, float]]]
+AreaGeometry = Polygon | MultiPolygon
 
 
 @dataclass(frozen=True)
-class ZoneShape:
-    """분석 좌표계의 구역과 응답에 싣는 도형 정보. `center`와 `bounds`는 경위도다."""
+class AreaShape:
+    """분석 좌표계의 면과 응답에 싣는 도형 정보. `center`와 `bounds`는 경위도다.
 
-    polygon: Polygon
+    개발 대안에서 여러 구역을 합친 모양은 `MultiPolygon`일 수 있다.
+    """
+
+    polygon: AreaGeometry
     area_m2: float
     perimeter_m: float
     center: tuple[float, float]
     bounds: LonLatBounds
+
+
+@dataclass(frozen=True)
+class ZoneShape(AreaShape):
+    """요청의 구역 하나. 도형은 `Polygon`이다."""
+
+    polygon: Polygon
 
 
 def _check_rings(rings: Rings) -> None:
@@ -140,13 +151,19 @@ def build_zone_shape(geometry: PolygonGeometry, study_bounds: LonLatBounds) -> Z
     if area > MAX_AREA_M2 + AREA_NOISE_M2:
         raise errors.too_large()
 
-    centroid = polygon.centroid
+    shape = shape_of(polygon, extent)
+    return ZoneShape(polygon, shape.area_m2, shape.perimeter_m, shape.center, shape.bounds)
+
+
+def shape_of(geometry: AreaGeometry, extent: LonLatBounds) -> AreaShape:
+    """EPSG:5179 도형과 그 경위도 범위로 응답의 도형 정보를 만든다. 검사는 하지 않는다."""
+    centroid = geometry.centroid
     lon, lat = crs.analysis_to_lonlat(centroid.x, centroid.y)
     west, south, east, north = extent
-    return ZoneShape(
-        polygon=polygon,
-        area_m2=area,
-        perimeter_m=float(polygon.length),
+    return AreaShape(
+        polygon=geometry,
+        area_m2=float(geometry.area),
+        perimeter_m=float(geometry.length),
         center=(round(lon, COORDINATE_DECIMALS), round(lat, COORDINATE_DECIMALS)),
         bounds=(
             round(west, COORDINATE_DECIMALS),

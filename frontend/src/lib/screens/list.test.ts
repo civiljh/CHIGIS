@@ -19,6 +19,7 @@ function rows(language: Language) {
 }
 
 const KOREAN = [
+  ["/alternatives/", null, "개발 대안 비교", "구역과 조건을 묶은 대안을 나란히 봅니다."],
   ["/timeline/", "timeline", "연도별 변화", "그해까지 지정된 유산으로 다시 계산한 지수를 봅니다."],
   ["/literature/", "literature", "문헌 찾기", "논문과 옛 기록에서 근거 문장과 쪽을 찾습니다."],
   ["/graph/", "graph", "유산의 관계 찾아보기", "인물, 절, 문헌과 유산의 이어짐을 봅니다."],
@@ -31,6 +32,7 @@ const KOREAN = [
 ];
 
 const ENGLISH = [
+  ["/alternatives/", null, "Compare alternatives", "See groups of zones and their conditions side by side."],
   ["/timeline/", "timeline", "Change by year", "See the index recalculated with heritage designated up to each year."],
   ["/literature/", "literature", "Search the literature", "Find supporting sentences and pages in papers and old records."],
   ["/graph/", "graph", "Explore heritage connections", "Follow links between heritage, people, temples and texts."],

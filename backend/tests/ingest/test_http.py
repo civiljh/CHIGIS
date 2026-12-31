@@ -378,3 +378,108 @@ def test_url_without_host_is_rejected(clock: FakeClock, tmp_path: Path) -> None:
         client.download("not-a-url", tmp_path / "o.bin", max_bytes=10)
 
     assert client.request_count == 0
+
+
+# --- 허용한 호스트로의 옮김 ----------------------------------------------------------------------
+
+PAPER_URL = "https://www.mdpi.com/2071-1050/11/6/1565/pdf"
+PAPER_HOSTS = ("mdpi.com", "mdpi-res.com", "springer.com")
+
+
+def moved(location: str, status: int = 302) -> httpx.Response:
+    return httpx.Response(status, headers={"Location": location})
+
+
+def fetch_paper(client: PoliteClient, folder: Path, url: str = PAPER_URL) -> tuple[bytes, str]:
+    with client.download(
+        url, folder / "p.pdf", max_bytes=1000, redirect_hosts=PAPER_HOSTS
+    ) as pending:
+        pending.commit()
+    return (folder / "p.pdf").read_bytes(), pending.result.url
+
+
+@pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
+def test_a_move_to_an_allowed_host_is_followed_as_its_own_request(
+    clock: FakeClock, tmp_path: Path, status: int
+) -> None:
+    target = "https://mdpi-res.com/d/x.pdf?download=1"
+    script = Script(clock, [moved(target, status), httpx.Response(200, content=b"z")])
+    client = make(clock, script)
+
+    content, url = fetch_paper(client, tmp_path)
+
+    assert (content, url) == (b"z", PAPER_URL)
+    assert script.hosts == ["www.mdpi.com", "mdpi-res.com"]
+    assert client.request_count == 2
+    # MDPI의 두 호스트는 한 서버로 보고 5초를 둔다.
+    assert clock.sleeps == [5.0]
+
+
+def test_a_move_on_the_same_server_and_a_relative_address_are_followed(
+    clock: FakeClock, tmp_path: Path
+) -> None:
+    url = "https://link.springer.com/content/pdf/10.0000/test.pdf"
+    script = Script(clock, [moved("/content/pdf/10.0000/test.pdf?error=cookies_not_supported")])
+    client = make(clock, script)
+
+    content, first = fetch_paper(client, tmp_path, url)
+
+    assert (content, first) == (b"ok", url)
+    assert script.hosts == ["link.springer.com", "link.springer.com"]
+    assert clock.sleeps == [5.0]
+
+
+@pytest.mark.parametrize(
+    "location",
+    [
+        "https://example.invalid/x.pdf",
+        "https://mdpi-res.com.example.invalid/x.pdf",
+        "http://mdpi-res.com/x.pdf",
+        "https://user@mdpi-res.com/x.pdf",
+        "https://mdpi-res.com:8443/x.pdf",
+        "//example.invalid/x.pdf",
+    ],
+)
+def test_a_move_anywhere_else_is_refused(clock: FakeClock, tmp_path: Path, location: str) -> None:
+    script = Script(clock, [moved(location)])
+    client = make(clock, script)
+
+    with pytest.raises(FetchError, match="옮기려 해"):
+        fetch_paper(client, tmp_path)
+
+    assert client.request_count == 1
+    assert leftovers(tmp_path) == []
+    assert not (tmp_path / "p.pdf").exists()
+
+
+def test_more_than_three_moves_stop(clock: FakeClock, tmp_path: Path) -> None:
+    script = Script(clock, [moved(f"https://mdpi-res.com/{n}") for n in range(4)])
+    client = make(clock, script)
+
+    with pytest.raises(FetchError, match="3번 넘게"):
+        fetch_paper(client, tmp_path)
+
+    assert client.request_count == 4
+    assert leftovers(tmp_path) == []
+
+
+def test_a_refusal_after_a_move_stops_that_server_for_the_run(
+    clock: FakeClock, tmp_path: Path
+) -> None:
+    script = Script(clock, [moved("https://mdpi-res.com/x.pdf"), httpx.Response(403)])
+    client = make(clock, script)
+
+    with pytest.raises(SourceRefusedError) as caught:
+        fetch_paper(client, tmp_path)
+    with pytest.raises(SourceRefusedError):
+        fetch_paper(client, tmp_path)
+
+    assert caught.value.label == "MDPI"
+    assert client.request_count == 2
+
+
+def test_a_move_without_an_address_fails(clock: FakeClock, tmp_path: Path) -> None:
+    client = make(clock, Script(clock, [httpx.Response(302)]))
+
+    with pytest.raises(FetchError, match="HTTP 302"):
+        fetch_paper(client, tmp_path)

@@ -25,6 +25,12 @@ BUILDING_POINTS = "sbiz_building_points"
 ROAD_LINES = "osm_roads"
 HISTORY = "stanford_topo50k_1936"
 EMBEDDING = "aef_embeddings_2021"
+LATER = [
+    "dlr_wsf_evolution",
+    "khs_heritage_descriptions",
+    "khs_alteration_criteria",
+    "literature_papers",
+]
 # 뒤 데이터셋이 앞 결과를 쓴다: 속성은 경계의 유산 코드를, OSM의 겹침 검사는 국가유산 경계를,
 # 래스터는 OSM 경계의 범위를, 주소 찾기 자료는 OSM 경계와 주소 목록을 쓴다.
 ALL = [BOUNDARY, ATTRIBUTES, OSM, DEM, LANDCOVER, JUSO, BUILDING_POINTS, ROAD_LINES]
@@ -41,8 +47,9 @@ def rig(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Rig]:
 
 
 def test_registry_lists_every_dataset_after_what_it_depends_on() -> None:
-    assert [spec.dataset_id for spec in REGISTRY] == [*ALL, HISTORY, EMBEDDING]
-    assert [spec.dataset_id for spec in REGISTRY if spec.optional] == [HISTORY, EMBEDDING]
+    assert [spec.dataset_id for spec in REGISTRY] == [*ALL, HISTORY, EMBEDDING, *LATER]
+    optional = [spec.dataset_id for spec in REGISTRY if spec.optional]
+    assert optional == [HISTORY, EMBEDDING, *LATER]
 
 
 def test_select_specs_keeps_registry_order_and_drops_duplicates() -> None:

@@ -4,6 +4,7 @@ export { ApiError, isAbortError } from "./errors";
 export type { ApiErrorInit, ApiErrorKind } from "./errors";
 export { analyzeZone, getCell, getCellAt, getMeta } from "./client";
 export type { RequestOptions } from "./client";
+export { analyzeAlternative } from "./alternatives";
 export { getHistoryMap } from "./history-map";
 export type { HistoryMap, HistoryMapResponse, HistorySheet, HistoryTiles } from "./history-map";
 export { getDatasets } from "./datasets";

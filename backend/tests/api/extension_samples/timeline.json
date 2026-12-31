@@ -1,8 +1,67 @@
 {
   "schema_version": 1,
   "created_at": "2026-12-31T00:00:00Z",
+  "analysis_id": "R1-0000000000",
+  "model_version": "risk-1.0",
+  "data_status": "experimental",
+  "cell_count": 2,
+  "limitations": ["시험용 한계 문장 하나."],
+  "sources": [{"dataset_id": "siheom_source", "title": "시험용 경계", "attribution": ["출처: 시험용 기관"]}],
+  "levels": [{"level": 1, "name": "매우 낮음", "min": 0.0, "max": 35.0}],
+  "change_classes": [{"id": "similar", "name": "비슷함", "min": -4, "max": 4}],
+  "years": [
+    {
+      "year": 1985,
+      "is_official": false,
+      "known": {"total": 1, "by_type": [{"type": "tomb", "name": "고분·묘", "count": 1, "few": true}]},
+      "added": {"total": 1, "by_type": [{"type": "tomb", "name": "고분·묘", "count": 1}]},
+      "changes": [],
+      "against_official": {
+        "rank_correlation": 0.5,
+        "same_level_cells": 2,
+        "matrix": [[2, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]
+      },
+      "later": {
+        "later": {
+          "site_count": 1,
+          "block_count": 1,
+          "captured": [{"area_percent": 5, "site_percent": 50.0, "low": 0.0, "high": 100.0}]
+        },
+        "later_apart": {
+          "min_distance_m": 1000,
+          "site_count": 0,
+          "block_count": 0,
+          "captured": [{"area_percent": 5, "site_percent": null, "low": null, "high": null}]
+        }
+      },
+      "settled": {
+        "area_km2": 0.0001,
+        "share_percent": 0.5,
+        "by_level": [
+          {"level": 1, "name": "매우 낮음", "cells": 2, "settled_km2": 0.0001, "share_percent": 0.5},
+          {"level": 2, "name": "낮음", "cells": 0, "settled_km2": 0.0, "share_percent": null}
+        ]
+      }
+    },
+    {
+      "year": 2026,
+      "is_official": true,
+      "known": {"total": 2, "by_type": [{"type": "tomb", "name": "고분·묘", "count": 2, "few": true}]},
+      "added": {"total": 1, "by_type": [{"type": "tomb", "name": "고분·묘", "count": 1}]},
+      "changes": [{"from_year": 1985, "counts": [0, 0, 2, 0, 0]}],
+      "against_official": null,
+      "later": null,
+      "settled": null
+    }
+  ],
+  "sites": [{"code": "11900000000000137", "name": "시험용 사적 1", "type": "tomb", "year": 1985, "lon": 129.2, "lat": 35.8}],
   "tiles": {
     "size_bytes": 4,
-    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "layer": "timeline",
+    "min_zoom": 8,
+    "max_zoom": 12,
+    "count": 1,
+    "bounds": [129.0, 35.7, 129.4, 35.9]
   }
 }

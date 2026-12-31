@@ -151,3 +151,51 @@ int8 64밴드, 자료 없음 -128, 10m, 남쪽에서 북쪽으로 놓인 행	int
 JSON 중첩이 너무 깊습니다	the JSON is nested too deeply
 수집 기록(manifest.json)의 dataset_id가 이 항목과 다릅니다.	The dataset_id in the download record (manifest.json) does not match this entry.
 수집 기록에 적힌 결과 파일이 없습니다: {files:text}	Result files listed in the download record are missing: {files}
+# 연도별 시가지 검사(chigis.catalog.quality_settlement)
+0 또는 {first}–{last}	0 or {first}–{last}
+화소 값이 모두 0 또는 {first}–{last}입니다.	All pixel values are 0 or {first}–{last}.
+0과 {first}–{last}가 아닌 값의 화소가 {n}개 있습니다.	There {n|is|are} {n} {n|pixel|pixels} with values other than 0 and {first}–{last}.
+겹치는 화소의 값이 같음	Overlapping pixels have the same values
+타일이 겹치는 화소의 값이 모두 같습니다.	All pixels where the tiles overlap have the same values.
+타일이 겹치는 화소 {n}개의 값이 다릅니다.	{n} {n|pixel|pixels} where the tiles overlap {n|has|have} different values.
+먼저 적은 타일의 값을 썼습니다.	The values of the tile listed first were used.
+{n}개 이상	At least {n}
+경주시 경계 안에 시가지 화소가 {n}개 있습니다.	There {n|is|are} {n} built-up {n|pixel|pixels} inside the Gyeongju boundary.
+경주시 경계 안에 시가지 화소가 없습니다.	There are no built-up pixels inside the Gyeongju boundary.
+# 국가유산 설명문 검사(chigis.catalog.quality_descriptions)
+목록에 겹치는 유산 코드가 {n}개 있습니다.	The list has {n} duplicated heritage {n|code|codes}.
+한 번씩만 담았습니다.	Each was included once.
+모든 유산에 한국어 설명문이 있습니다.	Every heritage site has a Korean description.
+한국어 설명문이 없는 유산이 {n}건 있습니다.	There {n|is|are} {n} heritage {n|site|sites} without a Korean description.
+모든 유산에 영어 설명문이 있습니다.	Every heritage site has an English description.
+영어 설명문이 없는 유산이 {n}건 있습니다.	There {n|is|are} {n} heritage {n|site|sites} without an English description.
+모든 유산에 관리번호(ccbaCpno)가 있습니다.	Every heritage site has a management number (ccbaCpno).
+관리번호(ccbaCpno)가 없는 유산이 {n}건 있습니다.	There {n|is|are} {n} heritage {n|site|sites} without a management number (ccbaCpno).
+경계가 있는 유산이 모두 목록에 있습니다.	Every heritage site with a boundary is in the list.
+경계가 있는 유산 가운데 목록에 없는 것이 {n}건 있습니다.	{n} heritage {n|site|sites} with a boundary {n|is|are} missing from the list.
+# 현상변경 허용기준 구역 검사(chigis.catalog.quality_criteria)
+셰이프파일 층이 하나입니다.	The archive has exactly one shapefile layer.
+셰이프파일 층이 {n}개입니다.	The archive has {n} shapefile {n|layer|layers}.
+하나여야 합니다.	It should have exactly one.
+묶음 번호, 구역 이름, 도형이 빈 줄이 {n}개 있습니다.	There {n|is|are} {n} {n|row|rows} with an empty group number, zone name or geometry.
+구역 목록과 도형이 모두 같음	Identical zone lists and geometries
+묶음 안에서 유산마다 구역 목록이 같고, 같은 구역의 도형이 서로 같습니다.	Within each zone group, every heritage site lists the same zones, and each zone has one geometry.
+유산마다 구역 목록이 다르거나 같은 구역의 도형이 다른 묶음이 {n}개 있습니다.	{n} zone {n|group|groups} {n|has|have} zone lists that differ between heritage sites, or more than one geometry for a zone.
+1–5로 시작하는 구역 이름	A zone name starting with 1–5
+구역 이름이 모두 정해진 모양입니다.	Every zone name has the expected form.
+정해진 모양이 아닌 구역 이름이 {n}개 있습니다.	{n} zone {n|name does|names do} not have the expected form.
+모든 유산의 코드를 찾았습니다.	A heritage code was found for every heritage site.
+유산 코드를 하나로 정하지 못한 유산이 {n}건 있습니다.	No single heritage code could be determined for {n} heritage {n|site|sites}.
+경계 자료의 유산이 모두 허용기준 구역에 있습니다.	Every heritage site in the boundary data has a permitted alteration zone.
+경계 자료에 있지만 허용기준 구역이 없는 유산이 {n}건 있습니다.	{n} heritage {n|site|sites} in the boundary data {n|has|have} no permitted alteration zone.
+고시되지 않았을 수 있습니다.	Standards may not have been announced.
+# 연구 논문 검사(chigis.catalog.literature)
+목록의 모든 논문	Every listed paper
+목록의 논문 가운데 {n}편이 없습니다.	{n} listed {n|paper is|papers are} missing.
+목록의 논문 {n}편이 모두 있습니다.	All {n} listed {n|paper is|papers are} present.
+모두 %PDF-로 시작	All start with %PDF-
+PDF가 아닌 파일이 {n}개 있습니다.	{n} {n|file is not a PDF|files are not PDFs}.
+모든 파일이 PDF입니다.	Every file is a PDF.
+목록의 크기·SHA-256과 같음	Same size and SHA-256 as the list
+크기나 해시가 목록과 다른 논문이 {n}편 있습니다.	{n} {n|paper differs|papers differ} from the list in size or hash.
+크기와 해시가 목록과 같습니다.	Sizes and hashes match the list.

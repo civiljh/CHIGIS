@@ -3,6 +3,7 @@
  * 시험 파일에서만 가져다 쓴다. 부를 때마다 새 객체를 만든다. `overrides`는 맨 위 항목을 통째로 바꾼다.
  */
 import type {
+  AlternativeAnalysis,
   AnalysisInfo,
   Captured,
   CellDetail,
@@ -392,6 +393,196 @@ export function makeZoneAnalysis(overrides: Partial<ZoneAnalysis> = {}): ZoneAna
     ],
     recommendation: { key: "consult_first", text: "시험용 권고 문장입니다.", notes: ["시험용 권고 설명입니다."] },
     warnings: [{ code: "zone_partly_water", message: "구역에 분석하지 않은 수면이 1,340㎡ 있습니다." }],
+    limitations: ["시험용 한계 문장입니다."],
+    law_checked_on: "2026-12-20",
+    source_ids: ["test_dem", "test_other"],
+    ...overrides,
+  };
+}
+
+/**
+ * 개발 대안 분석의 시험값. 의견, 확인할 사항의 제목, 유형 이름, 주의 문장은 서버(`zone.texts`,
+ * `alternatives.texts`와 영어판)의 글자 그대로다. 화면 사전이 서버의 글과 같은지 이 값으로 지킨다.
+ * 주의 문장의 수는 수면 1,340.5㎡, 범위 밖 2,500.7㎡(12.3%), 겹침 2,000.9㎡로 만든 것이다. 수치는 지어낸 것이다.
+ */
+export const ALTERNATIVE_SERVER_TEXTS = {
+  ko: {
+    opinions: {
+      consult_first: "계획을 확정하기 전에 관할 기관과 먼저 협의하는 것이 좋겠습니다.",
+      onsite_review_first: "계획 단계에서 전문가의 현장 확인을 우선 검토하세요.",
+      onsite_review_with_layout: "배치를 검토할 때 현장 확인을 함께 검토하세요.",
+      no_strong_signal: "지금 자료에서 두드러진 신호는 없습니다. 유산이 없다는 뜻은 아닙니다.",
+    },
+    checks: {
+      area_threshold: "영향진단 대상 면적 기준",
+      designated_overlap: "지정·보호구역과 겹침",
+      preservation_area: "역사문화환경 보존지역",
+      buried_heritage_area: "매장유산 유존지역·고시 구역",
+    },
+    types: { tomb: "고분·묘", buddhist: "불교유산", fortress: "성곽·관아", living: "생활·생산·기타" },
+    single: {
+      smaller:
+        "구역이 격자 한 칸(1만㎡)보다 작아 결과가 대략적입니다. 격자 크기는 계산 단위이며 위치 정확도를 뜻하지 않습니다.",
+      water:
+        "구역에 분석하지 않은 수면이 1,340㎡ 있습니다. 이 면적은 분석에서 빠졌으며, 수면이라 분석하지 않았다는 뜻일 뿐 유산이 없다는 뜻이 아닙니다.",
+      outside: "구역의 2,500㎡(12.3%)가 분석 범위(경주시) 밖에 있어 안쪽만 분석했습니다.",
+      almostOutside: "구역의 2,500㎡(99.9% 초과)가 분석 범위(경주시) 밖에 있어 안쪽만 분석했습니다.",
+      far: "구역에서 3km 안에 지정유산이 없습니다. 위험도는 알려진 유산과의 거리를 함께 반영하므로 이런 곳에서는 낮게 나올 수 있습니다. 유산이 없다는 뜻이 아니며, 환경 유사도를 함께 확인하세요.",
+    },
+    several: {
+      smaller:
+        "대안의 구역을 합친 면적이 격자 한 칸(1만㎡)보다 작아 결과가 대략적입니다. 격자 크기는 계산 단위이며 위치 정확도를 뜻하지 않습니다.",
+      water:
+        "대안의 구역에 분석하지 않은 수면이 1,340㎡ 있습니다. 이 면적은 분석에서 빠졌으며, 수면이라 분석하지 않았다는 뜻일 뿐 유산이 없다는 뜻이 아닙니다.",
+      outside: "대안의 구역 가운데 2,500㎡(12.3%)가 분석 범위(경주시) 밖에 있어 안쪽만 분석했습니다.",
+      almostOutside: "대안의 구역 가운데 2,500㎡(99.9% 초과)가 분석 범위(경주시) 밖에 있어 안쪽만 분석했습니다.",
+      far: "대안의 구역에서 3km 안에 지정유산이 없습니다. 위험도는 알려진 유산과의 거리를 함께 반영하므로 이런 곳에서는 낮게 나올 수 있습니다. 유산이 없다는 뜻이 아니며, 환경 유사도를 함께 확인하세요.",
+    },
+    overlap:
+      "구역끼리 2,000㎡ 겹칩니다. 합친 면적에는 한 번만 넣었지만, 굴착 예상 면적과 부피에는 두 번 들어갈 수 있습니다.",
+    depth: ["굴착 깊이를 적지 않은 구역 1개는 굴착 부피에서 빠졌습니다.", "굴착 깊이를 적지 않은 구역 2개는 굴착 부피에서 빠졌습니다."],
+  },
+  en: {
+    opinions: {
+      consult_first: "We suggest consulting the responsible authority first, before finalizing the plan.",
+      onsite_review_first: "At the planning stage, consider an on-site check by experts first.",
+      onsite_review_with_layout: "When reviewing the layout, consider an on-site check as well.",
+      no_strong_signal: "The current data shows no notable signal. This does not mean there is no heritage.",
+    },
+    checks: {
+      area_threshold: "Area threshold for impact diagnosis",
+      designated_overlap: "Overlap with designated areas and protection zones",
+      preservation_area: "Historic and cultural environment preservation area",
+      buried_heritage_area: "Areas with recorded buried heritage and areas designated by public notice",
+    },
+    types: {
+      tomb: "Tombs",
+      buddhist: "Buddhist heritage",
+      fortress: "Fortresses and government offices",
+      living: "Settlement, production and other",
+    },
+    single: {
+      smaller:
+        "The zone is smaller than one cell (10,000 m²), so the results are rough. The cell size is a unit of calculation and does not mean positional accuracy.",
+      water:
+        "The zone has 1,340 m² of water that was not analyzed. This area is left out of the analysis. It only means that it was not analyzed because it is water, not that there is no heritage.",
+      outside: "2,500 m² (12.3%) of the zone is outside the analysis area (Gyeongju), so only the part inside was analyzed.",
+      almostOutside:
+        "2,500 m² (more than 99.9%) of the zone is outside the analysis area (Gyeongju), so only the part inside was analyzed.",
+      far: "There is no designated heritage within 3 km of the zone. Risk also reflects the distance to known heritage sites, so it can be low in places like this. This does not mean there is no heritage. Check environmental similarity as well.",
+    },
+    several: {
+      smaller:
+        "The combined area of the alternative's zones is smaller than one cell (10,000 m²), so the results are rough. The cell size is a unit of calculation and does not mean positional accuracy.",
+      water:
+        "The alternative's zones have 1,340 m² of water that was not analyzed. This area is left out of the analysis. It only means that it was not analyzed because it is water, not that there is no heritage.",
+      outside:
+        "2,500 m² (12.3%) of the alternative's zones is outside the analysis area (Gyeongju), so only the part inside was analyzed.",
+      almostOutside:
+        "2,500 m² (more than 99.9%) of the alternative's zones is outside the analysis area (Gyeongju), so only the part inside was analyzed.",
+      far: "There is no designated heritage within 3 km of the alternative's zones. Risk also reflects the distance to known heritage sites, so it can be low in places like this. This does not mean there is no heritage. Check environmental similarity as well.",
+    },
+    overlap:
+      "The zones overlap each other by 2,000 m². The combined area counts it only once, but the expected excavation area and volume may count it twice.",
+    depth: [
+      "1 zone without an excavation depth is left out of the excavation volume.",
+      "2 zones without an excavation depth are left out of the excavation volume.",
+    ],
+  },
+} as const;
+
+const CHECK_KEYS = ["area_threshold", "designated_overlap", "preservation_area", "buried_heritage_area"] as const;
+const CHECK_STATUSES_OF_FIXTURE = ["may_apply", "may_apply", "not_indicated", "unknown"] as const;
+
+export interface AlternativeFixtureOptions {
+  name?: string;
+  /** 요청의 구역 이름. 개수만큼 구역 요약을 만든다. */
+  zoneNames?: readonly string[];
+  /** 서버 글의 언어. 영어면 유산 이름이 영어이고 `name_ko`가 한국어 이름이다. */
+  language?: "ko" | "en";
+}
+
+export function makeAlternativeAnalysis(
+  overrides: Partial<AlternativeAnalysis> = {},
+  { name = "시험 대안 1", zoneNames = ["시험 구역 1", "시험 구역 2"], language = "ko" }: AlternativeFixtureOptions = {},
+): AlternativeAnalysis {
+  const texts = ALTERNATIVE_SERVER_TEXTS[language];
+  const typeNames = Object.values(texts.types);
+  const zone = makeZoneAnalysis();
+  const single = zoneNames.length === 1;
+  /** 영어 응답은 유형 이름이 영어다. */
+  const part = (scale: number): ZonePart => {
+    const made = zonePart(scale);
+    return { ...made, types: made.types.map((type, index) => ({ ...type, name: typeNames[index]! })) };
+  };
+  const inside = part(2);
+  const heritageName = (korean: string, english: string) =>
+    language === "en" ? { name: english, name_ko: korean } : { name: korean };
+
+  return {
+    analysis: analysisInfo(),
+    analyzed_at: "2026-12-31T03:00:00Z",
+    alternative: {
+      name,
+      zone_count: zoneNames.length,
+      area_m2: 103_340.5,
+      sum_area_m2: single ? 103_340.5 : 105_340.5,
+      overlap_area_m2: single ? 0 : 2_000,
+      perimeter_m: 1_900.4,
+      center: { lon: 129.301, lat: 35.901 },
+      bounds: [129.3, 35.9, 129.306, 35.904],
+      analyzed_area_m2: 102_000,
+      excluded_area_m2: 1_340.5,
+      outside_area_m2: 0,
+      cell_count: 18,
+    },
+    inside,
+    surroundings: { buffer_m: 500, ...part(20) },
+    heritage: {
+      overlaps: [{ ...zone.heritage.overlaps[0]!, ...heritageName("시험용 유산 1", "Test heritage 1") }],
+      nearby: [{ ...zone.heritage.nearby[0]!, ...heritageName("시험용 유산 2", "Test heritage 2") }],
+      nearest: { ...zone.heritage.nearest!, ...heritageName("시험용 유산 1", "Test heritage 1") },
+    },
+    terrain: zone.terrain,
+    impact: {
+      excavation_area_m2: 30_000,
+      zones_assumed: 0,
+      excavation_volume_m3: 240_000,
+      zones_without_depth: 0,
+      high_risk_area_m2: 42_000,
+      excavation_in_high_risk_m2: { min: 0, max: 30_000 },
+      avoidable_by_layout: true,
+    },
+    opinion: { key: "consult_first", text: texts.opinions.consult_first, zone_indexes: [0] },
+    checks: CHECK_KEYS.map((key, index) => ({
+      key,
+      status: CHECK_STATUSES_OF_FIXTURE[index]!,
+      title: texts.checks[key],
+      detail: "시험용 설명입니다.",
+      laws: [{ title: "시험용 법령 조항", url: "https://example.org/law" }],
+    })),
+    zones: zoneNames.map((zoneName, index) => ({
+      index,
+      name: zoneName,
+      area_m2: 52_340.5,
+      analyzed_area_m2: 51_000,
+      risk_mean: 71.2,
+      risk_max: 93.4,
+      high_risk_percent: index === 0 ? 41.1 : 20,
+      confidence_mean: 58,
+      uncertainty_mean: 14,
+      heritage_overlap_count: index === 0 ? 1 : 0,
+      recommendation: { key: "consult_first", text: texts.opinions.consult_first, notes: [] },
+      // 구역마다 따로 둔다. 같은 객체를 나눠 쓰면 시험이 한 곳을 바꿀 때 함께 바뀐다.
+      impact: structuredClone(zone.impact),
+      warnings: [],
+    })),
+    warnings: single
+      ? [{ code: "zone_partly_water", message: texts.single.water }]
+      : [
+          { code: "zone_partly_water", message: texts.several.water },
+          { code: "zones_overlap", message: texts.overlap },
+        ],
     limitations: ["시험용 한계 문장입니다."],
     law_checked_on: "2026-12-20",
     source_ids: ["test_dem", "test_other"],

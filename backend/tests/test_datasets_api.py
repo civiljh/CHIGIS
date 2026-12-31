@@ -244,11 +244,18 @@ def test_the_committed_catalog_is_served_as_is(client: TestClient, data_dir: Pat
         "osm_roads",
         "stanford_topo50k_1936",
         "aef_embeddings_2021",
+        "dlr_wsf_evolution",
+        "khs_heritage_descriptions",
+        "khs_alteration_criteria",
+        "literature_papers",
     ]
     assert {item["fetched"] for item in items} == {False}
-    assert items[1]["license_status"] == "unconfirmed"
+    assert items[1]["license_status"] == "confirmed"
     units = [item["record_unit"] for item in items]
-    assert units == ["건", "건", "건", "화소", "화소", "건", "건", "건", "장", "화소"]
+    assert units == [
+        *["건", "건", "건", "화소", "화소", "건", "건", "건", "장", "화소"],
+        *["화소", "건", "건", "편"],
+    ]
 
 
 def test_the_committed_catalog_is_served_in_english_without_korean(
@@ -261,8 +268,10 @@ def test_the_committed_catalog_is_served_in_english_without_korean(
     body = client.get(URL, headers={"Accept-Language": "en"}).json()
 
     items = {item["dataset_id"]: item for item in body["datasets"]}
-    assert len(items) == 10
+    assert len(items) == 14
     assert untranslated(body) == []
+    assert items["literature_papers"]["record_unit"] == "papers"
+    assert items["khs_heritage_attributes"]["license"].startswith('Marked "no restrictions on use"')
     assert items["cop_dem_glo30"]["valid_time"] == "Observed 12/2010–1/2015"
     assert items["juso_addresses"]["purpose"] == "Finding places by address"
     assert items["juso_addresses"]["processing_crs"] is None

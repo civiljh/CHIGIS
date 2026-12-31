@@ -326,8 +326,8 @@ test("정보 패널의 안쪽 링크는 모두 같은 창에서 열리고, 뒤�
   const info = panel(page, "정보");
   for (const group of ["한계점", "자료 출처"]) await info.getByRole("button", { name: group, exact: true }).click();
   const links = info.locator('a[href^="/"]');
-  // 안내의 넷(관계, 땅 쓰임, 위치 맞춤, 자료 품질)과 한계점, 자료 출처의 자료 품질
-  await expect(links).toHaveCount(6);
+  // 안내의 다섯(대안 비교, 관계, 땅 쓰임, 위치 맞춤, 자료 품질)과 한계점, 자료 출처의 자료 품질
+  await expect(links).toHaveCount(7);
   const hrefs = await links.evaluateAll((items) => items.map((item) => item.getAttribute("href")!));
 
   for (const [index, href] of hrefs.entries()) {
@@ -336,7 +336,7 @@ test("정보 패널의 안쪽 링크는 모두 같은 창에서 열리고, 뒤�
     await expect(page.getByRole("link", { name: "지도로 돌아가기" })).toBeVisible();
     expect(page.context().pages()).toHaveLength(1);
     await page.goBack();
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveCount(7);
     await expect(info.getByRole("button", { name: "한계점", exact: true })).toHaveAttribute("aria-expanded", "true");
   }
 
@@ -459,7 +459,7 @@ test("'다른 화면' 메뉴로 다녀오면 지도는 보던 그대로이고, �
   await menuButton(page).click();
   await expect(menuButton(page)).toHaveAttribute("aria-expanded", "true");
   const hrefs = () => menu(page).getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-  expect(await hrefs()).toEqual(["/graph/", "/oldmap/", "/georef/", "/quality/"]);
+  expect(await hrefs()).toEqual(["/alternatives/", "/graph/", "/oldmap/", "/georef/", "/quality/"]);
   await expectMenuOnTop(page, menuButton(page));
   await menuButton(page).click();
   await expect(menu(page)).toBeHidden();
@@ -640,7 +640,7 @@ test("낮은 화면에서는 목록이 안에서 스크롤하고, 인쇄에는 �
   await expectMapState(page, "ready");
   await page.setViewportSize({ width: 360, height: 420 });
   await menuButton(page).click();
-  await expect(menu(page).getByRole("link")).toHaveCount(9);
+  await expect(menu(page).getByRole("link")).toHaveCount(10);
   const sizes = await menu(page).evaluate((nav) => ({ scroll: nav.scrollHeight, client: nav.clientHeight }));
   expect(sizes.scroll).toBeGreaterThan(sizes.client);
   const box = (await menu(page).boundingBox())!;
@@ -675,7 +675,7 @@ test("기능 상태를 받지 못해도 메뉴는 열리고 자료 품질은 보
   await expectMapState(page, "ready");
 
   await menuButton(page).click();
-  await expect(menu(page).getByRole("link")).toHaveCount(1);
+  await expect(menu(page).getByRole("link")).toHaveCount(2);
   await expect(menuLink(page, QUALITY)).toBeVisible();
   expect(errors.pageErrors).toEqual([]);
 });

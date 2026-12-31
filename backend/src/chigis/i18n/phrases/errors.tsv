@@ -21,6 +21,10 @@ JSON 형식이 올바르지 않습니다.	The JSON is not valid.
 구역이 너무 넓습니다. 100㎢ 이하로 그려 주세요.	The zone is too large. Draw one of at most 100 km².
 구역이 경주시 분석 범위 밖에 있습니다.	The zone is outside the Gyeongju analysis area.
 구역에 분석할 육지가 없습니다. 육지가 들어가도록 다시 그려 주세요.	The zone has no land to analyze. Draw it again so that it includes land.
+# 개발 대안 오류(chigis.alternatives.errors)
+대안의 구역이 너무 복잡합니다. 모든 구역을 합쳐 꼭짓점 {max}개, 선의 길이 약 300km 이하로 줄여 주세요.	The zones of the alternative are too complex. Reduce all zones together to {max} vertices or fewer and about 300 km of lines or less.
+대안의 구역을 합친 면적이 너무 넓습니다. 100㎢ 이하로 줄여 주세요.	The combined area of the alternative's zones is too large. Reduce it to 100 km² or less.
+구역들이 너무 잘게 겹쳐 있어 합칠 수 없습니다. 겹치는 부분의 모양을 단순하게 고쳐 주세요.	The zones overlap in too many small pieces to be combined. Simplify the shapes where they overlap.
 고리에는 점이 4개 이상(마지막 점은 첫 점과 같음) 필요합니다.	A ring needs at least 4 points (the last point is the same as the first).
 고리가 닫혀 있지 않습니다. 첫 좌표와 마지막 좌표가 같아야 합니다.	The ring is not closed. The first and last coordinates must be the same.
 꼭짓점이 너무 많습니다. {max}개 이하로 그려 주세요.	Too many vertices. Draw {max} or fewer.

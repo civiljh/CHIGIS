@@ -26,6 +26,14 @@ MIDDLE_LEVEL: Final = 3  # '보통'
 LOW_CONFIDENCE_LEVEL: Final = 2  # 신뢰도 '낮음' 이하
 HIGH_UNCERTAINTY_LEVEL: Final = 4  # 불확실성 '높음' 이상
 
+# 의견의 종류. 위의 것일수록 먼저 쓴다(개발 대안은 구역들의 의견 가운데 앞선 것을 쓴다).
+PRIORITY: Final[tuple[RecommendationKey, ...]] = (
+    "consult_first",
+    "onsite_review_first",
+    "onsite_review_with_layout",
+    "no_strong_signal",
+)
+
 
 def _label(classes: Sequence[ClassDefinition], level: int) -> str:
     return classes[level - 1].label
@@ -34,6 +42,11 @@ def _label(classes: Sequence[ClassDefinition], level: int) -> str:
 def _shown_tenths(rows: Iterable[ClassArea]) -> int:
     """등급표의 줄에 보이는 비율을 더한다(0.1% 단위의 정수)."""
     return sum(round(row.percent * _TENTHS) for row in rows)
+
+
+def high_risk_percent(risk_classes: Sequence[ClassArea]) -> float:
+    """등급표에서 '높음' 이상인 줄의 비율 합(소수 첫째 자리). 의견의 25% 기준도 이 값으로 본다."""
+    return _shown_tenths(row for row in risk_classes if row.level >= HIGH_LEVEL) / _TENTHS
 
 
 def weak_rows_tenths(

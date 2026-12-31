@@ -32,6 +32,7 @@ HangulName = Annotated[str, Field(min_length=1), AfterValidator(_hangul_ending)]
 Range = Annotated[tuple[float, float], AfterValidator(_ascending)]
 Latitude = Annotated[int, Field(ge=0, le=89)]
 Longitude = Annotated[int, Field(ge=0, le=179)]
+TileName = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]+$")]
 
 
 class Names(_Part):
@@ -96,6 +97,8 @@ class Tiles(_Part):
     landcover_longitudes: Annotated[tuple[Longitude, ...], Field(min_length=1)]
     aef: Annotated[tuple[Text, ...], Field(min_length=1)]
     """위성 임베딩(2021년, UTM 52N) 타일의 파일 이름. 서쪽부터 적는다."""
+    wsf_evolution: Annotated[tuple[TileName, ...], Field(min_length=1)]
+    """연도별 시가지(WSF Evolution) 타일 이름. 겹치는 곳은 앞 타일의 값을 쓴다."""
 
 
 class LonLatRange(_Part):

@@ -165,11 +165,18 @@ def test_the_listing_shows_every_default_dataset_as_fetched_without_quality_fail
     assert main(["fetch"]) == 0
 
     statuses = dataset_statuses(world.data_dir)
-    # 과거 지도와 위성 임베딩은 선택 항목이라 기본 수집에서 받지 않는다.
-    optional = ["stanford_topo50k_1936", "aef_embeddings_2021"]
+    # 과거 지도, 위성 임베딩, 뒤 기능의 네 자료는 선택 항목이라 기본 수집에서 받지 않는다.
+    optional = [
+        "stanford_topo50k_1936",
+        "aef_embeddings_2021",
+        "dlr_wsf_evolution",
+        "khs_heritage_descriptions",
+        "khs_alteration_criteria",
+        "literature_papers",
+    ]
     assert [status.dataset_id for status in statuses] == [*DATASETS, *optional]
     fetched = [status for status in statuses if status.dataset_id in DATASETS]
     assert {status.fetched for status in fetched} == {True}
-    assert [status.fetched for status in statuses if status not in fetched] == [False, False]
-    assert [status.problem for status in statuses] == [None] * 10
+    assert [status.fetched for status in statuses if status not in fetched] == [False] * 6
+    assert [status.problem for status in statuses] == [None] * 14
     assert all(status.quality and status.quality.summary["fail"] == 0 for status in fetched)

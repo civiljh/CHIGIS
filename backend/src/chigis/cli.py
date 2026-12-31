@@ -106,8 +106,14 @@ _STATE_TEXT: Final = {
     "rebuilt": "저장된 원본으로 다시 만듦",
     "skipped": "이미 받아 둠",
 }
-# record_count가 건수가 아니라 화소 수인 데이터셋
-_PIXEL_DATASETS: Final = frozenset({"cop_dem_glo30", "esa_worldcover_2021", "aef_embeddings_2021"})
+# record_count의 단위가 '건'이 아닌 데이터셋
+_UNITS: Final = {
+    "cop_dem_glo30": "화소",
+    "esa_worldcover_2021": "화소",
+    "aef_embeddings_2021": "화소",
+    "dlr_wsf_evolution": "화소",
+    "literature_papers": "편",
+}
 
 
 def _describe_outcome(outcome: "DatasetOutcome") -> list[str]:
@@ -115,7 +121,7 @@ def _describe_outcome(outcome: "DatasetOutcome") -> list[str]:
     state = _STATE_TEXT[outcome.state]
     if outcome.state != "fetched" and not outcome.requests:
         state += "(요청 없음)"
-    unit = "화소" if outcome.dataset_id in _PIXEL_DATASETS else "건"
+    unit = _UNITS.get(outcome.dataset_id, "건")
     lines = [
         f"- {outcome.dataset_id}: {state}, {outcome.record_count}{unit} "
         f"(품질 검사: 통과 {quality.get('pass', 0)} · 경고 {quality.get('warn', 0)} · "

@@ -80,6 +80,8 @@ def test_summary_counts_rasters_in_pixels_and_heritage_in_items(
         "cop_dem_glo30": "화소",
         "esa_worldcover_2021": "화소",
         "aef_embeddings_2021": "화소",
+        "dlr_wsf_evolution": "화소",
+        "literature_papers": "편",
     }
     outcomes = [DatasetOutcome(dataset_id, "fetched", 7, {}) for dataset_id in units]
     monkeypatch.setattr(cli, "run_fetch", lambda context, only: runner.RunReport(outcomes))

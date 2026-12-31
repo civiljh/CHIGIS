@@ -11,11 +11,10 @@ from typing import Final
 import numpy as np
 import shapely
 from numpy.typing import NDArray
-from shapely.geometry import Polygon
 
 from chigis.display import display_measure
 from chigis.zone.context import HeritageTable
-from chigis.zone.geometry import AREA_NOISE_M2
+from chigis.zone.geometry import AREA_NOISE_M2, AreaGeometry
 from chigis.zone.models import HeritageDistance, HeritageOverlap, HeritageSummary, ZoneKind
 
 _KINDS: Final[tuple[ZoneKind, ...]] = ("designated", "protection")
@@ -54,7 +53,7 @@ class _Part:
 
 
 def _overlap_areas(
-    geometries: NDArray[np.object_], zone: Polygon, distances: NDArray[np.float64]
+    geometries: NDArray[np.object_], zone: AreaGeometry, distances: NDArray[np.float64]
 ) -> NDArray[np.float64]:
     areas = np.zeros(distances.size)
     touching = np.flatnonzero(distances == 0.0)
@@ -111,7 +110,7 @@ def _distance_entry(table: HeritageTable, part: _Part, kind: ZoneKind) -> Herita
     )
 
 
-def analyze_heritage(table: HeritageTable, zone: Polygon, *, buffer_m: int) -> HeritageResult:
+def analyze_heritage(table: HeritageTable, zone: AreaGeometry, *, buffer_m: int) -> HeritageResult:
     """겹치는 지정·보호구역, `buffer_m` 안의 유산, 가장 가까운 유산."""
     if not table.code:
         empty = HeritageSummary(overlaps=[], nearby=[], nearest=None)

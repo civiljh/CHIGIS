@@ -202,7 +202,14 @@ def test_the_history_map_is_optional_and_only_runs_by_name() -> None:
     by_id = {spec.dataset_id: spec for spec in REGISTRY}
 
     assert by_id[DATASET_ID].optional
-    assert [s.dataset_id for s in REGISTRY if s.optional] == [DATASET_ID, "aef_embeddings_2021"]
+    assert [s.dataset_id for s in REGISTRY if s.optional] == [
+        DATASET_ID,
+        "aef_embeddings_2021",
+        "dlr_wsf_evolution",
+        "khs_heritage_descriptions",
+        "khs_alteration_criteria",
+        "literature_papers",
+    ]
     assert DATASET_ID not in [s.dataset_id for s in runner.select_specs(None)]
     assert [s.dataset_id for s in runner.select_specs([DATASET_ID])] == [DATASET_ID]
 

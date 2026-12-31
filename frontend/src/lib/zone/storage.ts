@@ -56,7 +56,8 @@ function readRing(value: unknown): Position[] | null {
   return first[0] === last[0] && first[1] === last[1] ? ring : null;
 }
 
-function readGeometry(value: unknown): PolygonGeometry | null {
+/** 저장해 둔 도형을 읽는다. 개발 대안의 저장과 파일도 같은 규칙으로 읽는다. */
+export function readGeometry(value: unknown): PolygonGeometry | null {
   if (!isRecord(value) || value["type"] !== "Polygon") return null;
   const source = value["coordinates"];
   if (!Array.isArray(source) || source.length === 0) return null;
@@ -71,7 +72,8 @@ function readGeometry(value: unknown): PolygonGeometry | null {
   return vertices <= MAX_VERTICES ? { type: "Polygon", coordinates: rings } : null;
 }
 
-function readForm(value: unknown): { form: ConditionForm; repaired: boolean } {
+/** 저장해 둔 조건 입력값을 읽는다. 빠지거나 틀린 칸은 비우고 `repaired`로 알린다. */
+export function readForm(value: unknown): { form: ConditionForm; repaired: boolean } {
   const form = emptyConditionForm();
   if (!isRecord(value)) return { form, repaired: true };
   const writable: Record<ConditionField, string> = form;

@@ -5,6 +5,8 @@
   같은 실행 안에서는 거부당한 서버에 다시 요청하지 않는다.
 - 5xx와 시간 초과만 간격을 늘려 최대 두 번 다시 시도한다.
 - 응답은 `.part` 임시 파일에 쓰고, 호출한 쪽이 검증한 뒤에만 최종 이름으로 바꾼다.
+- 주소 옮김(redirect)은 따라가지 않는다. 호출한 쪽이 허용할 호스트를 줄 때만 그 호스트의 https
+  주소로 따라간다.
 """
 
 import errno
@@ -13,13 +15,13 @@ import socket
 import ssl
 import threading
 import time
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Collection, Mapping
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from types import TracebackType
 from typing import Final, Self
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 
@@ -30,6 +32,8 @@ from chigis.ingest.files import part_path
 USER_AGENT: Final = "geo-data-fetcher/0.1"
 CONNECT_TIMEOUT: Final = 15.0
 DEFAULT_READ_TIMEOUT: Final = 60.0
+REDIRECT_STATUSES: Final = frozenset({301, 302, 303, 307, 308})
+MAX_REDIRECTS: Final = 3
 
 
 @dataclass(frozen=True)
@@ -61,10 +65,20 @@ _OVERPASS: Final = HostPolicy(
     retry_delays=(40.0, 80.0, 120.0),
     read_timeout=190.0,
 )
+# 논문 출판사에서 공개 PDF를 몇 편 받을 뿐이지만 5초 간격을 둔다. MDPI의 두 호스트는 한 서버로 본다.
+_MDPI: Final = HostPolicy(label="MDPI", min_interval=5.0, group="mdpi")
 HOST_POLICIES: Final[Mapping[str, HostPolicy]] = {
     "khs.go.kr": _KHS,
     "gis-heritage.go.kr": _KHS,
     "overpass-api.de": _OVERPASS,
+    "mdpi.com": _MDPI,
+    "mdpi-res.com": _MDPI,
+    "copernicus.org": HostPolicy(label="Copernicus Publications", min_interval=5.0),
+    "springer.com": HostPolicy(label="Springer Nature", min_interval=5.0),
+    "silkroadsarchaeoheritage.org": HostPolicy(
+        label="Silk Roads Archaeology and Heritage", min_interval=5.0
+    ),
+    "plos.org": HostPolicy(label="PLOS", min_interval=5.0),
 }
 # 정책이 정해지지 않은 서버. 데이터셋을 추가할 때 위 표에 서버별 정책을 등록한다.
 DEFAULT_POLICY: Final = HostPolicy(label=None, min_interval=1.0)
@@ -115,6 +129,31 @@ class _Retry(Exception):  # noqa: N818 - 내부 신호용
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
         self.reason = reason
+
+
+class _Moved(Exception):  # noqa: N818 - 내부 신호용
+    def __init__(self, location: str, label: str) -> None:
+        super().__init__(location)
+        self.location = location
+        self.label = label
+
+
+def _moved_to(url: str, moved: _Moved, allowed: Collection[str]) -> str:
+    """옮겨 갈 주소를 확인한다. 허용한 호스트(와 하위 호스트)의 https 주소만 받는다."""
+    try:
+        target = urljoin(url, moved.location)
+        parts = urlsplit(target)
+        host = (parts.hostname or "").lower()
+        port = parts.port
+    except ValueError as exc:
+        raise FetchError(f"{moved.label} 서버가 잘못된 주소로 옮기려 해 멈췄습니다.") from exc
+    permitted = any(host == name or host.endswith(f".{name}") for name in allowed)
+    plain = parts.username is None and parts.password is None and port in (None, 443)
+    if parts.scheme != "https" or not plain or not permitted:
+        raise FetchError(
+            f"{moved.label} 서버가 허용하지 않은 주소({host or '?'})로 옮기려 해 멈췄습니다."
+        )
+    return target
 
 
 def _causes(exc: BaseException) -> list[BaseException]:
@@ -180,8 +219,40 @@ class PoliteClient:
     ) -> None:
         self.close()
 
-    def download(self, url: str, final: Path, *, max_bytes: int) -> PendingDownload:
-        """`url`을 `final`의 `.part` 임시 파일로 받는다. 호출한 쪽이 검증하고 `commit()`한다."""
+    def download(
+        self,
+        url: str,
+        final: Path,
+        *,
+        max_bytes: int,
+        redirect_hosts: Collection[str] | None = None,
+    ) -> PendingDownload:
+        """`url`을 `final`의 `.part` 임시 파일로 받는다. 호출한 쪽이 검증하고 `commit()`한다.
+
+        `redirect_hosts`를 주면 서버가 옮긴 주소를 그 호스트의 https 주소에 한해 최대 3번 따라간다.
+        옮겨 간 요청도 그 호스트의 정책(간격, 거부)을 지키고 요청 수에 센다. 주지 않으면 옮김은
+        실패다. 결과의 `url`은 처음 주소다.
+        """
+        part = part_path(final)
+        current = url
+        moves = 0
+        while True:
+            try:
+                result = self._fetch_one(
+                    current, part, max_bytes, follow=redirect_hosts is not None
+                )
+            except _Moved as moved:
+                if moves == MAX_REDIRECTS:
+                    raise FetchError(
+                        f"{moved.label} 서버가 주소를 {MAX_REDIRECTS}번 넘게 옮겨 멈췄습니다."
+                    ) from moved
+                current = _moved_to(current, moved, redirect_hosts or ())
+                moves += 1
+                continue
+            return PendingDownload(part, final, replace(result, url=url))
+
+    def _fetch_one(self, url: str, part: Path, max_bytes: int, *, follow: bool) -> DownloadResult:
+        """한 주소를 정책에 따라 받는다(재시도 포함). 옮김은 `follow`일 때 `_Moved`로 알린다."""
         host = (urlsplit(url).hostname or "").lower()
         if not host:
             raise FetchError("요청 주소에 호스트가 없습니다.")
@@ -190,15 +261,14 @@ class PoliteClient:
         if refused is not None:
             # 거부당한 서버에는 같은 실행 안에서 다시 요청하지 않는다.
             raise SourceRefusedError(refused.host, refused.reason, label=refused.label)
-        final.parent.mkdir(parents=True, exist_ok=True)
-        part = part_path(final)
+        part.parent.mkdir(parents=True, exist_ok=True)
         with self._lock_for(key):
             retries = 0
             while True:
                 self._wait_for_turn(key, policy)
                 try:
                     try:
-                        result = self._attempt(url, host, policy, part, max_bytes)
+                        return self._attempt(url, host, policy, part, max_bytes, follow=follow)
                     finally:
                         self._last_done[key] = self._clock()
                 except _Retry as retry:
@@ -213,7 +283,6 @@ class PoliteClient:
                 except SourceRefusedError as refusal:
                     self._refused[key] = refusal
                     raise
-                return PendingDownload(part, final, result)
 
     def _policy_for(self, host: str) -> tuple[str, HostPolicy]:
         for suffix, policy in self._policies.items():
@@ -239,7 +308,14 @@ class PoliteClient:
             self._sleep(remaining)
 
     def _attempt(
-        self, url: str, host: str, policy: HostPolicy, part: Path, max_bytes: int
+        self,
+        url: str,
+        host: str,
+        policy: HostPolicy,
+        part: Path,
+        max_bytes: int,
+        *,
+        follow: bool,
     ) -> DownloadResult:
         label = _label(host, policy)
         digest = hashlib.sha256()
@@ -252,6 +328,9 @@ class PoliteClient:
                     raise SourceRefusedError(host, f"HTTP {status}", label=policy.label)
                 if status >= 500:
                     raise _Retry(f"HTTP {status}")
+                location = response.headers.get("location")
+                if follow and status in REDIRECT_STATUSES and location:
+                    raise _Moved(location, label)
                 if status != 200:
                     raise FetchError(
                         f"{label} 서버가 예상하지 못한 응답을 보냈습니다(HTTP {status})."

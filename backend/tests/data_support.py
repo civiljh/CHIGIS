@@ -86,16 +86,17 @@ class Seen:
     @property
     def kind(self) -> str:
         if self.path.endswith("downloadFilesAll2.do"):
-            return "boundary"
+            # tab=2는 현상변경 허용기준 ZIP이다.
+            return "criteria" if self.query.get("tab") == "2" else "boundary"
         if self.path.endswith("SearchKindOpenapiList.do"):
             return "list"
         if self.path.endswith("SearchKindOpenapiDt.do"):
-            return "detail"
+            return "detail_en" if self.query.get("lang") == "en" else "detail"
         return "other"
 
     @property
     def code(self) -> str | None:
-        if self.kind != "detail":
+        if self.kind not in ("detail", "detail_en"):
             return None
         return self.query["ccbaKdcd"] + self.query["ccbaAsno"] + self.query["ccbaCtcd"]
 
@@ -117,8 +118,11 @@ class FakeKhs:
     ) -> None:
         self.clock = clock
         self.boundary_zip = boundary_zip
+        self.criteria_zip: bytes | None = None
         self.list_pages = list(list_pages)
         self.details = dict(details or {})
+        self.english: dict[str, bytes] = {}
+        """`lang=en` 상세 응답(코드별)."""
         self.latency = latency
         self.seen: list[Seen] = []
         # 이 번호(1부터, 모든 종류의 요청을 센다)의 요청부터 거부한다.
@@ -172,10 +176,11 @@ class FakeKhs:
     def _route(self, request: httpx.Request, query: dict[str, str]) -> httpx.Response:
         path = request.url.path
         if request.url.host == BOUNDARY_HOST and path.endswith("downloadFilesAll2.do"):
-            assert self.boundary_zip is not None, "시험이 경계 ZIP을 준비하지 않았습니다"
+            content = self.criteria_zip if query.get("tab") == "2" else self.boundary_zip
+            assert content is not None, f"시험이 ZIP(tab={query.get('tab')})을 준비하지 않았습니다"
             return httpx.Response(
                 200,
-                content=self.boundary_zip,
+                content=content,
                 headers={"Content-Type": "application/x-msdownload"},
             )
         if request.url.host == KHS_HOST and path.endswith("SearchKindOpenapiList.do"):
@@ -184,8 +189,9 @@ class FakeKhs:
             return httpx.Response(200, content=self.list_pages[page - 1])
         if request.url.host == KHS_HOST and path.endswith("SearchKindOpenapiDt.do"):
             code = query["ccbaKdcd"] + query["ccbaAsno"] + query["ccbaCtcd"]
-            assert code in self.details, f"준비하지 않은 상세 요청: {code}"
-            return httpx.Response(200, content=self.details[code])
+            responses = self.english if query.get("lang") == "en" else self.details
+            assert code in responses, f"준비하지 않은 상세 요청: {code}"
+            return httpx.Response(200, content=responses[code])
         raise AssertionError(f"예상하지 못한 요청: {request.url}")
 
     def of_kind(self, kind: str) -> list[Seen]:
@@ -467,6 +473,9 @@ class DetailSpec:
     with_item: bool = True
     report_code: str | None = None
     """응답이 스스로 밝히는 유산 코드. 요청한 코드와 다르게 만들 때만 쓴다."""
+    cpno: str | None = None
+    """관리번호(ccbaCpno). 없으면 요소를 넣지 않는다."""
+    content: str | None = "시험용 설명"
 
 
 def detail_xml(spec: DetailSpec) -> bytes:
@@ -476,6 +485,8 @@ def detail_xml(spec: DetailSpec) -> bytes:
         f"\t<ccbaCtcd>{province}</ccbaCtcd>\n"
         f"\t<longitude>{spec.lon or ''}</longitude>\n\t<latitude>{spec.lat or ''}</latitude>\n"
     )
+    if spec.cpno is not None:
+        root += f"\t<ccbaCpno>{spec.cpno}</ccbaCpno>\n"
     item = ""
     if spec.with_item:
         address = f"\n\t\t\t     \n\t\t\t     {_cdata(spec.address)}\n\t\t     \n"
@@ -492,7 +503,7 @@ def detail_xml(spec: DetailSpec) -> bytes:
             f"\t<ccbaLcad>{address}</ccbaLcad>\n"
             f"\t<ccceName>{_cdata(spec.era)}</ccceName>\n"
             f"\t<ccbaCncl>{_cdata('N')}</ccbaCncl>\n"
-            f"\t<content>{_cdata('시험용 설명')}</content>\n"
+            f"\t<content>{_cdata(spec.content)}</content>\n"
             "</item>\n"
         )
     text = f'<?xml version="1.0" encoding="utf-8"?>\n<result>\n\t{root}{item}</result>\n'

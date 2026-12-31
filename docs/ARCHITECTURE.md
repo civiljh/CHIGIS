@@ -53,7 +53,7 @@ data/updates/       자료 변경 확인이 새로 받은 파일과 결과     �
 docs/               설계·데이터·모델·한계·시연 문서
 ```
 
-화면의 공통 모듈은 다섯 가지다. 화면마다 따로 만들지 않고 함께 쓴다.
+화면의 공통 모듈은 여섯 가지다. 화면마다 따로 만들지 않고 함께 쓴다.
 
 | 모듈 (`frontend/src`) | 역할 |
 |---|---|
@@ -61,9 +61,10 @@ docs/               설계·데이터·모델·한계·시연 문서
 | `lib/metrics` | 세 지표의 색과 점무늬, 점수가 들어가는 등급, 범례 문구 |
 | `lib/format` | 점수, 면적, 거리, 날짜 표기 |
 | `components/ui` | 등급 표시, 막대, 접는 항목, 안내 상자 같은 표시 요소 |
+| `components/screen-map` | 첫 지도 말고 다른 화면(개발 대안, 옛 지도)이 쓰는 지도 틀. 배경지도, 눌러 고르기, 키보드, 범위 맞추기 |
 | `lib/map/overlays` | 지도에 그림을 더하는 곳. 배경지도를 바꾸면 레이어가 모두 지워지므로 등록한 그림을 다시 넣는다([ADR-0007](DECISIONS/0007-screen-structure-and-location-privacy.md)) |
 
-화면마다 계산과 문구는 `lib/`에, 표시는 `components/`에 같은 이름의 폴더로 둔다: `cell-evidence`(점수의 근거), `zone`(개발 구역), `compare`(구역 비교. 백엔드의 `chigis.compare`는 모델 비교라 서로 다르다), `report`(보고서), `histmap`(과거 지도), `quality`(자료 품질과 이용 조건). 그린 구역은 이 브라우저의 저장소(localStorage)에만 있고, 서버에는 분석을 요청할 때만 보낸다. 구역 파일(GeoJSON)을 읽고 쓰는 일도 화면이 하며(`lib/zone/geojson/`) 서버를 거치지 않는다.
+화면마다 계산과 문구는 `lib/`에, 표시는 `components/`에 같은 이름의 폴더로 둔다: `cell-evidence`(점수의 근거), `zone`(개발 구역), `compare`(구역 비교. 백엔드의 `chigis.compare`는 모델 비교라 서로 다르다), `alternatives`(개발 대안. 계획과 버전은 브라우저 저장소와 파일에만 있다), `report`(보고서), `histmap`(과거 지도), `quality`(자료 품질과 이용 조건). 그린 구역은 이 브라우저의 저장소(localStorage)에만 있고, 서버에는 분석을 요청할 때만 보낸다. 구역 파일(GeoJSON)을 읽고 쓰는 일도 화면이 하며(`lib/zone/geojson/`) 서버를 거치지 않는다.
 
 `data/build/`의 격자 파일은 `chigis.geo.build`가 세 개를 함께 만든다.
 
@@ -125,6 +126,8 @@ docs/               설계·데이터·모델·한계·시연 문서
 | `python -m chigis.georef` | `data/georef/georef.json`, `georef.pmtiles` | 옛 지도의 자동 기준점, 일곱 변환의 비교, 오차 지도, 시험판 타일([ADR-0009](DECISIONS/0009-automatic-georeferencing.md)) |
 | `python -m chigis.oldmap` | `data/oldmap/oldmap.json`, `oldmap.pmtiles`, `oldmap-symbols.pmtiles` | 옛 지도의 기호를 찾아 100m 칸의 땅 쓰임을 읽고 지금의 토지피복과 견줌([ADR-0012](DECISIONS/0012-oldmap-reading.md)). `georef`의 결과가 먼저 있어야 한다. 신경망의 계산은 NumPy로 하므로 딥러닝 도구가 필요 없다 |
 | `python -m chigis.embedding` | `data/embedding/embedding.json`, [위성 임베딩 비교](EMBEDDING_COMPARISON.md) | 사전학습 위성 임베딩의 전이학습을 지금 방식과 비교([ADR-0011](DECISIONS/0011-satellite-embedding-comparison.md)) |
+| `python -m chigis.timeline` | `data/timeline/timeline.json`, `timeline.pmtiles` | 그해까지 지정된 유산만으로 다시 계산한 일곱 해(1965–2026)의 지수, 두 해의 차이, 연도별 시가지([ADR-0020](DECISIONS/0020-timeline-and-3d.md)). 2026년의 계산이 공식 지수와 격자 하나라도 다르면 결과를 쓰지 않는다 |
+| `python -m chigis.terrain` | `data/terrain/terrain.json`, `terrain.pmtiles` | 표고 자료를 높이 타일로 바꾼 것. 지도의 3D 보기에만 쓴다([ADR-0020](DECISIONS/0020-timeline-and-3d.md)) |
 
 - 결과 파일을 읽는 코드는 하나(`chigis/results.py`)를 함께 쓴다. 파일이 없으면 `available: false`, 있는데 형식이 다르면 503이다.
 - 타일이 함께 있는 결과(`timeline`, `terrain`)는 `chigis/results_tiles.py`를 함께 쓴다. 문서에 적은 크기·SHA-256과 타일 파일이 다르면 타일을 내주지 않는다.

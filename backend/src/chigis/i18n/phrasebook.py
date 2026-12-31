@@ -12,7 +12,19 @@ from typing import Final
 from chigis.i18n.names import CLASS_LABELS, heritage_names
 from chigis.i18n.templates import Phrasebook
 
-PHRASE_FILES: Final = ("analysis", "comparison", "maps", "datasets", "quality", "errors")
+PHRASE_FILES: Final = (
+    "analysis",
+    "comparison",
+    "maps",
+    "datasets",
+    "quality",
+    "errors",
+    "timeline",
+    "literature",
+    "laws",
+    "runs",
+    "workflow",
+)
 
 # `{이름:종류}` 자리에 들어가는 낱말. 문장 안에서 쓰는 꼴이다.
 _VOCABULARIES: Final = {

@@ -18,6 +18,7 @@
 - 개발 구역: 지도에 다각형·원·자유형으로 그리거나, 마우스 없이 주소나 중심 좌표와 크기로 사각형을 만듭니다. 꼭짓점을 옮기고 더하고 지울 수 있습니다. 개발 조건을 넣어 분석하면 구역 안과 주변의 세 지표, 굴착될 수 있는 면적, 겹치는 지정유산, 법령에서 확인할 사항을 따로 보입니다. 모양이나 조건을 바꾸면 이전 결과라고 알립니다. 구역은 이 브라우저에만 저장합니다(최대 10개).
 - 구역 파일: 경위도 GeoJSON의 면을 구역으로 가져오고(브라우저 안에서만 읽음), 구역의 모양·조건·분석 요약을 GeoJSON으로 내보냅니다. 구멍이 있는 구역은 모양 고치기만 막습니다.
 - 구역 비교: 분석한 구역을 셋까지 골라 표 하나에 나란히 봅니다(좁은 화면에서는 항목마다 값을 쌓습니다). 순위나 추천은 만들지 않습니다.
+- 개발 대안 비교(`/alternatives/`): 구역 여러 개와 조건을 묶은 대안을 여섯까지 나란히 봅니다. 합계는 서버가 구역을 합친 모양으로 계산합니다. 기준안과의 차이, 버전 스무 개, 계획 파일(`chigis.plan` 1번 형식)을 다룹니다. 지도의 구역은 복사해 담으므로 나중에 지우거나 고쳐도 대안은 그대로입니다. 계획은 이 브라우저에만 저장합니다. 개발 구역 패널과 "다른 화면" 메뉴에서 같은 창으로 엽니다. 계획이 하나도 없으면 가상의 구역으로 된 예시 계획(`lib/alternatives/example.ts`)을 열 수 있습니다.
 - 보고서(`/report/`): 분석한 구역의 사전 검토 보고서. 구역 화면의 "보고서 보기"로 새 탭에 엽니다. 지도 그림, 세 지표, 확인할 사항, 출처, 한계와 검증 요약을 담고, 작성자 의견을 적어 인쇄하거나 PDF로 저장합니다(A4 세로). 주소에는 무작위 8자리만 붙고 내용은 이 브라우저에만 있습니다.
 - 자료 품질과 이용 조건(`/quality/`): 분석에 쓴 자료의 출처, 받은 날짜, 이용 조건, 검사 결과와 분석에 넣지 못한 입력. 정보 패널의 링크로 같은 창에서 엽니다. 합친 점수는 만들지 않습니다.
 - 유산의 관계 찾아보기(`/graph/`, 서버에 만들어 두었을 때만): 유산과 설명문에 나온 인물·절·문헌, 가까운 유산의 관계를 그림과 목록으로 보고 두 항목 사이의 길을 찾습니다. 정보 패널과 유산 이름 아래의 링크로 같은 창에서 엽니다.
@@ -166,6 +167,8 @@ frontend/
 │  ├─ validation/      검증 방법과 결과
 │  ├─ zone/            개발 구역: 패널, 조건 입력, 결과, 그리기 안내 띠, 지도와의 연결(zone-dock)
 │  ├─ compare/         구역 비교 표
+│  ├─ alternatives/    개발 대안 비교 화면(/alternatives/)
+│  ├─ screen-map/      다른 화면들이 함께 쓰는 지도 틀(배경지도, 눌러 고르기, 가운데 십자)
 │  ├─ histmap/         과거 지도 켜기, 불투명도, 설명
 │  ├─ quality/         자료 품질과 이용 조건 화면(/quality/)
 │  ├─ graph/           유산의 관계 화면(/graph/)
@@ -178,7 +181,7 @@ frontend/
 │  ├─ messages.ko.ts   화면에 보이는 문구(공통 표시 요소의 문구는 components/ui/messages.ko.ts)
 │  ├─ api/             서버 요청과 응답 형식 확인
 │  ├─ i18n/            화면의 언어, 두 언어의 문구 묶기
-│  ├─ address/, cell-evidence/, embedding/, georef/, graph/, oldmap/, zone/, compare/, histmap/, info/, quality/, report/   각 화면의 계산과 문구. 구역 저장소는 zone/store.ts, 그리기는 zone/draw-controller.ts, 구역 파일은 zone/geojson/
+│  ├─ address/, alternatives/, cell-evidence/, embedding/, georef/, graph/, oldmap/, zone/, compare/, histmap/, info/, quality/, report/   각 화면의 계산과 문구. 구역 저장소는 zone/store.ts, 그리기는 zone/draw-controller.ts, 구역 파일은 zone/geojson/
 │  ├─ store.ts, selection.ts(격자 선택), meta-loader.ts(분석 정보), analysis-view.ts, metrics.ts, format.ts 외
 │  └─ map/             basemap-style, controller(지도 생명주기), overlays(지도에 그림 더하기), analysis-layers·layer-specs·expressions·patterns·cursor, pmtiles 외
 ├─ src/test-utils/     시험 보조(가짜 maplibre, matchMedia, fetch, API 자료)

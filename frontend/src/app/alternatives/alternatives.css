@@ -1,0 +1,32 @@
+/*
+ * 인쇄 모양: A4 가로, 여백 12mm. `/alternatives/` 화면이 불러온다. 다른 화면(보고서)이 정한 세로 용지가 남아
+ * 있어도 이 화면은 이름 붙인 쪽 모양을 쓴다.
+ */
+@page alternatives {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
+@media print {
+  .alternatives {
+    page: alternatives;
+  }
+
+  body {
+    background-color: var(--color-surface);
+  }
+
+  /* 제목이 쪽 끝에 혼자 남지 않게 한다. 표의 줄은 쪽 사이에서 자르지 않는다. */
+  .alternatives h1 {
+    break-after: avoid;
+  }
+
+  .alternatives tr {
+    break-inside: avoid;
+  }
+
+  /* 등급별 면적 비율의 글은 화면용 크기가 정해져 있어, 인쇄에서는 표의 다른 글과 같은 크기로 맞춘다. */
+  .alternatives table ul {
+    font-size: inherit;
+  }
+}

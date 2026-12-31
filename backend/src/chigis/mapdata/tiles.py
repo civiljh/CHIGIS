@@ -102,16 +102,23 @@ def grid_frame(
     return gpd.GeoDataFrame(data, geometry=shapely.polygons(rings), crs=EXCHANGE_CRS)
 
 
-def write_grid_tiles(frame: gpd.GeoDataFrame, path: Path) -> None:
+def write_grid_tiles(
+    frame: gpd.GeoDataFrame,
+    path: Path,
+    *,
+    layer: str = LAYER,
+    min_zoom: int = MIN_ZOOM,
+    max_zoom: int = MAX_ZOOM,
+) -> None:
     """PMTiles를 쓴다. GDAL의 임시 파일은 `path`의 폴더에 생긴다."""
     try:
         pyogrio.write_dataframe(
             frame,
             path,
             driver="PMTiles",
-            layer=LAYER,
-            MINZOOM=MIN_ZOOM,
-            MAXZOOM=MAX_ZOOM,
+            layer=layer,
+            MINZOOM=min_zoom,
+            MAXZOOM=max_zoom,
             MAX_SIZE=MAX_TILE_BYTES,
             MAX_FEATURES=MAX_TILE_FEATURES,
         )
@@ -123,21 +130,29 @@ def _cell_keys(east_index: IntArray, north_index: IntArray) -> IntArray:
     return np.unique(east_index.astype(np.int64) * 1_000_000 + north_index.astype(np.int64))
 
 
-def _tile_keys(path: Path, zoom: int) -> IntArray:
+def _tile_keys(path: Path, zoom: int, layer: str) -> IntArray:
     try:
         frame = pyogrio.read_dataframe(
-            path, layer=LAYER, columns=["e", "n"], read_geometry=False, ZOOM_LEVEL=zoom
+            path, layer=layer, columns=["e", "n"], read_geometry=False, ZOOM_LEVEL=zoom
         )
     except _PYOGRIO_ERRORS as error:
         raise OutputCheckError(f"벡터 타일(줌 {zoom})을 읽을 수 없습니다: {error}") from error
     return _cell_keys(frame["e"].to_numpy(), frame["n"].to_numpy())
 
 
-def verify_grid_tiles(path: Path, easting: IntArray, northing: IntArray) -> None:
+def verify_grid_tiles(
+    path: Path,
+    easting: IntArray,
+    northing: IntArray,
+    *,
+    layer: str = LAYER,
+    min_zoom: int = MIN_ZOOM,
+    max_zoom: int = MAX_ZOOM,
+) -> None:
     """최소·최대 줌에서 다시 읽어 분석 격자가 하나도 빠지거나 더해지지 않았는지 확인한다."""
     expected = _cell_keys(easting // DEFAULT_CELL_SIZE, northing // DEFAULT_CELL_SIZE)
-    for zoom in (MIN_ZOOM, MAX_ZOOM):
-        found = _tile_keys(path, zoom)
+    for zoom in (min_zoom, max_zoom):
+        found = _tile_keys(path, zoom, layer)
         if not np.array_equal(found, expected):
             raise OutputCheckError(
                 f"벡터 타일(줌 {zoom})의 격자가 분석 격자와 다릅니다. 빠진 격자 "

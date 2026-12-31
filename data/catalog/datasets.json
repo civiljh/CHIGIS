@@ -32,8 +32,8 @@
       "title": "국가유산 목록·상세 속성 (경주시)",
       "source_org": "국가유산청",
       "source_url": "https://www.khs.go.kr/cha/SearchKindOpenapiList.do",
-      "license": "확인하지 못했다. 공공데이터포털 3070426(https://www.data.go.kr/data/3070426/openapi.do)은 \"제한 없음\"으로 표기되어 있으나 이 주소를 가리키는지 확인하지 못했다.",
-      "license_status": "unconfirmed",
+      "license": "공공데이터포털 15034324(https://www.data.go.kr/data/15034324/openapi.do)에 \"이용허락범위 제한 없음\"으로 표기되어 있고, 그 안내가 이 주소(SearchKindOpenapiList.do, SearchKindOpenapiDt.do)를 가리킨다.",
+      "license_status": "confirmed",
       "attribution": [
         "출처: 국가유산청"
       ],
@@ -51,7 +51,7 @@
       "in_analysis": true,
       "purpose": "유산을 네 유형으로 나누고, 다른 곳으로 옮긴 유산을 가려 분석에서 뺀다. 시대와 주소는 화면에 보인다.",
       "exclusion_reason": null,
-      "notes": "목록(SearchKindOpenapiList.do)과 유산별 상세(SearchKindOpenapiDt.do) 응답에서 유형·시대·주소를 읽는 용도다. 응답의 경도·위도는 좌표계 표기가 없고(WGS84로 판단했을 뿐 선언된 값이 아니다), 좌표가 없는 항목은 0으로 표기되며, 소장 유물의 좌표는 출토지가 아니라 보관 장소이므로 분석에 쓰지 않는다(ADR-0003). 주소에 국립경주박물관이 있으면 relocated=true로 표시한다. 이용 조건을 확인하지 못했으므로 재배포하지 않는다."
+      "notes": "목록(SearchKindOpenapiList.do)과 유산별 상세(SearchKindOpenapiDt.do) 응답에서 유형·시대·주소를 읽는 용도다. 응답의 경도·위도는 좌표계 표기가 없고(WGS84로 판단했을 뿐 선언된 값이 아니다), 좌표가 없는 항목은 0으로 표기되며, 소장 유물의 좌표는 출토지가 아니라 보관 장소이므로 분석에 쓰지 않는다(ADR-0003). 주소에 국립경주박물관이 있으면 relocated=true로 표시한다."
     },
     {
       "dataset_id": "osm_gyeongju",
@@ -261,6 +261,110 @@
       "purpose": "환경 유사도를 위성 자료로 바꿔 본 비교 시험에만 쓴다.",
       "exclusion_reason": "미리 정한 채택 기준을 충족하지 않았다.",
       "notes": "위험도·신뢰도·불확실성 계산에 쓰지 않는 모델 비교용 자료다. 기본 수집(`chigis fetch`)에는 들어가지 않고 `--only aef_embeddings_2021`로 받는다. Source Cooperative(https://source.coop/tge-labs/aef)가 배포하는 COG 타일 두 장에서 경주시 경계를 700m 넓힌 범위만 읽고, 원본 화소 격자를 그대로 둔 채 행만 뒤집어 저장한다. 값 -128은 자료 없음이다. 2021년의 모습이며 64개 값의 뜻을 하나씩 설명할 수 없다."
+    },
+    {
+      "dataset_id": "dlr_wsf_evolution",
+      "title": "연도별 시가지 1985–2015 (WSF Evolution, 경주시 범위)",
+      "source_org": "독일항공우주센터(DLR)",
+      "source_url": "https://geoservice.dlr.de/web/maps/eoc:wsfevolution",
+      "license": "CC BY 4.0(https://creativecommons.org/licenses/by/4.0/). 출처 표기가 필수다.",
+      "license_status": "confirmed",
+      "attribution": [
+        "WSF Evolution © DLR (CC BY 4.0). Marconcini et al. (2021), Understanding Current Trends in Global Urbanisation – The World Settlement Footprint Suite, GI_Forum 2021(1), 33–38, https://doi.org/10.1553/giscience2021_01_s33"
+      ],
+      "valid_time": "1985–2015년(해마다)",
+      "crs": "EPSG:4326",
+      "geometry_type": "Raster",
+      "record_unit": "화소",
+      "spatial_resolution": "약 30m",
+      "data_status": "real",
+      "sensitive_level": "public",
+      "spatial_extent": "경주시 경계의 경위도 범위에 0.05°를 더한 네모",
+      "processing_crs": "EPSG:5179",
+      "processing": "EPSG:5179의 10m 화소로 최근접 변환한 뒤, 100m 격자마다 그해까지 시가지로 잡힌 화소의 비율을 구했다.",
+      "position_error": "제공 기관이 밝히지 않았다. 원본 화소가 약 30m다.",
+      "in_analysis": false,
+      "purpose": "조사 우선순위가 높은 땅이 언제 시가지가 되었는지 보는 연도별 변화 화면에 쓴다.",
+      "exclusion_reason": "2015년까지만 있고 위성영상으로 추정한 값이라 공식 지수에는 넣지 않았다.",
+      "notes": "화소 값은 시가지로 처음 잡힌 해이고 0은 자료 없음이다. 옛 Landsat 영상의 수가 곳과 때에 따라 크게 달라 품질이 낮을 수 있다고 제공 기관이 밝혔으며, 정확도 수치는 아직 내지 않았다."
+    },
+    {
+      "dataset_id": "khs_heritage_descriptions",
+      "title": "국가유산 설명문, 한국어·영어 (경주시)",
+      "source_org": "국가유산청",
+      "source_url": "https://www.data.go.kr/data/15034324/openapi.do",
+      "license": "공공데이터포털 15034324(https://www.data.go.kr/data/15034324/openapi.do)에 \"이용허락범위 제한 없음\"으로 표기되어 있고, 그 안내가 이 주소(SearchKindOpenapiList.do, SearchKindOpenapiDt.do)의 한국어와 영어 응답을 가리킨다.",
+      "license_status": "confirmed",
+      "attribution": [
+        "출처: 국가유산청"
+      ],
+      "valid_time": null,
+      "crs": null,
+      "geometry_type": null,
+      "record_unit": "건",
+      "spatial_resolution": null,
+      "data_status": "real",
+      "sensitive_level": "public",
+      "spatial_extent": "경주시에 있는 지정·등록 유산 전부(경계가 없는 유물과 무형유산 포함)",
+      "processing_crs": null,
+      "processing": "공백과 줄바꿈을 정리하고 HTML 태그는 지우고 문자 표기는 글자로 바꿨다. 글은 고치지 않았다. 경계가 있는 유산인지는 지정구역 자료의 유산 코드로 표시했다.",
+      "position_error": null,
+      "in_analysis": false,
+      "purpose": "문헌 검색에서 유산의 설명과 그 근거 문장을 찾는 데 쓴다.",
+      "exclusion_reason": "글로 된 설명이라 공식 지수의 입력이 아니다.",
+      "notes": "설명문은 국가유산청이 적은 글이며 쓴 해와 쓴 사람이 적혀 있지 않다. 영어 글은 제공 기관의 번역이고 한국어 글과 내용이 다를 수 있다. 영어 글이 없는 유산이 있다."
+    },
+    {
+      "dataset_id": "khs_alteration_criteria",
+      "title": "국가유산 주변 현상변경 허용기준 구역 (경주시)",
+      "source_org": "국가유산청",
+      "source_url": "https://gis-heritage.go.kr/",
+      "license": "공공데이터포털 3070426(https://www.data.go.kr/data/3070426/openapi.do) \"국가유산 공간 정보\"에 \"이용허락범위 제한 없음\"으로 표기되어 있다. 그 설명이 SHP 파일과 이 사이트의 다운로드, 현상변경 허용기준을 함께 적고 있다.",
+      "license_status": "confirmed",
+      "attribution": [
+        "출처: 국가유산청"
+      ],
+      "valid_time": null,
+      "crs": "EPSG:5179",
+      "geometry_type": "MultiPolygon",
+      "record_unit": "건",
+      "spatial_resolution": null,
+      "data_status": "real",
+      "sensitive_level": "public",
+      "spatial_extent": "경주시에 있는 지정유산 가운데 허용기준 도면이 있는 것의 주변",
+      "processing_crs": "EPSG:5179",
+      "processing": "유산마다 되풀이되는 구역을 묶음과 구역 이름으로 하나씩만 남겼다. 좌표는 바꾸지 않았다. 유산은 이름과 종목으로 유산 코드와 이었다.",
+      "position_error": "제공 기관이 밝히지 않았다.",
+      "in_analysis": false,
+      "purpose": "개발 구역이 허용기준 구역과 겹치는지 알려 주고 지도에 겹쳐 보는 데 쓴다.",
+      "exclusion_reason": "규제의 범위이지 유적이 있을 가능성을 말하는 자료가 아니라서 공식 지수에 넣지 않았다.",
+      "notes": "구역의 번호만 있고 허용되는 높이와 용도는 들어 있지 않다. 그 내용은 유산마다 고시문에 있다. 고시일과 자료 기준일이 적혀 있지 않아 최근에 바뀐 기준이 빠져 있을 수 있다. 구역 밖이라고 해서 제한이 없다는 뜻이 아니다. 최종 확인은 고시문과 담당 부서에서 한다."
+    },
+    {
+      "dataset_id": "literature_papers",
+      "title": "경주·신라 연구 논문 20편 (공개 이용)",
+      "source_org": "MDPI, Copernicus Publications, Springer Nature, PLOS, Silk Roads Archaeology and Heritage",
+      "source_url": null,
+      "license": "논문마다 CC BY 4.0 또는 CC BY 3.0이다. 논문의 이름과 지은이, 이용 조건은 data/catalog/literature.json에 있다.",
+      "license_status": "confirmed",
+      "attribution": [
+        "논문마다 지은이, 제목, 학술지, DOI와 이용 조건을 화면에 함께 적는다."
+      ],
+      "valid_time": "2013–2027년에 발행",
+      "crs": null,
+      "geometry_type": null,
+      "record_unit": "편",
+      "spatial_resolution": null,
+      "data_status": "real",
+      "sensitive_level": "public",
+      "spatial_extent": "경주와 신라의 유적, 유물, 지형을 다룬 논문",
+      "processing_crs": null,
+      "processing": "PDF에서 글자만 꺼내 쪽마다 문장으로 나눈다. 참고문헌 목록은 뺀다. PDF는 저장소와 공개 서버에 올리지 않고 원문 링크를 준다.",
+      "position_error": null,
+      "in_analysis": false,
+      "purpose": "문헌 검색에서 근거 문장과 쪽을 찾는 데 쓴다.",
+      "exclusion_reason": "글로 된 자료라 공식 지수의 입력이 아니다.",
+      "notes": "공개 이용 허락(CC BY)이 있는 영어 논문만 모았으므로 경주 연구 전체를 대표하지 않는다. 한국어 논문과 발굴 보고서는 들어 있지 않다. 논문의 주장은 지은이의 것이다."
     }
   ]
 }

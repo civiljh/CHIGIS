@@ -3,7 +3,8 @@
 공개 COG 타일 전체를 받지 않고, 도시 경계의 경위도 범위에 0.05°를 더한 부분만 GDAL의
 `/vsicurl/`로 읽어 GeoTIFF 하나로 저장한다. 범위를 경계에서 계산하므로 `osm_gyeongju`가 먼저
 있어야 한다. 원본 화소 격자를 그대로 잘라 옮기며 다시 표본화하지 않는다. GDAL이 보내는 요청은
-`PoliteClient`를 거치지 않으므로 실행 요약의 요청 수에 들어가지 않는다.
+`PoliteClient`를 거치지 않으므로 실행 요약의 요청 수에 들어가지 않는다. 연도별 시가지
+(`chigis.ingest.settlement`)도 같은 흐름을 쓴다.
 """
 
 import hashlib
@@ -78,7 +79,7 @@ Checker = Callable[[Mosaic, Bounds, Bounds], list[QualityCheck]]
 
 
 @dataclass(frozen=True)
-class _Product:
+class RasterProduct:
     dataset_id: str
     label: str
     output: str
@@ -91,6 +92,8 @@ class _Product:
     license: str
     attribution: tuple[str, ...]
     notes: tuple[str, ...]
+    keep_first: bool = False
+    """타일이 겹치는 화소에서 앞 타일의 값을 남긴다(`read_mosaic`)."""
 
 
 def _check_dem(mosaic: Mosaic, requested: Bounds, required: Bounds) -> list[QualityCheck]:
@@ -103,8 +106,8 @@ def _check_landcover(mosaic: Mosaic, requested: Bounds, required: Bounds) -> lis
     return run_landcover_checks(mosaic.data, mosaic.covered, mosaic.transform, requested=requested)
 
 
-def _dem_product() -> _Product:
-    return _Product(
+def _dem_product() -> RasterProduct:
+    return RasterProduct(
         dataset_id=DEM_ID,
         label="Copernicus DEM(S3)",
         output=DEM_OUTPUT,
@@ -130,8 +133,8 @@ def _dem_product() -> _Product:
     )
 
 
-def _landcover_product() -> _Product:
-    return _Product(
+def _landcover_product() -> RasterProduct:
+    return RasterProduct(
         dataset_id=LANDCOVER_ID,
         label="ESA WorldCover(S3)",
         output=LANDCOVER_OUTPUT,
@@ -153,7 +156,8 @@ def _landcover_product() -> _Product:
     )
 
 
-def _read_boundary(ctx: FetchContext) -> BaseGeometry:
+def read_city_boundary(ctx: FetchContext) -> BaseGeometry:
+    """OSM 시 경계(EPSG:5179). 없거나 쓸 수 없으면 받을 명령을 알려 주는 PrerequisiteError."""
     path = ctx.raw_dir(OSM_ID) / BOUNDARY_OUTPUT
     advice = f"먼저 `chigis fetch --only {OSM_ID}`를 실행하세요."
     city = region.current().names.ko
@@ -203,7 +207,7 @@ def _required_bounds(boundary: BaseGeometry) -> Bounds:
     )
 
 
-def _inputs(product: _Product, requested: Bounds) -> dict[str, str]:
+def _inputs(product: RasterProduct, requested: Bounds) -> dict[str, str]:
     """바뀌면 다시 읽어야 하는 것: 요청 범위와 타일 주소. 경계 파일의 해시는 쓰지 않는다.
 
     GeoPackage는 다시 만들 때마다 바이트가 달라지므로, 범위가 같으면 다시 읽지 않게 한다.
@@ -214,7 +218,7 @@ def _inputs(product: _Product, requested: Bounds) -> dict[str, str]:
     }
 
 
-def _write_raster(path: Path, mosaic: Mosaic, product: _Product) -> None:
+def _write_raster(path: Path, mosaic: Mosaic, product: RasterProduct) -> None:
     height, width = mosaic.data.shape
     profile: dict[str, object] = {
         "driver": "GTiff",
@@ -242,7 +246,7 @@ def _write_raster(path: Path, mosaic: Mosaic, product: _Product) -> None:
 
 def _manifest(
     ctx: FetchContext,
-    product: _Product,
+    product: RasterProduct,
     mosaic: Mosaic,
     checks: list[QualityCheck],
     requested: Bounds,
@@ -276,8 +280,8 @@ def _manifest(
     )
 
 
-def _fetch(ctx: FetchContext, product: _Product) -> DatasetOutcome:
-    boundary = _read_boundary(ctx)
+def fetch_raster(ctx: FetchContext, product: RasterProduct) -> DatasetOutcome:
+    boundary = read_city_boundary(ctx)
     requested = _requested_bounds(boundary)
     folder = ctx.raw_dir(product.dataset_id)
     previous = ctx.previous_manifest(product.dataset_id)
@@ -303,6 +307,7 @@ def _fetch(ctx: FetchContext, product: _Product) -> DatasetOutcome:
         dtype=product.dtype,
         fill=product.fill,
         label=product.label,
+        keep_first=product.keep_first,
     )
     required = _required_bounds(boundary)
     checks = product.check(mosaic, requested, required)
@@ -318,8 +323,8 @@ def _fetch(ctx: FetchContext, product: _Product) -> DatasetOutcome:
 
 
 def fetch_dem(ctx: FetchContext) -> DatasetOutcome:
-    return _fetch(ctx, _dem_product())
+    return fetch_raster(ctx, _dem_product())
 
 
 def fetch_landcover(ctx: FetchContext) -> DatasetOutcome:
-    return _fetch(ctx, _landcover_product())
+    return fetch_raster(ctx, _landcover_product())

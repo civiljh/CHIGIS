@@ -6,18 +6,21 @@
 
 경로의 `[]`는 목록의 항목이다. 종류 `heritage`·`entity`는 이름 표로 옮기고 원래 이름을 `name_ko`로
 덧붙이며, `era`·`term`은 시대·낱말 표로 옮긴다. `text`는 문장 틀(`phrasebook`)로 옮긴다.
+
+아래의 주소 밖에, 기능별 규칙은 `i18n.paths`의 모듈에 둔다.
 """
 
-from collections.abc import Callable, Mapping
-from typing import Any, Final, Literal
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, Final
 
 from chigis.api.paths import API_V1_PREFIX
 from chigis.i18n import names
+from chigis.i18n.paths import alternatives, laws, literature, runs, timeline, workflow
+from chigis.i18n.paths.base import Kind as Kind
+from chigis.i18n.paths.base import PathRules, class_rules, heritage_rules
+from chigis.i18n.paths.base import Rules as Rules
 from chigis.i18n.phrasebook import phrasebook
 from chigis.i18n.report import note_untranslated
-
-Kind = Literal["text", "heritage", "entity", "era", "term", "checks"]
-Rules = Mapping[str, Kind]
 
 _NAME_TABLES: Final[Mapping[Kind, Callable[[], Mapping[str, str]]]] = {
     "heritage": names.heritage_names,
@@ -29,17 +32,6 @@ _NAME_TABLES: Final[Mapping[Kind, Callable[[], Mapping[str, str]]]] = {
 _KEEPS_ORIGINAL: Final = frozenset({"heritage", "entity"})
 # 항목이 주소(도로 이름)인 품질 검사
 _ADDRESS_CHECKS: Final = frozenset({"roads_named"})
-
-_HERITAGE_FIELDS: Final[Rules] = {"name": "heritage", "designation": "term", "era": "era"}
-
-
-def _heritage(prefix: str) -> Rules:
-    return {f"{prefix}.{field}": kind for field, kind in _HERITAGE_FIELDS.items()}
-
-
-def _classes(*prefixes: str) -> Rules:
-    return {f"{prefix}.classes[].label": "text" for prefix in prefixes}
-
 
 _CELL: Final[Rules] = {
     "risk.label": "text",
@@ -55,23 +47,23 @@ _CELL: Final[Rules] = {
     "types[].components[].source.title": "text",
     "terrain[].name": "text",
     "missing_inputs[].name": "text",
-    **_heritage("heritage.overlaps[]"),
-    **_heritage("heritage.nearest"),
+    **heritage_rules("heritage.overlaps[]"),
+    **heritage_rules("heritage.nearest"),
     "warnings[].message": "text",
     "limitations[]": "text",
 }
 
 _ZONE: Final[Rules] = {
-    **_classes(
+    **class_rules(
         *(
             f"{part}.{metric}"
             for part in ("inside", "surroundings")
             for metric in ("risk", "environment", "confidence", "uncertainty", "types[]")
         )
     ),
-    **_heritage("heritage.overlaps[]"),
-    **_heritage("heritage.nearby[]"),
-    **_heritage("heritage.nearest"),
+    **heritage_rules("heritage.overlaps[]"),
+    **heritage_rules("heritage.nearby[]"),
+    **heritage_rules("heritage.nearest"),
     "limitations[]": "text",
 }
 
@@ -119,7 +111,7 @@ _DATASETS: Final[Rules] = {
 }
 
 _GRAPH: Final[Rules] = {
-    **_heritage("result.heritage[]"),
+    **heritage_rules("result.heritage[]"),
     "result.entities[].name": "entity",
     "result.entities[].role": "term",
     "result.entities[].dynasty": "term",
@@ -136,7 +128,7 @@ _ERROR: Final[Rules] = {
 }
 
 # `/api/v1` 아래의 경로별 규칙(성공 응답). 없는 경로는 옮기지 않는다.
-_BY_PATH: Final[Mapping[str, Rules]] = {
+_BY_PATH: Final[PathRules] = {
     "meta": _META,
     "datasets": _DATASETS,
     "history-map": {
@@ -191,6 +183,44 @@ _BY_PATH: Final[Mapping[str, Rules]] = {
 }
 
 
+def _collect(tables: Sequence[PathRules]) -> PathRules:
+    """규칙 표를 모은다. 같은 주소가 두 표에 있으면 한쪽이 조용히 사라지므로 오류를 낸다."""
+    collected: dict[str, Rules] = {}
+    for table in tables:
+        for path, rules in table.items():
+            if path in collected:
+                raise ValueError(f"번역 규칙의 주소가 겹칩니다: {path}")
+            collected[path] = rules
+    return collected
+
+
+def _find(table: PathRules, name: str) -> tuple[str, Rules] | None:
+    """주소의 (규칙 이름, 규칙). 같은 주소가 없으면 `/`로 끝나는 앞부분 가운데 가장 긴 것.
+
+    규칙 이름은 로그에 남으므로 값이 든 주소 대신 앞부분을 쓴다.
+    """
+    if name in table:
+        return name, table[name]
+    prefixes = [key for key in table if key.endswith("/") and name.startswith(key)]
+    if not prefixes:
+        return None
+    prefix = max(prefixes, key=len)
+    return prefix.removesuffix("/"), table[prefix]
+
+
+_ALL: Final = _collect(
+    [
+        _BY_PATH,
+        alternatives.PATHS,
+        laws.PATHS,
+        literature.PATHS,
+        runs.PATHS,
+        timeline.PATHS,
+        workflow.PATHS,
+    ]
+)
+
+
 def rules_for(path: str, status: int) -> tuple[str, Rules] | None:
     """응답에 적용할 (규칙 이름, 규칙). 옮길 것이 없으면 None."""
     if status >= 400:
@@ -198,8 +228,7 @@ def rules_for(path: str, status: int) -> tuple[str, Rules] | None:
     name = path.removeprefix(f"{API_V1_PREFIX}/")
     if name.startswith("cells/"):
         return "cell", _CELL
-    rules = _BY_PATH.get(name)
-    return None if rules is None else (name, rules)
+    return _find(_ALL, name)
 
 
 def apply_rules(document: Any, name: str, rules: Rules) -> None:

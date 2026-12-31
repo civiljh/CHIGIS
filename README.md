@@ -37,6 +37,10 @@ The colors rank places within Gyeongju by survey priority. They are not the prob
 </tr>
 </table>
 
+<img alt="Three alternatives of an example plan with made-up zones, side by side" src="docs/images/alternatives.en.webp" width="100%">
+
+**Comparing development alternatives.** Group zones into alternatives and read them side by side. The small print is the difference from the baseline. There is no ranking. The picture shows the built-in example plan, whose zones are made up.
+
 <img alt="Changes in land use between a 1936 map and today" src="docs/images/oldmap-change.en.webp" width="100%">
 
 **Reading an old map.** AI read the symbols on a topographic map revised in 1936–1937 and compared the land use with today. Experts have not checked the reading, and it is not used in the risk index.
@@ -52,11 +56,12 @@ The colors rank places within Gyeongju by survey priority. They are not the prob
 - **Development zones**: Draw a polygon, circle or freehand shape, or make a zone from an address or coordinates. Edit it, enter the development conditions and analyze it. You see the three measures inside and around the zone, the area that may be excavated, overlapping designated heritage, and points to check in the law. Zones are stored **only in your browser**.
 - **Zone files**: Import polygons saved as longitude/latitude (EPSG:4326) GeoJSON from QGIS and similar tools, and export a zone's shape, conditions and analysis summary as GeoJSON. Imported files are read in the browser and are not uploaded. The attributes are described in the [zone file format](docs/API.md#8-구역-파일-geojson).
 - **Zone comparison**: Put the three measures, designated heritage, development impact and points to check for two or three analyzed zones side by side in one table. It gives no ranking or recommendation.
+- **Development alternatives**: Group several zones and their development conditions into alternatives, up to six in a plan, and see them side by side on one screen (`/alternatives/`). Overlapping land and the same heritage site are counted once. Choose a baseline to see the differences, keep an earlier state as a version, and save or load a plan as a file. Plans are stored **only in your browser**. There is no ranking, total score or recommendation. Make zones on the map first, then open the screen from the zone panel or the "More" menu. If you have no zones yet, the screen offers an example plan with made-up zones.
 - **Report**: Open a preliminary review report for an analyzed zone in a new tab, add your comments, and save it as a PDF from the browser's print dialog.
 - **Historical map (optional)**: Lay the 1:50,000 topographic map revised in 1936–1937 over today's map with adjustable opacity. It is for viewing only. You need to [build it](#historical-map-overlay-optional) first.
 - **Old map alignment (optional, trial)**: Compare the current way of aligning the old map with an automatic one on a single screen (`/georef/`), including offsets and an error map. You can switch control points off, move them, add new ones and recalculate. You need to [build it](#automatic-old-map-alignment-optional-trial) first.
 - **Old map reading (optional)**: Switch between the 1936 land use read by AI, the present land and the change between them (`/oldmap/`). It shows how the city as a whole changed and how closely the reading matches the labels, with 90% ranges. You need to [build it](#old-map-reading-optional) first.
-- **Heritage connections (optional)**: See which people, temples and books a heritage site's description mentions, and which sites lie nearby (`/graph/`). You need to [build it](#knowledge-graph-optional) first. It is [not on the live site](docs/DECISIONS/0015-public-server.md) because the terms of use of the descriptions could not be confirmed.
+- **Heritage connections (optional)**: See which people, temples and books a heritage site's description mentions, and which sites lie nearby (`/graph/`). You need to [build it](#knowledge-graph-optional) first.
 - **Data quality and terms of use**: One screen (`/quality/`) lists the source, retrieval date, terms and check results of every dataset, and the data that could not be included. There is no combined quality score.
 - **More**: One menu lists every other screen, in the toolbar and in the header of each screen. Screens without results are left out.
 - **Info**: One panel holds the guide, cautions, limitations, notes about the maps, and data sources.

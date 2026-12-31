@@ -41,7 +41,7 @@ const typeSummaries = oneEach(
 const confidenceSummary = object({ mean: score, min: score, classes: classShares });
 const uncertaintySummary = object({ mean: score, max: score, classes: classShares });
 
-const zonePart = object({
+export const zonePart = object({
   area_m2: num,
   risk: riskSummary,
   environment: environmentSummary,
@@ -51,7 +51,7 @@ const zonePart = object({
 });
 
 /** 둘레에 분석할 육지가 없으면 지표 다섯 개가 `null`이다. */
-const surroundings = object({
+export const surroundings = object({
   buffer_m: num,
   area_m2: num,
   risk: nullable(riskSummary),
@@ -64,7 +64,7 @@ const surroundings = object({
 const terrainItems = sized(3, object({ key: text, name: text, unit: text, mean: num, min: num, max: num }));
 
 /** 표고, 경사, 하천까지 거리 순서 */
-const terrain: Check<readonly ZoneTerrain[]> = (value, path) => {
+export const terrain: Check<readonly ZoneTerrain[]> = (value, path) => {
   const items = terrainItems(value, path);
   items.forEach((item, index) => {
     if (item.key !== TERRAIN_KEYS[index]) fail(`${path}[${index}].key`);
@@ -72,7 +72,7 @@ const terrain: Check<readonly ZoneTerrain[]> = (value, path) => {
   return items;
 };
 
-const impact = object({
+export const impact = object({
   conditions: object({
     development_type: oneOf("housing", "commercial", "industrial", "road", "public", "energy", "other"),
     building_area_m2: nullable(num),
@@ -89,7 +89,7 @@ const impact = object({
   avoidable_by_layout: nullable(flag),
 });
 
-const zoneCheck = object({
+export const zoneCheck = object({
   key: text,
   status: oneOf("may_apply", "not_indicated", "unknown"),
   title: text,

@@ -92,8 +92,9 @@ def search_params_text() -> str:
     return f"소재지:{names.province_ko}>{names.ko}  / "
 
 
-def request_url() -> str:
-    """다운로드 요청 주소. 검색 조건 문구는 사이트 스크립트처럼 두 번 URL 인코딩한다."""
+def request_url(tab: str = "1") -> str:
+    """다운로드 요청 주소. `tab`은 사이트의 자료 종류다(1: 지정·보호구역, 2: 현상변경 허용기준).
+    검색 조건 문구는 사이트 스크립트처럼 두 번 URL 인코딩한다."""
     query = urlencode(
         {
             "searchKeyword": "",
@@ -101,7 +102,7 @@ def request_url() -> str:
             "sggList": region.current().khs.region_code,
             "jjgbList": "",
             "jjgbList2": "",
-            "tab": "1",
+            "tab": tab,
         }
     )
     search_params = quote(quote(search_params_text(), safe=""), safe="")
@@ -116,7 +117,7 @@ class BoundaryBuild:
     source_geometry_types: dict[str, int]
 
 
-def _crs_label(crs: Any) -> str | None:
+def crs_label(crs: Any) -> str | None:
     if crs is None:
         return None
     epsg = crs.to_epsg()
@@ -144,7 +145,7 @@ def _check_layer_files(files: dict[str, Path]) -> None:
                 raise InvalidDownloadError(f"레이어 '{layer.name}'에 {suffix} 파일이 없습니다.")
 
 
-def _check_encoding_hint(files: dict[str, Path]) -> None:
+def check_encoding_hint(files: dict[str, Path]) -> None:
     for name, path in files.items():
         if not name.endswith(".cpg"):
             continue
@@ -173,7 +174,7 @@ def _normalize_layer(frame: gpd.GeoDataFrame, spec: LayerSpec) -> pd.DataFrame:
     return part
 
 
-def _to_multipolygon(geometry: Any) -> Any:
+def to_multipolygon(geometry: Any) -> Any:
     if geometry is None:
         return None
     if geometry.is_empty:
@@ -191,7 +192,7 @@ def build_frame(parts: list[pd.DataFrame], crs: str | None) -> gpd.GeoDataFrame:
         table = pd.concat(non_empty, ignore_index=True)
     else:
         table = pd.DataFrame({column: [] for column in (*OUTPUT_COLUMNS, "geometry")})
-    geometries = [_to_multipolygon(geometry) for geometry in table["geometry"]]
+    geometries = [to_multipolygon(geometry) for geometry in table["geometry"]]
     table = table.drop(columns="geometry")
     ordered = [column for column in OUTPUT_COLUMNS if column in table.columns]
     return gpd.GeoDataFrame(table[ordered], geometry=geometries, crs=crs)
@@ -208,14 +209,14 @@ def read_boundary_zip(zip_path: Path) -> BoundaryBuild:
         )
         files = {_nfc(name): path for name, path in extracted.items()}
         _check_layer_files(files)
-        _check_encoding_hint(files)
+        check_encoding_hint(files)
         parts: list[pd.DataFrame] = []
         layer_crs: dict[str, str | None] = {}
         layer_counts: dict[str, int] = {}
         geometry_types: dict[str, int] = {}
         for spec in LAYERS:
             frame = _read_layer(files[spec.name + ".shp"], spec)
-            layer_crs[spec.name] = _crs_label(frame.crs)
+            layer_crs[spec.name] = crs_label(frame.crs)
             layer_counts[spec.name] = len(frame)
             for kind, count in frame.geom_type.value_counts().items():
                 geometry_types[str(kind)] = geometry_types.get(str(kind), 0) + int(count)

@@ -19,6 +19,16 @@ class ImpactResult:
     excess: tuple[float, float] | None
 
 
+def avoidable_by_layout(high_risk_m2: float, minimum_m2: float) -> bool | None:
+    """배치를 조정해 '높음' 이상 구간을 피할 수 있는지. 그런 구간이 없으면 `None`이다.
+
+    `minimum_m2`는 '높음' 이상 구간에서 굴착될 수 있는 면적의 최소이며, 0.0으로 보이면 피할 수 있다.
+    """
+    if high_risk_m2 < AREA_NOISE_M2:
+        return None
+    return display_measure(minimum_m2) == 0.0
+
+
 def assess_impact(
     conditions: DevelopmentConditions, *, land_m2: float, high_risk_m2: float
 ) -> ImpactResult:
@@ -39,7 +49,6 @@ def assess_impact(
     maximum = min(excavation, high_risk_m2)
 
     depth = conditions.excavation_depth_m
-    avoidable = None if high_risk_m2 < AREA_NOISE_M2 else display_measure(minimum) == 0.0
     summary = ImpactSummary(
         conditions=conditions,
         excavation_area_m2=display_measure(excavation),
@@ -49,6 +58,6 @@ def assess_impact(
         excavation_in_high_risk_m2=ExcavationRange(
             min=display_measure(minimum), max=display_measure(maximum)
         ),
-        avoidable_by_layout=avoidable,
+        avoidable_by_layout=avoidable_by_layout(high_risk_m2, minimum),
     )
     return ImpactResult(summary=summary, excess=excess)

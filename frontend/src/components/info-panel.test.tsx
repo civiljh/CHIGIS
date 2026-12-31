@@ -150,7 +150,10 @@ describe("정보 패널", () => {
       "‘레이어’에서 지표, 참고 자료, 과거 지도를 켜고 끕니다.",
     ]);
     const more = within(item("안내", "더 살펴보기")).getAllByRole("link");
-    expect(more.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["자료 품질과 이용 조건", "/quality/"]]);
+    expect(more.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["개발 대안 비교", "/alternatives/"],
+      ["자료 품질과 이용 조건", "/quality/"],
+    ]);
   });
 
   it("'유의사항'은 하지 않는 일 다섯 문장 뒤에 네 문장을 차례로 적는다", () => {
@@ -319,6 +322,7 @@ describe("정보 패널", () => {
     expect(screen.getByText("설정에서 지정한 배경지도 스타일")).toBeInTheDocument();
     expect(screen.getAllByText("지도 오른쪽 아래에 표시됩니다.")).toHaveLength(2);
     expect(within(panel()).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/alternatives/",
       "/quality/",
       "/quality/",
     ]);
@@ -834,6 +838,7 @@ describe("정보 패널: 관계 화면으로 가는 링크", () => {
     expect(found).toHaveAttribute("href", "/graph/");
     expect(found).not.toHaveAttribute("target");
     expect(within(item("안내", "더 살펴보기")).getAllByRole("link").map((node) => node.textContent)).toEqual([
+      "개발 대안 비교",
       "유산의 관계 찾아보기",
       "자료 품질과 이용 조건",
     ]);
@@ -867,6 +872,7 @@ describe("정보 패널: 더 살펴보기의 화면 목록", () => {
     const list = item("안내", "더 살펴보기").querySelector("ul")!;
     expect(list).toHaveClass("list-disc");
     expect(within(list).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["개발 대안 비교", "/alternatives/"],
       ["유산의 관계 찾아보기", "/graph/"],
       ["옛 지도에서 읽은 땅 쓰임", "/oldmap/"],
       ["옛 지도 위치 맞춤 (시험판)", "/georef/"],
@@ -884,6 +890,7 @@ describe("정보 패널: 더 살펴보기의 화면 목록", () => {
     const link = await screen.findByRole("link", { name: "Align the old map (trial)" });
     const list = link.closest("ul")!;
     expect(within(list).getAllByRole("link").map((node) => node.textContent)).toEqual([
+      "Compare alternatives",
       "Align the old map (trial)",
       "Data quality and terms of use",
     ]);
@@ -901,6 +908,7 @@ describe("정보 패널: 옛 지도에서 읽은 땅 쓰임 화면으로 가는 
     expect(found).toHaveAttribute("href", "/oldmap/");
     expect(found).not.toHaveAttribute("target");
     expect(within(item("안내", "더 살펴보기")).getAllByRole("link").map((node) => node.textContent)).toEqual([
+      "개발 대안 비교",
       "유산의 관계 찾아보기",
       "옛 지도에서 읽은 땅 쓰임",
       "자료 품질과 이용 조건",

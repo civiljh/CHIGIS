@@ -81,7 +81,7 @@ uv run chigis compare-models --check    # docs/MODEL_COMPARISON.md (비교를 �
 
 | 만든 것 | 확인한 결과 |
 |---|---|
-| `chigis build` | 빈 폴더에 두 번(2026-12-24, 2026-12-27) 다시 만들어 분석 ID와 위의 11개 파일이 같았다 |
+| `chigis build` | 빈 폴더에 세 번(2026-12-24, 2026-12-27, 2027-01-01) 다시 만들어 분석 ID와 위의 11개 파일이 같았다 |
 | `chigis compare-models` | 다시 만든 비교 결과 파일이 바이트까지 같았다(2026-12-24) |
 | `python -m chigis.histmap` | 타일 527개와 설명 파일이 바이트까지 같았다(2026-12-24) |
 

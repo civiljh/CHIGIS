@@ -10,7 +10,8 @@ import pytest
 
 from chigis.api.tiles import FILE_NOT_FOUND_MESSAGE
 from chigis.results import ResultUnavailableError
-from chigis.results_tiles import TiledDocument, TiledResultStore
+from chigis.results_tiles import TiledResultStore
+from chigis.timeline.result import TimelineDocument
 from tests.api.support import client_for
 from tests.support import error_envelope
 
@@ -32,7 +33,7 @@ def tile_file(data_dir: Path, name: str) -> Path:
 def write_result(data_dir: Path, name: str, content: bytes = CONTENT) -> None:
     """타일 파일과, 그 크기·SHA-256을 적은 문서."""
     document = json.loads((SAMPLES / f"{name}.json").read_text(encoding="utf-8"))
-    document["tiles"] = {
+    document["tiles"] |= {
         "size_bytes": len(content),
         "sha256": hashlib.sha256(content).hexdigest(),
     }
@@ -166,7 +167,7 @@ def test_a_tile_that_could_not_be_read_is_read_again(
     write_result(tmp_path, "timeline")
     folder = tmp_path / "timeline"
     store = TiledResultStore(
-        folder / "timeline.json", folder / "timeline.pmtiles", TiledDocument, "시험"
+        folder / "timeline.json", folder / "timeline.pmtiles", TimelineDocument, "시험"
     )
     read_bytes = Path.read_bytes
 

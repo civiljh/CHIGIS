@@ -211,12 +211,19 @@ OPEN_DATA = ("osm_gyeongju", "cop_dem_glo30", "esa_worldcover_2021")
 HISTORY = "stanford_topo50k_1936"
 EMBEDDING = "aef_embeddings_2021"
 ADDRESS = ("juso_addresses", "sbiz_building_points", "osm_roads")
+# 뒤 기능(연도별 변화, 문헌 검색, 법령과 규제)만 읽는 자료. 분석에는 쓰지 않는다.
+LATER = (
+    "dlr_wsf_evolution",
+    "khs_heritage_descriptions",
+    "khs_alteration_criteria",
+    "literature_papers",
+)
 
 
-def test_the_committed_catalog_is_valid_and_lists_the_ten_datasets() -> None:
+def test_the_committed_catalog_is_valid_and_lists_the_fourteen_datasets() -> None:
     records = {entry.dataset_id: entry for entry in committed()}
 
-    assert set(records) == {*KHS, *OPEN_DATA, *ADDRESS, HISTORY, EMBEDDING}
+    assert set(records) == {*KHS, *OPEN_DATA, *ADDRESS, HISTORY, EMBEDDING, *LATER}
     raw = json.loads((REPO_ROOT / "data" / "catalog" / "datasets.json").read_text("utf-8"))
     for item in raw["datasets"]:
         assert list(item) == FIELDS
@@ -235,6 +242,10 @@ def test_the_committed_catalog_names_the_unit_of_each_count() -> None:
         "osm_roads": "건",
         "stanford_topo50k_1936": "장",
         "aef_embeddings_2021": "화소",
+        "dlr_wsf_evolution": "화소",
+        "khs_heritage_descriptions": "건",
+        "khs_alteration_criteria": "건",
+        "literature_papers": "편",
     }
 
 
@@ -243,8 +254,11 @@ def test_the_committed_catalog_does_not_claim_an_unverified_license() -> None:
 
     boundary = records["khs_designated_boundary"]
     attributes = records["khs_heritage_attributes"]
-    assert attributes.license_status == "unconfirmed"
-    assert "확인하지 못했" in (attributes.license or "")
+    # 2026-12-31에 공공데이터포털 15034324의 안내가 이 주소를 가리키는 것을 확인했다.
+    assert attributes.license_status == "confirmed"
+    assert "15034324" in (attributes.license or "")
+    assert "이용허락범위 제한 없음" in (attributes.license or "")
+    assert "재배포하지 않는다" not in (attributes.notes or "")
     assert boundary.license_status == "confirmed"
     assert "공공누리 유형 표시는 확인하지 못했다" in (boundary.license or "")
     assert boundary.crs == "EPSG:5179"
@@ -254,7 +268,8 @@ def test_the_committed_catalog_does_not_claim_an_unverified_license() -> None:
     for entry in records.values():
         assert entry.data_status == "real"
         assert entry.sensitive_level == "public"
-        assert entry.source_url is not None
+        # 논문은 출처 주소가 하나가 아니라서 literature.json에 논문마다 적는다.
+        assert (entry.source_url is None) == (entry.dataset_id == "literature_papers")
 
 
 def test_the_open_datasets_record_their_licence_and_origin_crs() -> None:

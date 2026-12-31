@@ -8,6 +8,7 @@ import {
   isDevelopmentType,
   parseConditions,
   type ConditionField,
+  type ConditionForm,
   type FieldErrors,
 } from "@/lib/zone/conditions";
 import { DEVELOPMENT_TYPE_LABELS, zoneMessages } from "@/lib/zone/messages";
@@ -28,26 +29,21 @@ const ORDER: readonly ConditionField[] = [
   "buffer",
 ];
 
-export function ConditionsForm({ zone, onAnalyze }: { zone: ZoneRecord; onAnalyze: () => void }) {
-  const language = useLanguage();
-  const prefix = useId();
+interface ConditionFieldsProps {
+  /** 칸 ID의 앞부분. 칸의 ID는 `${prefix}-${칸 이름}`이다. */
+  prefix: string;
+  form: ConditionForm;
+  onChange: (field: ConditionField, value: string) => void;
+  errorOf: (field: ConditionField) => string | undefined;
+  /** 주변 거리 칸도 둘지(대안 화면은 대안마다 하나라 두지 않는다) */
+  buffer?: boolean;
+}
+
+/** 개발 조건의 입력 칸. 값과 오류는 부르는 쪽이 준다. */
+export function ConditionFields({ prefix, form, onChange, errorOf, buffer = true }: ConditionFieldsProps) {
+  // 언어가 바뀌면 다시 그린다(글은 그릴 때 읽는다).
+  useLanguage();
   const assumptionId = `${prefix}-assumption`;
-  const revealed = useZoneStore((state) => state.revealed[zone.id] ?? false);
-  const pending = useZoneStore((state) => state.pendingId === zone.id);
-  const failure = useZoneStore((state) => state.failures[zone.id]);
-  const setCondition = useZoneStore((state) => state.setCondition);
-
-  const parsed = parseConditions(zone.form);
-  const all: FieldErrors = parsed.ok ? {} : parsed.errors;
-  // 오류는 분석을 눌러 본 뒤에 보인다. 칸을 떠날 때 보이면 아래의 버튼이 밀려 첫 누름이 먹히지 않는다.
-  const errorOf = (field: ConditionField) => (revealed ? all[field] : undefined);
-
-  function submit(event?: FormEvent) {
-    event?.preventDefault();
-    const first = ORDER.find((field) => all[field]);
-    if (first) document.getElementById(`${prefix}-${first}`)?.focus();
-    onAnalyze();
-  }
 
   const text = (
     field: Exclude<ConditionField, "developmentType">,
@@ -57,21 +53,20 @@ export function ConditionsForm({ zone, onAnalyze }: { zone: ZoneRecord; onAnalyz
     <TextField
       id={`${prefix}-${field}`}
       label={label}
-      value={zone.form[field]}
-      onChange={(value) => setCondition(zone.id, field, value)}
+      value={form[field]}
+      onChange={(value) => onChange(field, value)}
       error={errorOf(field)}
       {...extra}
     />
   );
 
   return (
-    <form onSubmit={submit} noValidate className="mt-3 flex flex-col gap-2">
-      <h3 className="m-0 text-[14px] font-semibold">{messages.heading}</h3>
+    <>
       <SelectField
         id={`${prefix}-developmentType`}
         label={messages.type}
-        value={zone.form.developmentType}
-        onChange={(value) => setCondition(zone.id, "developmentType", isDevelopmentType(value) ? value : "")}
+        value={form.developmentType}
+        onChange={(value) => onChange("developmentType", isDevelopmentType(value) ? value : "")}
         error={errorOf("developmentType")}
       >
         <option value="">{messages.typePlaceholder}</option>
@@ -94,7 +89,40 @@ export function ConditionsForm({ zone, onAnalyze }: { zone: ZoneRecord; onAnalyz
         <p className="m-0 mt-0.5 text-[13px] text-ink-2">{messages.floorsNote}</p>
       </div>
       {text("excavationDepth", messages.depth, { note: messages.depthNote })}
-      {text("buffer", messages.buffer, { note: messages.bufferNote, inputMode: "numeric" })}
+      {buffer ? text("buffer", messages.buffer, { note: messages.bufferNote, inputMode: "numeric" }) : null}
+    </>
+  );
+}
+
+export function ConditionsForm({ zone, onAnalyze }: { zone: ZoneRecord; onAnalyze: () => void }) {
+  const language = useLanguage();
+  const prefix = useId();
+  const revealed = useZoneStore((state) => state.revealed[zone.id] ?? false);
+  const pending = useZoneStore((state) => state.pendingId === zone.id);
+  const failure = useZoneStore((state) => state.failures[zone.id]);
+  const setCondition = useZoneStore((state) => state.setCondition);
+
+  const parsed = parseConditions(zone.form);
+  const all: FieldErrors = parsed.ok ? {} : parsed.errors;
+  // 오류는 분석을 눌러 본 뒤에 보인다. 칸을 떠날 때 보이면 아래의 버튼이 밀려 첫 누름이 먹히지 않는다.
+  const errorOf = (field: ConditionField) => (revealed ? all[field] : undefined);
+
+  function submit(event?: FormEvent) {
+    event?.preventDefault();
+    const first = ORDER.find((field) => all[field]);
+    if (first) document.getElementById(`${prefix}-${first}`)?.focus();
+    onAnalyze();
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="mt-3 flex flex-col gap-2">
+      <h3 className="m-0 text-[14px] font-semibold">{messages.heading}</h3>
+      <ConditionFields
+        prefix={prefix}
+        form={zone.form}
+        onChange={(field, value) => setCondition(zone.id, field, value)}
+        errorOf={errorOf}
+      />
       <Button type="submit" variant="primary" aria-busy={pending}>
         {pending ? messages.analyzing : messages.analyze}
       </Button>

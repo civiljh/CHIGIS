@@ -8,8 +8,9 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref }
 import { Button } from "@/components/button";
 import { CompareZones } from "@/components/compare/compare-zones";
 import { ReportLink } from "@/components/report/report-link";
-import { Disclosure } from "@/components/ui";
+import { Disclosure, InternalLink } from "@/components/ui";
 import { readMediaQuery } from "@/hooks/use-media-query";
+import { alternativeMessages } from "@/lib/alternatives/messages";
 import type { Bounds, LonLat, Meta } from "@/lib/api";
 import { formatArea, formatDistance } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n/language";
@@ -180,6 +181,11 @@ export function ZonePanel({ meta, onShowOnMap, onOpenCell, getMapCenter, onStart
     <div>
       <ZoneList onShowOnMap={onShowOnMap} canDraw={onStartDrawing !== undefined} />
       <CompareZones />
+      {zones.length > 0 ? (
+        <p className="m-0 mt-2 text-[13px]">
+          <InternalLink href="/alternatives/">{alternativeMessages.zoneLink}</InternalLink>
+        </p>
+      ) : null}
 
       <section className="mt-4 border-t-2 border-line pt-3">
         <h3 className="m-0 mb-1 text-[14px] font-semibold">{zoneMessages.drawing.heading}</h3>

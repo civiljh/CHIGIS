@@ -9,6 +9,7 @@ import pytest
 from chigis import errors
 from chigis.api import (
     addresses,
+    alternatives,
     analysis,
     cell_detail,
     cells,
@@ -17,9 +18,14 @@ from chigis.api import (
     graph,
     heritage_names,
     history,
+    laws,
+    literature,
     meta,
     oldmap,
+    runs,
+    terrain,
     tiles,
+    timeline,
 )
 from chigis.georef import fit, transforms
 from chigis.i18n.names import CLASS_LABELS, term_names
@@ -49,6 +55,7 @@ _MODULES: Final[tuple[ModuleType, ...]] = (
     zone_errors,
     geometry,
     addresses,
+    alternatives,
     analysis,
     cell_detail,
     cells,
@@ -57,9 +64,14 @@ _MODULES: Final[tuple[ModuleType, ...]] = (
     graph,
     heritage_names,
     history,
+    laws,
+    literature,
     meta,
     oldmap,
+    runs,
+    terrain,
     tiles,
+    timeline,
 )
 
 

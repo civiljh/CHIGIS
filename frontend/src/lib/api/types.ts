@@ -486,3 +486,78 @@ export interface ZoneAnalysis {
   law_checked_on: string;
   source_ids: readonly string[];
 }
+
+/* ---------------------------------------------------------------- 개발 대안 (ADR-0019) */
+
+export interface AlternativeZoneRequest {
+  name: string;
+  geometry: PolygonGeometry;
+  conditions: ZoneConditions;
+}
+
+/** 구역 여러 개를 하나의 개발 대안으로 계산하는 요청. 주변 거리는 대안마다 하나다. */
+export interface AlternativeRequest {
+  name: string;
+  buffer_m?: number;
+  zones: readonly AlternativeZoneRequest[];
+}
+
+/** 구역들을 합친 모양. 겹친 면적(`overlap_area_m2`)은 합친 면적에 한 번만 들어 있다. */
+export interface AlternativeInfo extends ZoneInfo {
+  zone_count: number;
+  sum_area_m2: number;
+  overlap_area_m2: number;
+}
+
+export interface AlternativeImpact {
+  excavation_area_m2: number;
+  /** 굴착 면적을 적지 않아 육지 전체로 본 구역의 수 */
+  zones_assumed: number;
+  excavation_volume_m3: number | null;
+  zones_without_depth: number;
+  high_risk_area_m2: number;
+  excavation_in_high_risk_m2: { min: number; max: number };
+  avoidable_by_layout: boolean | null;
+}
+
+/** 구역마다의 의견 가운데 가장 앞선 것과 그 의견이 나온 구역의 번호(0부터) */
+export interface AlternativeOpinion {
+  key: string;
+  text: string;
+  zone_indexes: readonly number[];
+}
+
+export interface AlternativeZoneSummary {
+  index: number;
+  name: string;
+  area_m2: number;
+  analyzed_area_m2: number;
+  risk_mean: number;
+  risk_max: number;
+  high_risk_percent: number;
+  confidence_mean: number;
+  uncertainty_mean: number;
+  heritage_overlap_count: number;
+  recommendation: Recommendation;
+  impact: ZoneImpact;
+  warnings: readonly Warning[];
+}
+
+export interface AlternativeAnalysis {
+  analysis: AnalysisInfo;
+  analyzed_at: string;
+  alternative: AlternativeInfo;
+  inside: ZonePart;
+  surroundings: ZoneSurroundings;
+  heritage: ZoneAnalysis["heritage"];
+  terrain: readonly ZoneTerrain[];
+  impact: AlternativeImpact;
+  opinion: AlternativeOpinion;
+  checks: readonly ZoneCheck[];
+  /** 요청의 구역 순서 그대로 */
+  zones: readonly AlternativeZoneSummary[];
+  warnings: readonly Warning[];
+  limitations: readonly string[];
+  law_checked_on: string;
+  source_ids: readonly string[];
+}

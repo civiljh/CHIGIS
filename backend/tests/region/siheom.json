@@ -21,7 +21,8 @@
     "dem_longitudes": [125],
     "landcover_latitudes": [33],
     "landcover_longitudes": [123],
-    "aef": ["test-tile-a.tiff"]
+    "aef": ["test-tile-a.tiff"],
+    "wsf_evolution": ["test-wsf-tile"]
   },
   "checks": {
     "wide": { "lon": [124.0, 126.5], "lat": [32.0, 34.5] },

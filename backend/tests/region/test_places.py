@@ -30,6 +30,7 @@ from chigis.ingest import (
     raster_datasets,
     refresh_compare,
     refresh_report,
+    settlement,
 )
 from chigis.ingest.errors import InvalidDownloadError
 from chigis.risk import levels
@@ -64,6 +65,7 @@ def test_tiles_follow_the_profile() -> None:
         dem = raster_datasets.dem_tiles()
         landcover = raster_datasets.landcover_tiles()
         (embedding,) = aef.tile_urls()
+        settled = settlement.wsf_tiles()
 
     name = "Copernicus_DSM_COG_10_N33_00_E125_00_DEM"
     assert dem == (f"https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif",)
@@ -72,6 +74,9 @@ def test_tiles_follow_the_profile() -> None:
         "ESA_WorldCover_10m_2021_v200_N33E123_Map.tif",
     )
     assert embedding.endswith("/annual/2021/52N/test-tile-a.tiff")
+    assert settled == (
+        "https://download.geoservice.dlr.de/WSF_EVO/files/test-wsf-tile/test-wsf-tile.tif",
+    )
 
 
 def test_overpass_answers_are_read_with_the_citys_range_and_relation() -> None:

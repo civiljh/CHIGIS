@@ -3,7 +3,8 @@
 타일 전체를 받지 않고 GDAL의 `/vsicurl/` 범위 읽기를 쓴다. 결과는 **타일이 가진 화소 격자**에
 맞춰 요청 범위를 바깥으로 넓힌 것이며, 원본 값을 다시 표본화하지 않고 정수 화소 오프셋으로 옮긴다.
 타일 격자가 서로 다르면 추측해 맞추지 않고 실패한다. 어느 타일도 덮지 않은 화소는 `covered`가
-False이고 `fill` 값을 그대로 둔다.
+False이고 `fill` 값을 그대로 둔다. 타일이 겹치는 화소는 뒤 타일의 값이 덮어쓴다. `keep_first`면
+앞 타일의 값을 남기고 값이 다른 화소를 센다.
 """
 
 import logging
@@ -54,6 +55,8 @@ class Mosaic:
     covered: NDArray[np.bool_]
     tiles: tuple[str, ...]
     """결과에 값을 보탠 타일 주소(요청한 순서)."""
+    conflicts: int = 0
+    """`keep_first`로 읽었을 때, 앞 타일과 값이 달라 버린 뒤 타일의 화소 수."""
 
     @property
     def bounds(self) -> Bounds:
@@ -197,13 +200,19 @@ def _copy_tile(
     label: str,
     out: NDArray[Any],
     covered: NDArray[np.bool_],
-) -> bool:
-    """타일 가운데 결과 범위와 겹치는 부분만 읽어 옮긴다. 겹치지 않으면 False."""
+    *,
+    keep_first: bool,
+) -> int | None:
+    """타일 가운데 결과 범위와 겹치는 부분만 읽어 옮긴다. 겹치지 않으면 None.
+
+    `keep_first`면 앞 타일이 채운 화소는 그대로 두고, 그 화소에서 값이 다른 수를 돌려준다.
+    그렇지 않으면 뒤 타일의 값으로 덮어쓰고 0을 돌려준다.
+    """
     col, row = grid.offsets(dataset.transform, label, source)
     left, right = max(grid.col0, col), min(grid.col1, col + dataset.width)
     top, bottom = max(grid.row0, row), min(grid.row1, row + dataset.height)
     if left >= right or top >= bottom:
-        return False
+        return None
     block = dataset.read(1, window=Window(left - col, top - row, right - left, bottom - top))
     nodata = dataset.nodata
     if nodata is not None and np.issubdtype(block.dtype, np.floating):
@@ -212,9 +221,18 @@ def _copy_tile(
         slice(top - grid.row0, bottom - grid.row0),
         slice(left - grid.col0, right - grid.col0),
     )
+    conflicts = 0
+    if keep_first:
+        filled = covered[target]
+        current = out[target]
+        differing = filled & (block != current)
+        if np.issubdtype(block.dtype, np.floating):
+            differing &= ~(np.isnan(block) & np.isnan(current))
+        conflicts = int(differing.sum())
+        block = np.where(filled, current, block)
     out[target] = block
     covered[target] = True
-    return True
+    return conflicts
 
 
 def read_mosaic(
@@ -225,6 +243,7 @@ def read_mosaic(
     dtype: str,
     fill: float,
     label: str,
+    keep_first: bool = False,
 ) -> Mosaic:
     """`sources`(주소 또는 파일)에서 `bounds`를 덮는 범위를 읽는다.
 
@@ -235,6 +254,7 @@ def read_mosaic(
         raise ValueError("타일 주소가 없습니다.")
     grid: _Grid | None = None
     used: list[str] = []
+    conflicts = 0
     out = np.empty((0, 0), dtype=dtype)
     covered = np.zeros((0, 0), dtype=np.bool_)
     with gdal_messages() as messages, rasterio.Env(**GDAL_OPTIONS):
@@ -246,10 +266,14 @@ def read_mosaic(
                         grid = _Grid.covering(dataset.transform, bounds)
                         out = np.full(grid.shape, fill, dtype=dtype)
                         covered = np.zeros(grid.shape, dtype=np.bool_)
-                    if _copy_tile(dataset, grid, source, label, out, covered):
+                    differing = _copy_tile(
+                        dataset, grid, source, label, out, covered, keep_first=keep_first
+                    )
+                    if differing is not None:
                         used.append(source)
+                        conflicts += differing
             except (rasterio.errors.RasterioError, CPLE_BaseError, OSError) as exc:
                 raise read_failure(exc, messages, source, label) from exc
     if grid is None:  # sources가 비어 있지 않고 오류는 위에서 올라가므로 여기 오지 않는다.
         raise ValueError("타일을 읽지 못했습니다.")
-    return Mosaic(out, grid.transform, covered, tuple(used))
+    return Mosaic(out, grid.transform, covered, tuple(used), conflicts)

@@ -24,7 +24,7 @@
 | 413 | `request_too_large` | 요청 본문이 `CHIGIS_MAX_BODY_KB`(기본 512KB)보다 큼. 모든 요청에 적용한다 |
 | 416 | `range_not_satisfiable` | 지도 파일 밖을 가리키거나 형식이 틀린 범위 요청 |
 | 422 | `validation_error` | 요청 형식 오류(경도 ±180, 위도 ±90 밖의 값 포함). `details`는 앞의 100개까지만 적는다 |
-| 429 | `too_many_requests` | 이미 `CHIGIS_MAX_CALCULATIONS`(기본 2)건을 계산하고 있음. `zones/analyze`와 `georef/fit`을 합쳐 센다. 기다리지 않고 바로 답하며 `Retry-After: 5`가 붙는다 |
+| 429 | `too_many_requests` | 이미 `CHIGIS_MAX_CALCULATIONS`(기본 2)건을 계산하고 있음. `zones/analyze`, `alternatives/analyze`, `georef/fit`을 합쳐 센다. 기다리지 않고 바로 답하며 `Retry-After: 5`가 붙는다 |
 | 503 | `data_not_ready` | 분석 결과를 아직 만들지 않음. `meta`는 모델 비교 결과(`model_comparison.json`)를 읽을 수 없을 때도, `history-map`은 과거 지도 파일이 깨졌을 때도, [10장](#10-후속-기능의-결과)의 결과 주소와 그 타일은 결과 파일을 쓸 수 없을 때도 이 코드를 쓰며, 안내 문구가 다르다 |
 
 ### 좌표계
@@ -534,7 +534,7 @@ HTTP 범위 요청(206)을 지원한다.
 - 결과 파일이 없으면 오류가 아니라 200과 `available: false`다. 화면은 이때 그 기능을 보이지 않는다.
 - 결과 파일이 있으면 `available: true`이고 `result`는 파일의 문서다. 모르는 항목이 있거나 형식이 다르면 503 `data_not_ready`이며, 안내 문구에 다시 실행할 명령(`python -m chigis.<이름>`)을 적는다. 원인은 서버 로그에 남기고 서버의 파일 경로는 응답과 로그에 적지 않는다.
 - 각 기능의 항목은 그 기능을 만들 때 이 장에 적는다. 결과를 만드는 명령이 아직 없는 기능은 언제나 `available: false`다.
-- `timeline`, `terrain`, `literature`, `laws`, `runs`의 `result`에는 지금 `schema_version`(1)과 `created_at`만 있고, `timeline`과 `terrain`에는 `tiles`(`size_bytes`, `sha256`)가 더 있다. 결과가 없으면 두 타일 주소는 404, 타일이 문서에 적힌 크기·SHA-256과 다르면 503이다.
+- `literature`, `laws`, `runs`의 `result`에는 지금 `schema_version`(1)과 `created_at`만 있다.
 
 ### `GET /api/v1/features`
 
@@ -674,6 +674,56 @@ HTTP 범위 요청(206)을 지원한다.
 - `oldmap`: 레이어 `land`, 100m 격자의 면. 속성 `k`(옛 쓰임, `classes`의 차례 0–5), `l`(확실함 1–3), `n`(지금의 땅, `covers`의 차례 0–4), `c`(변화 0–4, 확실함이 3일 때만)
 - `oldmap-symbols`: 레이어 `symbols`, 점. 속성 `k`(`symbols`의 차례 0–5, `shown`인 것만). 줌 12부터 나온다
 
+### `GET /api/v1/timeline`의 `result`
+
+`python -m chigis.timeline`이 `data/timeline/timeline.json`으로 만든다([ADR-0020](DECISIONS/0020-timeline-and-3d.md)). 어느 해의 점수는 **그해까지 지정된 유산만 남기고 지금의 계산식을 다시 돌린 것**이다. 그해에 쓰던 지도가 아니며, 확률이나 정확도가 아니다.
+
+| 항목 | 내용 |
+|---|---|
+| `schema_version`, `created_at` | 1, 만든 시각 |
+| `analysis_id`, `model_version`, `data_status` | 견준 공식 분석의 ID와 계산식의 버전, 언제나 `experimental` |
+| `cell_count` | 분석한 100m 격자의 수 |
+| `levels[]` | `level`, `name`, `min`, `max`. `meta`의 위험도 등급과 같은 값이다 |
+| `change_classes[]` | 두 해의 **정수 점수** 차이(고른 해 − 견줄 해)를 나눈 다섯 가지: `id`(`up_large`·`up`·`similar`·`down`·`down_large`), `name`, `min`, `max`(두 끝을 포함) |
+| `years[]` | 1965, 1975, 1985, 1995, 2005, 2015, 2026년. 항목은 아래 표에 있다 |
+| `sites[]` | 계산에 쓴 유산: `code`, `name`, `type`, `year`(발견된 해가 아니라 법으로 지정된 해), `lon`, `lat`(지도의 유산 점과 같은 자리). 해와 코드의 순서다 |
+| `tiles` | 타일 파일의 `sha256`, `size_bytes`, `count`, `min_zoom`, `max_zoom`, `layer`, `bounds` |
+| `sources[]` | `dataset_id`, `title`, `attribution` |
+| `limitations[]` | 화면에 그대로 보이는 한계 |
+
+| `years[]`의 항목 | 내용 |
+|---|---|
+| `year`, `is_official` | 해, 지금의 공식 지수인지. 2026년만 `true`이고 모든 격자의 점수가 공식 지수와 같다 |
+| `known` | 그해까지 지정된 유산: `total`, `by_type[]`{`type`, `name`, `count`, `few`}. `few`는 20건보다 적어 유산 몇 건에 점수가 크게 달라질 수 있다는 표시다. 환경 요소를 쓸지는 그해가 아니라 지금의 건수로 정하므로(성곽·관아만 쓰지 않는다) `few`가 환경 요소를 뺐다는 뜻은 아니다 |
+| `added` | 앞의 기준 해보다 뒤에, 그해까지 지정된 유산: `total`, `by_type[]`. 1965년은 그해까지의 전부다 |
+| `changes[]` | 앞선 기준 해마다 하나, 가까운 해부터: `from_year`, `counts`(`change_classes` 차례의 격자 수) |
+| `against_official` | 지금 지수와 견준 것: `rank_correlation`(순위상관. 점수가 모두 같으면 `null`), `same_level_cells`, `matrix`(줄 = 그해의 등급, 칸 = 지금의 등급). 2026년은 `null` |
+| `later` | 그해 뒤에 지정된 유산이 그해의 지수에서 어디에 있었는지: `later`와, 그해까지 지정된 유산에서 `min_distance_m`보다 멀리 떨어진 것만 본 `later_apart`. 저마다 `site_count`, `block_count`, `captured[]`{`area_percent`, `site_percent`, `low`, `high`}. 셀 유산이 없으면 뒤의 세 값은 `null`이다. 2026년은 `null` |
+| `settled` | 그해까지 시가지로 잡힌 땅: `area_km2`, `share_percent`, `by_level[]`{`level`, `name`, `cells`, `settled_km2`, `share_percent`}. 등급은 그해가 아니라 **지금의 공식 등급**이다. 격자가 없는 등급의 `share_percent`는 `null`이다. 1985·1995·2005·2015년에만 있고 나머지는 `null` |
+
+### `GET /tiles/timeline.pmtiles`
+
+벡터 타일이다. 레이어 `timeline`, 100m 격자의 면, 줌 8–12. 속성은 `e`와 `n`([2장](#2-지도-자료)의 `grid`와 같음), `s1965`부터 `s2026`까지(해마다의 정수 점수, 소수점 아래를 버림), `b1985`·`b1995`·`b2005`·`b2015`(그해까지 시가지로 잡힌 10m 화소의 비율, %)다. 주소의 `v`, 없거나 깨진 파일의 처리와 캐시는 `georef.pmtiles`와 같다.
+
+### `GET /api/v1/terrain`의 `result`
+
+`python -m chigis.terrain`이 `data/terrain/terrain.json`으로 만든다([ADR-0020](DECISIONS/0020-timeline-and-3d.md)). 지도를 3D로 볼 때만 쓴다.
+
+| 항목 | 내용 |
+|---|---|
+| `schema_version`, `created_at` | 1, 만든 시각 |
+| `encoding`, `tile_size` | `terrarium`(높이 = R·256 + G + B/256 − 32768 m), 256 |
+| `vertical_step_m` | 담은 높이의 간격(0.25m) |
+| `elevation_range_m` | 자료가 덮은 곳의 `[가장 낮은 높이, 가장 높은 높이]` |
+| `coverage` | 자료가 덮은 범위 `[서, 남, 동, 북]`. 밖은 0m다 |
+| `source` | 원본 표고 자료의 `dataset_id`, `title`, `attribution`, `file_sha256` |
+| `tiles` | 타일 파일의 `sha256`, `size_bytes`, `count`, `min_zoom`, `max_zoom`, `bounds` |
+| `notes[]` | 화면에 그대로 보이는 한계 |
+
+### `GET /tiles/terrain.pmtiles`
+
+높이를 색에 담은 그림 타일(손실 없는 WebP, 줌 8–12)이다. 주소의 `v`, 없거나 깨진 파일의 처리와 캐시는 `georef.pmtiles`와 같다.
+
 ## 11. 주소로 위치 찾기
 
 `python -m chigis.address`가 만든 `data/address/`를 읽는다([ADR-0013](DECISIONS/0013-address-search.md)). 분석 결과가 없어도 응답하고, 위험도 계산에는 쓰지 않는다. 입력한 글자는 로그에 남기지 않는다.
@@ -771,3 +821,111 @@ HTTP 범위 요청(206)을 지원한다.
 ```
 
 `names`는 어느 언어로 요청해도 같다. 영어 이름이 없는 유산은 빠지므로 화면은 한국어 이름을 쓴다. `note`는 요청한 언어로 온다.
+
+## 13. `POST /api/v1/alternatives/analyze`
+
+개발 대안 하나(구역 1–10개)의 영향을 구역을 **합친 모양**으로 계산한다. 결정은 [ADR-0019](DECISIONS/0019-development-alternatives.md)에 있고, 계산은 6장의 구역 분석과 같은 함수로 한다. 서버는 대안을 저장하지 않으며, 대안의 순위·합계 점수·추천은 만들지 않는다.
+
+### 요청
+
+```json
+{
+  "name": "대안 A",
+  "buffer_m": 500,
+  "zones": [
+    {
+      "name": "1단계",
+      "geometry": { "type": "Polygon", "coordinates": [[[129.21, 35.83], [129.213, 35.83], [129.213, 35.832], [129.21, 35.832], [129.21, 35.83]]] },
+      "conditions": { "development_type": "housing", "excavation_depth_m": 4 }
+    },
+    {
+      "name": "2단계",
+      "geometry": { "type": "Polygon", "coordinates": [[[129.2125, 35.8305], [129.2145, 35.8305], [129.2145, 35.8325], [129.2125, 35.8325], [129.2125, 35.8305]]] },
+      "conditions": { "development_type": "road" }
+    }
+  ]
+}
+```
+
+| 항목 | 조건 |
+|---|---|
+| `name` | 1–50자 |
+| `buffer_m` | 6장과 같음(100–1,000 정수, 기본 500). 대안 전체에 하나 |
+| `zones` | 1–10개 |
+| `zones[].name` | 1–50자. 서로 같아도 된다(순서 번호가 구역을 가리킨다) |
+| `zones[].geometry`, `zones[].conditions` | 6장의 `geometry`, `conditions`와 같은 조건 |
+
+대안 전체의 한도는 꼭짓점 합계 2,000개, 선의 길이 합계 약 300km, 합친 면적 100㎢다. 꼭짓점과 길이는 좌표를 바꾸기 전에 본다. 구역이 둘 이상이면 합친 모양(닫기 전)의 점이 2만 개를 넘는 것도 거절한다.
+
+| 상태 | `code` | 언제 |
+|---|---|---|
+| 422 | 6장의 구역 오류 | 구역 하나의 문제. 코드와 문장은 6장과 같고 `details.zone_index`(0부터)를 더한다. 여러 구역이 틀렸으면 앞선 구역의 것 |
+| 422 | `alternative_too_complex` | 모든 구역의 꼭짓점 합이 2,000개를 넘거나 선의 길이 합이 약 300km를 넘음. 구역 하나만으로 넘으면 그 구역의 오류(`zone_invalid_geometry`)를 낸다. 또는 구역들이 잘게 겹쳐 합친 모양의 점이 2만 개를 넘음(문장이 다르다) |
+| 422 | `alternative_too_large` | 합친 면적이 100㎢를 넘음 |
+| 422 | `validation_error` | 모르는 항목, 이름 길이, 구역 수 등 |
+| 503 | `data_not_ready` | 분석 결과가 없음 |
+
+### 응답
+
+예시의 값은 위 요청을 2026-12-31의 분석 결과로 계산한 것이다. 긴 부분은 줄였고 `zones`는 첫 구역만 적었으며, `analysis_id`와 `analyzed_at`은 자리표시다.
+
+```json
+{
+  "analysis": { "analysis_id": "R1-0a1b2c3d4e", "…": "meta와 같음" },
+  "analyzed_at": "2026-12-31T03:00:00Z",
+  "alternative": {
+    "name": "대안 A", "zone_count": 2,
+    "area_m2": 92716.1, "sum_area_m2": 100233.6, "overlap_area_m2": 7517.5,
+    "perimeter_m": 1367.8, "center": { "lon": 129.212264, "lat": 35.831196 }, "bounds": [129.21, 35.83, 129.2145, 35.8325],
+    "analyzed_area_m2": 92716.1, "excluded_area_m2": 0.0, "outside_area_m2": 0.0, "cell_count": 18
+  },
+  "inside": { "…": "6장의 inside와 같음" },
+  "surroundings": { "…": "6장의 surroundings와 같음" },
+  "heritage": { "…": "6장의 heritage와 같음" },
+  "terrain": [{ "…": "6장의 terrain과 같음" }],
+  "impact": {
+    "excavation_area_m2": 92716.1, "zones_assumed": 2,
+    "excavation_volume_m3": 240561.2, "zones_without_depth": 1,
+    "high_risk_area_m2": 92716.1,
+    "excavation_in_high_risk_m2": { "min": 92716.1, "max": 92716.1 },
+    "avoidable_by_layout": false
+  },
+  "opinion": { "key": "consult_first", "text": "계획을 확정하기 전에 관할 기관과 먼저 협의하는 것이 좋겠습니다.", "zone_indexes": [0, 1] },
+  "checks": [{ "…": "6장의 checks와 같음" }],
+  "zones": [
+    {
+      "index": 0, "name": "1단계", "area_m2": 60140.3, "analyzed_area_m2": 60140.3,
+      "risk_mean": 95.9, "risk_max": 97.6, "high_risk_percent": 100.0,
+      "confidence_mean": 69.6, "uncertainty_mean": 8.9, "heritage_overlap_count": 1,
+      "recommendation": { "key": "consult_first", "text": "…", "notes": ["…"] },
+      "impact": { "…": "6장의 impact와 같음" },
+      "warnings": []
+    }
+  ],
+  "warnings": [
+    { "code": "zones_overlap", "message": "구역끼리 7,517㎡ 겹칩니다. 합친 면적에는 한 번만 넣었지만, 굴착 예상 면적과 부피에는 두 번 들어갈 수 있습니다." },
+    { "code": "depth_missing", "message": "굴착 깊이를 적지 않은 구역 1개는 굴착 부피에서 빠졌습니다." }
+  ],
+  "limitations": ["…"],
+  "law_checked_on": "2026-12-20",
+  "source_ids": ["khs_designated_boundary"]
+}
+```
+
+- `inside`, `surroundings`, `heritage`, `terrain`, `checks`는 6장과 같은 모양이며, 합친 모양 하나를 구역으로 보고 계산한다. 두 구역 사이의 땅은 주변 띠에 한 번만, 두 구역에 걸친 유산은 한 번만 센다.
+- 구역이 하나면 합치지 않으며 값이 6장의 구역 분석과 같다.
+- 구역이 둘 이상이면 구역마다 좌표를 바꾼 도형을 합친 뒤 5mm 넓혔다가 줄인다. 따로 바꾼 두 변이 맞닿아 생기는 아주 작은 틈을 없애기 위한 것이며, 1cm보다 좁은 틈은 메운 것으로 본다.
+- `sum_area_m2`는 `zones[].area_m2`의 합이고 `overlap_area_m2 = sum_area_m2 − area_m2`(0 이상)다.
+- `impact`는 구역마다 6장처럼 계산해 모은다(ADR-0019 결정 2). `L`은 합친 육지(`inside.area_m2`), `H`는 합친 '높음' 이상 면적, `eᵢ`, `lᵢ`, `minᵢ`, `maxᵢ`는 구역의 굴착 면적, 육지, 범위의 두 끝이다. `excavation_area_m2 = min(Σeᵢ, L)`, 겹쳐 센 육지 `D = max(0, Σlᵢ − L)`, `min = max(가장 큰 minᵢ, Σminᵢ − D, 0)`, `max = min(Σmaxᵢ, H, excavation_area_m2)`이며 `min`은 `max`를 넘지 않는다. `excavation_volume_m3`는 깊이를 적은 구역의 부피 합이고(하나도 없으면 `null`), 겹친 땅의 부피는 구역마다 더해진다. `zones_assumed`는 굴착 면적을 적지 않아 육지 전체로 본 구역 수, `zones_without_depth`는 깊이를 적지 않은 구역 수다. `avoidable_by_layout`은 `H`가 없으면 `null`이다.
+- `opinion`은 구역마다의 의견 가운데 `consult_first` → `onsite_review_first` → `onsite_review_with_layout` → `no_strong_signal` 순서에서 가장 앞선 것이고, `zone_indexes`는 그 의견이 나온 구역 모두(오름차순)다. 합친 비율로 새 의견을 만들지 않는다.
+- `checks`는 합친 면적과 유산으로 판정한다. 구역이 둘 이상이면 `area_threshold`의 설명이 합친 면적을 말하며, 구역마다는 3만㎡보다 좁은데 합치면 넘을 때는 그 사실을 앞에 적는다.
+- `zones[]`의 `area_m2`, `analyzed_area_m2`, `recommendation`, `impact`, `warnings`는 그 구역 하나를 6장으로 분석한 것과 같다. `risk_mean`, `risk_max`, `high_risk_percent`(위험도 등급표의 '높음' 이상 비율 합), `confidence_mean`, `uncertainty_mean`은 그 구역 `inside`의 값이고 `heritage_overlap_count`는 겹치는 유산의 수다.
+
+| `warnings[].code` | 언제 |
+|---|---|
+| `zone_smaller_than_cell`, `zone_partly_water`, `zone_partly_outside` | 6장과 같은 기준을 합친 모양에 적용. 구역이 둘 이상이면 문장이 "대안의 구역"을 말한다 |
+| `zones_overlap` | `overlap_area_m2`가 1㎡를 넘음 |
+| `depth_missing` | 깊이를 적은 구역과 적지 않은 구역이 섞임 |
+| `far_from_known_sites` | 6장과 같은 기준 |
+
+`warnings`는 위 표의 순서로 준다. `excavation_exceeds_zone`은 `zones[].warnings`에만 있다. 영어 응답(`Accept-Language: en`)은 12장을 따르며, 대안과 구역의 이름은 옮기지 않는다.

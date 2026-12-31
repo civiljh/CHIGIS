@@ -1,0 +1,12 @@
+# 연도별 변화와 3D 지형(ADR-0020)의 문장. 한국어<TAB>English
+많이 올라감	Up a lot
+올라감	Up
+비슷함	About the same
+내려감	Down
+많이 내려감	Down a lot
+이 지수는 그해까지 지정된 유산만으로 지금의 계산식을 다시 돌린 것입니다. 그해에 실제로 쓰던 지도가 아니며, 땅이나 위험이 변했다는 뜻이 아닙니다.	This index is the current formula run again with only the heritage designated up to that year. It is not a map that was actually used in that year, and it does not mean that the land or the risk changed.
+지정 연도는 유산이 발견되거나 알려진 해가 아니라 법으로 지정된 해입니다. 1962–1963년에는 문화재보호법에 따른 지정이 몰려 있습니다.	The year of designation is not the year the heritage was found or became known; it is the year it was designated by law. Many designations under the Cultural Heritage Protection Act are concentrated in 1962–1963.
+지정이 해제된 유산은 자료에 없어 옛해의 계산에도 빠져 있습니다. 지형과 하천은 모든 해에 지금 자료를 씁니다.	Heritage whose designation was cancelled is not in the data, so it is also left out of the calculations for past years. Present-day terrain and river data are used for every year.
+시가지는 위성영상으로 추정한 값이며 1985년부터 2015년까지만 있습니다. 옛 영상이 적은 때에는 품질이 낮을 수 있습니다. 표시가 없는 곳이 개발되지 않은 땅이라는 뜻은 아닙니다.	Built-up areas are estimates from satellite images and cover only 1985 to 2015. Quality may be low for times with few old images. A place with no mark is not necessarily land that has not been developed.
+이 높이는 땅만이 아니라 나무와 건물의 높이를 포함한 표면입니다. 산림과 도심에서 실제 지면보다 높게 보입니다.	These heights describe a surface that includes trees and buildings, not only the ground. Forests and town centers look higher than the actual ground.
+자료가 덮지 않은 곳(경주시에서 약 5km 밖)은 0m로 평평하게 보입니다.	Places not covered by the data (more than about 5 km outside Gyeongju) appear flat at 0 m.

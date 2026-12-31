@@ -142,6 +142,7 @@ describe("다른 화면 메뉴: 보이는 화면", () => {
     await openMenu(statuses({ graph: "available", oldmap: "broken", georef: "available", timeline: "missing" }));
 
     expect(names()).toEqual([
+      "개발 대안 비교",
       "유산의 관계 찾아보기",
       "옛 지도에서 읽은 땅 쓰임",
       "옛 지도 위치 맞춤 (시험판)",
@@ -149,10 +150,11 @@ describe("다른 화면 메뉴: 보이는 화면", () => {
     ]);
   });
 
-  it("모두 있으면 아홉 줄이고 3D 지형은 화면이 아니라서 없다", async () => {
+  it("모두 있으면 열 줄이고 3D 지형은 화면이 아니라서 없다", async () => {
     await openMenu(statuses({}, "available"));
 
     expect(names()).toEqual([
+      "개발 대안 비교",
       "연도별 변화",
       "문헌 찾기",
       "유산의 관계 찾아보기",
@@ -165,10 +167,10 @@ describe("다른 화면 메뉴: 보이는 화면", () => {
     ]);
   });
 
-  it("결과가 하나도 없으면 자료 품질만 있다", async () => {
+  it("결과가 하나도 없으면 언제나 보이는 두 화면만 있다", async () => {
     await openMenu();
 
-    expect(names()).toEqual(["자료 품질과 이용 조건"]);
+    expect(names()).toEqual(["개발 대안 비교", "자료 품질과 이용 조건"]);
   });
 
   it.each([
@@ -182,7 +184,7 @@ describe("다른 화면 메뉴: 보이는 화면", () => {
     await act(async () => undefined);
     await user.click(button());
 
-    expect(names()).toEqual(["자료 품질과 이용 조건"]);
+    expect(names()).toEqual(["개발 대안 비교", "자료 품질과 이용 조건"]);
   });
 
   it("답을 받기 전에 열어도 자료 품질은 있고, 받으면 나머지가 더해진다", async () => {
@@ -191,10 +193,10 @@ describe("다른 화면 메뉴: 보이는 화면", () => {
     const user = userEvent.setup();
     render(<ScreensMenu align="start" />);
     await user.click(button());
-    expect(names()).toEqual(["자료 품질과 이용 조건"]);
+    expect(names()).toEqual(["개발 대안 비교", "자료 품질과 이용 조건"]);
 
     await act(async () => finish(jsonResponse(statuses({ graph: "available" }))));
-    await waitFor(() => expect(names()).toEqual(["유산의 관계 찾아보기", "자료 품질과 이용 조건"]));
+    await waitFor(() => expect(names()).toEqual(["개발 대안 비교", "유산의 관계 찾아보기", "자료 품질과 이용 조건"]));
   });
 });
 
@@ -275,10 +277,12 @@ describe("다른 화면 메뉴: 닫기와 자판", () => {
 
   it("Tab으로 마지막 항목을 지나 메뉴 밖으로 나가면 닫힌다. 안에서 옮길 때는 열린 채다", async () => {
     const { user } = await openMenu(statuses({ graph: "available" }));
-    const [first, last] = within(menu()).getAllByRole("link");
+    const [first, second, last] = within(menu()).getAllByRole("link");
 
     await user.tab();
     expect(first).toHaveFocus();
+    await user.tab();
+    expect(second).toHaveFocus();
     await user.tab();
     expect(last).toHaveFocus();
     expect(menu()).toBeVisible();
