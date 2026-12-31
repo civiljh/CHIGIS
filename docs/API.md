@@ -5,7 +5,7 @@
 
 ## 1. 공통 규칙
 
-- 좌표는 EPSG:4326이고 **경도, 위도** 순서다. 길이는 m, 면적은 ㎡다.
+- 좌표는 EPSG:4326이고 **경도, 위도** 순서다. 길이는 m, 면적은 ㎡다. 자세한 것은 [좌표계](#좌표계)에 있다.
 - 점수는 0–100이고 소수 첫째 자리까지 준다. 둘째 자리 아래는 **버린다.** 반올림하면 84.96점이 "85.0 보통"으로 보여 등급과 어긋난다. 면적과 거리는 반올림한다.
 - 값이 없으면 키를 빼지 않고 `null`을 준다. `null`이 될 수 있는 항목은 [이 장 끝의 표](#null이-될-수-있는-항목)에 있는 것뿐이다.
 - 등급은 1(매우 낮음)부터 5(매우 높음)까지다. 경계값은 위 등급에 속한다.
@@ -25,7 +25,22 @@
 | 416 | `range_not_satisfiable` | 지도 파일 밖을 가리키거나 형식이 틀린 범위 요청 |
 | 422 | `validation_error` | 요청 형식 오류(경도 ±180, 위도 ±90 밖의 값 포함). `details`는 앞의 100개까지만 적는다 |
 | 429 | `too_many_requests` | 이미 `CHIGIS_MAX_CALCULATIONS`(기본 2)건을 계산하고 있음. `zones/analyze`와 `georef/fit`을 합쳐 센다. 기다리지 않고 바로 답하며 `Retry-After: 5`가 붙는다 |
-| 503 | `data_not_ready` | 분석 결과를 아직 만들지 않음. `meta`는 모델 비교 결과(`model_comparison.json`)를 읽을 수 없을 때도, `history-map`은 과거 지도 파일이 깨졌을 때도, `georef`·`graph`·`oldmap`·`embedding`은 그 결과 파일을 쓸 수 없을 때도 이 코드를 쓰며, 안내 문구가 다르다 |
+| 503 | `data_not_ready` | 분석 결과를 아직 만들지 않음. `meta`는 모델 비교 결과(`model_comparison.json`)를 읽을 수 없을 때도, `history-map`은 과거 지도 파일이 깨졌을 때도, [10장](#10-후속-기능의-결과)의 결과 주소와 그 타일은 결과 파일을 쓸 수 없을 때도 이 코드를 쓰며, 안내 문구가 다르다 |
+
+### 좌표계
+
+| 어디 | 좌표계 | 적는 법 |
+|---|---|---|
+| 요청과 응답의 좌표(`lon`·`lat`, `geometry`, `polygon`, `center`, `bounds`) | EPSG:4326 | 도. 경도, 위도 순서 |
+| 면적과 거리(`_m2`, `_m`으로 끝나는 값) | EPSG:5179에서 계산 | ㎡, m |
+| 격자 ID, 격자 타일의 `e`·`n` | EPSG:5179 | 격자 왼쪽 아래의 m 좌표(타일은 100으로 나눈 값) |
+| 참고 레이어(GeoJSON), 구역 파일 | EPSG:4326(RFC 7946) | 도. 경도, 위도 순서 |
+| 벡터 타일과 그림 타일 | EPSG:3857 | 화면에 그릴 때만 쓴다. 이 좌표로 면적이나 거리를 재지 않는다 |
+| 옛 지도의 화소(`pixel`) | 원본 도엽 | 좌표계가 아니라 그림의 자리다 |
+
+- 요청에는 좌표계를 적는 칸이 없다. 언제나 경위도로 읽고, 좌표계를 짐작해 바꾸지 않는다. `geometry`에 `crs`를 넣거나 m 단위 좌표를 보내면 422 `validation_error`다.
+- 구역의 면적과 겹침은 서버가 경위도의 변을 잘게 나눈 뒤 EPSG:5179로 바꿔 계산한다. 화면이 그리는 동안 보여 주는 면적은 참고용이다.
+- 100m 격자는 **계산하는 단위**이지 자료나 결과의 위치가 100m까지 맞는다는 뜻이 아니다. 자료마다 알려진 위치 오차는 [데이터 카탈로그](DATA_CATALOG.md)와 `datasets`의 `position_error`에 있다.
 
 ### 서버 설정
 
@@ -36,6 +51,9 @@
 | `CHIGIS_MAX_BODY_KB` | 512 | 요청 본문의 크기 한도(KB, 1 이상). 길이를 알리지 않고 보내면(chunked) 받은 바이트를 센다 |
 | `CHIGIS_MAX_CALCULATIONS` | 2 | 동시에 도는 계산의 수(1 이상) |
 | `CHIGIS_PRELOAD` | `false` | `true`면 요청을 받기 전에 분석 결과와 주소 색인을 읽는다. 읽지 못해도 서버는 켜진다. `false`면 처음 필요할 때 읽는다 |
+| `CHIGIS_WORKFLOW_DB` | 비움 | 검토 업무 기록을 담을 데이터베이스 파일. 비우면 업무 흐름 기능이 꺼진다. 상대 경로는 서버를 실행한 폴더가 기준이다 |
+| `CHIGIS_DATABASE_URL` | 비움 | PostgreSQL 접속 주소. 지식 그래프를 PostGIS로 만들 때와 문헌 검색을 pgvector로 할 때 쓴다. 비밀번호가 들어가며 로그와 오류 문장에 드러내지 않는다 |
+| `CHIGIS_LITERATURE_PGVECTOR` | `false` | `true`이고 `CHIGIS_DATABASE_URL`이 있으면 문헌 검색을 데이터베이스로 한다 |
 
 ### `null`이 될 수 있는 항목
 
@@ -56,9 +74,11 @@
 | `zones` | `impact.conditions`의 면적·층수·깊이 5개 | 입력하지 않음 |
 | `zones` | `impact.excavation_volume_m3` | 굴착 깊이를 입력하지 않음 |
 | `zones` | `impact.avoidable_by_layout` | '높음' 이상 구간이 없음 |
-| `datasets` | `source_url`, `license`, `attribution`, `valid_time`, `crs`, `geometry_type`, `spatial_resolution`, `notes` | 카탈로그에 적지 않음(모르는 값) |
+| `datasets` | `source_url`, `license`, `attribution`, `valid_time`, `crs`, `geometry_type`, `spatial_resolution`, `position_error`, `notes` | 카탈로그에 적지 않음(모르는 값) |
+| `datasets` | `processing_crs` | 좌표를 쓰지 않는 자료 |
+| `datasets` | `exclusion_reason` | 계산에 쓰는 자료(`in_analysis`가 `true`) |
 | `datasets` | `retrieved_at`, `record_count`, `quality`, `problem` | [5장](#5-get-apiv1datasets) 참고 |
-| `georef`, `graph`, `oldmap`, `embedding` | `result` | 결과를 아직 만들지 않음([10장](#10-후속-기능의-결과)) |
+| `georef`, `graph`, `oldmap`, `embedding`, `timeline`, `terrain`, `literature`, `laws`, `runs` | `result` | 결과를 아직 만들지 않음([10장](#10-후속-기능의-결과)) |
 | `addresses` | `result`, `result.official`, `result.places[].within_m`, `result.sources[].valid_time` | 주소 자료를 만들지 않음, 공식 파일을 쓰지 않음, 거리를 밝히지 않는 근거, 기준일을 모름([11장](#11-주소로-위치-찾기)) |
 | `addresses/search` | `query`, `query.number`, `matches[].matched_lot`, `matches[].building_name`, `matches[].place`의 `lon`·`lat`·`within_m`·`area_name` | [11장](#11-주소로-위치-찾기)의 설명대로 |
 
@@ -269,7 +289,7 @@ HTTP 범위 요청(206)을 지원한다.
 
 ## 5. `GET /api/v1/datasets`
 
-카탈로그(`data/catalog/datasets.json`)에 등록된 모든 데이터셋과 수집 상태. 자료의 뜻과 한계는 [데이터 카탈로그](DATA_CATALOG.md)에 있다. 아직 받지 않은 데이터셋도 목록에 나오며 오류가 아니다. 원본 폴더(`data/raw`)가 아예 없는 서버는 `python -m chigis.catalog.export`로 만든 `data/catalog/status.json`에서 수집 상태(`fetched`, `retrieved_at`, `record_count`, `quality`, `problem`)를 읽는다.
+카탈로그(`data/catalog/datasets.json`)에 등록된 모든 데이터셋과 수집 상태. 자료의 뜻과 한계는 [데이터 카탈로그](DATA_CATALOG.md)에 있다. 아직 받지 않은 데이터셋도 목록에 나오며 오류가 아니다. 원본 폴더(`data/raw`)가 아예 없는 서버는 `python -m chigis.catalog.export`로 만든 `data/catalog/status.json`에서 수집 상태(`fetched`, `retrieved_at`, `record_count`, `quality`, `problem`)를 읽는다. 이 파일에서는 `dataset_id`와 이 다섯 칸만 읽고 다른 키는 보지 않는다. 그래서 설명 칸이 늘기 전에 만든 파일도 그대로 읽힌다. 설명은 언제나 지금의 `datasets.json`에서 온다. 이 변경 전의 서버 코드는 새 칸이 든 파일을 읽지 못하므로 서버에는 코드를 먼저(또는 함께) 올린다.
 
 ```json
 {
@@ -283,7 +303,11 @@ HTTP 범위 요청(206)을 지원한다.
       "attribution": ["출처: 국가유산청"],
       "valid_time": null, "crs": "EPSG:5179",
       "geometry_type": "Polygon, MultiPolygon", "record_unit": "건", "spatial_resolution": null,
-      "data_status": "real", "sensitive_level": "public", "notes": "…",
+      "data_status": "real", "sensitive_level": "public",
+      "spatial_extent": "경주시에 있는 지정·등록 유산 전체", "processing_crs": "EPSG:5179",
+      "processing": "레이어 6개를 하나로 합쳤다. 원본이 EPSG:5179라 좌표는 바꾸지 않았다.",
+      "position_error": null, "in_analysis": true,
+      "purpose": "…", "exclusion_reason": null, "notes": "…",
       "fetched": true, "retrieved_at": "2026-12-20T07:03:49Z", "record_count": 309,
       "quality": {
         "checks": [{ "check_id": "area_consistency", "status": "warn", "value": 54, "expected": "차이 10% 이하", "message": "…", "items": ["…"] }],
@@ -297,6 +321,9 @@ HTTP 범위 요청(206)을 지원한다.
 
 - `license_status`: `confirmed`(이용 조건 확인), `unconfirmed`(확인하지 못함). 확인하지 못한 자료는 화면에도 그렇게 표시한다.
 - `data_status`: `real`, `simulated`, `experimental`, `unknown`. `sensitive_level`: `public`, `restricted`.
+- `crs`는 원본의 좌표계, `processing_crs`는 계산하거나 그릴 때의 좌표계다. `crs`는 좌표계가 알려지지 않았거나 좌표가 없을 때, `processing_crs`는 좌표를 쓰지 않을 때 `null`이다.
+- `in_analysis`는 위험도·신뢰도·불확실성 계산에 쓰는지다. `false`이면 `exclusion_reason`에 쓰지 않은 까닭이 있고, `true`이면 `null`이다. 목록과 실제 계산의 입력이 다르면 시험이 실패한다.
+- `position_error`는 제공 기관이 밝혔거나 이 프로젝트가 잰 위치 오차다. `null`은 오차가 없다는 뜻이 아니라 **모른다**는 뜻이다.
 - `fetched`가 `false`이면 `retrieved_at`, `record_count`, `quality`는 `null`이다.
 - `record_unit`은 `record_count`의 단위다. 경계·속성·하천은 `건`, 표고와 토지피복은 `화소`, 과거 지도는 `장`이다. 카탈로그에 적은 값이라 받기 전에도 있다.
 - `quality.summary`는 검사 결과별 건수이며 점수가 아니다. `items`는 문제가 된 항목이고 50개까지만 준다. 더 있으면 마지막에 "… 외 N건" 한 줄을 덧붙인다. `value`와 `expected`는 검사마다 문장, 숫자, 객체, `null` 가운데 하나다.
@@ -485,7 +512,7 @@ HTTP 범위 요청(206)을 지원한다.
 
 ## 10. 후속 기능의 결과
 
-기획서 3.3의 네 기능([ADR-0008](DECISIONS/0008-follow-up-features.md))은 저마다 명령 하나가 결과 파일 하나를 만들고, 서버는 그 파일을 읽어 준다. **위험도·신뢰도·불확실성 계산에는 쓰지 않는다.**
+아래 표의 기능([ADR-0008](DECISIONS/0008-follow-up-features.md), [ADR-0018](DECISIONS/0018-remaining-follow-up-features.md))은 저마다 명령 하나가 결과 파일 하나를 만들고, 서버는 그 파일을 읽어 준다. **위험도·신뢰도·불확실성 계산에는 쓰지 않는다.**
 
 | 주소 | 내용 | 결과 파일 |
 |---|---|---|
@@ -493,6 +520,11 @@ HTTP 범위 요청(206)을 지원한다.
 | `GET /api/v1/graph` | 유산의 공간 관계와 역사 지식 그래프 | `data/graph/graph.json` |
 | `GET /api/v1/oldmap` | 옛 지도의 탐지·분할과 변화 비교 | `data/oldmap/oldmap.json` |
 | `GET /api/v1/embedding` | 위성 임베딩 전이학습 비교 | `data/embedding/embedding.json` |
+| `GET /api/v1/timeline` | 연도별 변화. 타일은 `/tiles/timeline.pmtiles` | `data/timeline/timeline.json` |
+| `GET /api/v1/terrain` | 3D 지형. 타일은 `/tiles/terrain.pmtiles` | `data/terrain/terrain.json` |
+| `GET /api/v1/literature` | 문헌 검색 | `data/literature/literature.json` |
+| `GET /api/v1/laws` | 법령·고시 변경과 규제 공간정보 | `data/laws/laws.json` |
+| `GET /api/v1/runs` | 분석 기록(명령은 `python -m chigis.ops`) | `data/runs/runs.json` |
 
 ```json
 { "available": false, "result": null }
@@ -502,24 +534,27 @@ HTTP 범위 요청(206)을 지원한다.
 - 결과 파일이 없으면 오류가 아니라 200과 `available: false`다. 화면은 이때 그 기능을 보이지 않는다.
 - 결과 파일이 있으면 `available: true`이고 `result`는 파일의 문서다. 모르는 항목이 있거나 형식이 다르면 503 `data_not_ready`이며, 안내 문구에 다시 실행할 명령(`python -m chigis.<이름>`)을 적는다. 원인은 서버 로그에 남기고 서버의 파일 경로는 응답과 로그에 적지 않는다.
 - 각 기능의 항목은 그 기능을 만들 때 이 장에 적는다. 결과를 만드는 명령이 아직 없는 기능은 언제나 `available: false`다.
+- `timeline`, `terrain`, `literature`, `laws`, `runs`의 `result`에는 지금 `schema_version`(1)과 `created_at`만 있고, `timeline`과 `terrain`에는 `tiles`(`size_bytes`, `sha256`)가 더 있다. 결과가 없으면 두 타일 주소는 404, 타일이 문서에 적힌 크기·SHA-256과 다르면 503이다.
 
 ### `GET /api/v1/features`
 
-네 기능의 결과가 있는지만 알린다. 화면은 이 답으로 그 기능의 링크를 보이거나 숨긴다.
+아래 키의 기능이 있는지만 알린다. 화면은 이 답으로 그 기능의 링크를 보이거나 숨긴다. 개발 대안은 요청할 때 계산하므로 여기에 없다.
 
 ```json
-{ "georef": "available", "graph": "missing", "oldmap": "missing", "embedding": "broken" }
+{ "georef": "available", "graph": "missing", "oldmap": "missing", "embedding": "broken",
+  "timeline": "missing", "terrain": "missing", "literature": "missing", "laws": "missing",
+  "runs": "missing", "workflow": "missing" }
 ```
 
 | 값 | 뜻 |
 |---|---|
-| `available` | 결과 파일을 읽었다 |
-| `missing` | 결과 파일이 없다 |
-| `broken` | 파일은 있지만 쓸 수 없다(그 기능의 주소는 503) |
+| `available` | 결과 파일을 읽었다(`workflow`는 `CHIGIS_WORKFLOW_DB`를 주었다) |
+| `missing` | 결과 파일이 없다(`workflow`는 설정을 주지 않았다) |
+| `broken` | 파일은 있지만 쓸 수 없다(그 기능의 주소는 503). `workflow`에는 나오지 않는다 |
 
 - 결과가 없거나 깨져도 200이다. 하나가 깨져도 나머지는 그대로 답한다.
 - 분석 결과(`data/build`)가 없어도 응답한다.
-- 결과 문서(JSON)만 본다. `georef`의 타일이 깨진 것은 여기에 드러나지 않고 `/tiles/georef.pmtiles`가 503으로 답한다.
+- 결과 문서(JSON)만 본다. `georef`·`oldmap`·`timeline`·`terrain`의 타일이 깨진 것은 여기에 드러나지 않고 타일 주소가 503으로 답한다. `workflow`는 파일을 열어 보지 않는다.
 - 응답에 서버의 파일 경로나 원인을 넣지 않는다. 원인은 서버 로그에 남는다.
 
 ### `GET /api/v1/georef`의 `result`

@@ -66,8 +66,9 @@ export function nearestText(nearestSiteM: number): string {
   return nearestSiteM === 0 ? messages.overlaps : messages.nearest(formatDistance(nearestSiteM));
 }
 
-export function hasFarWarning(cell: CellDetail): boolean {
-  return cell.warnings.some((warning) => warning.code === "far_from_known_sites");
+/** 3km 안에 지정·보호구역이 없다는 서버의 경고가 있는가. 격자와 구역의 응답에 같이 쓴다. */
+export function hasFarWarning({ warnings }: Pick<CellDetail, "warnings">): boolean {
+  return warnings.some((warning) => warning.code === "far_from_known_sites");
 }
 
 /** 환경 유사도를 쓰는 유형인가(표본이 적은 유형은 쓰지 않는다). */

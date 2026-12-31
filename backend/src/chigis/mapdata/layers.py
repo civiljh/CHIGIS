@@ -38,7 +38,7 @@ def _collection(features: Iterable[Mapping[str, Any]]) -> bytes:
 
 
 def boundary_geojson(city: BaseGeometry) -> bytes:
-    """경주시 경계선. 조각의 바깥 고리와 구멍을 모두 선으로 담는다."""
+    """도시 경계선. 조각의 바깥 고리와 구멍을 모두 선으로 담는다."""
     lines = [
         LineString(ring.coords)
         for part in shapely.get_parts(city)

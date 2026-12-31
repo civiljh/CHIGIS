@@ -25,7 +25,6 @@ export const graphEn: Shape<typeof graphKo> = {
     "Links heritage through the people, temples and texts named in Korea Heritage Service descriptions, and through the distances between designated areas and protection zones.",
     "A line means that a name appears or that places are near. It does not prove a historical relationship or the same period.",
   ],
-  infoLink: "Explore heritage connections",
   openLink: "Explore connections",
   loading: "Loading.",
   failed: "Could not load the connection data.",

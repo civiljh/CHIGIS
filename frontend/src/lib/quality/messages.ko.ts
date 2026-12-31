@@ -63,15 +63,23 @@ export const qualityKo = {
     heading: "자료마다 자세히",
     toggle: "자세한 내용",
     rows: {
+      use: "쓰임",
+      exclusion: "쓰지 않은 까닭",
+      extent: "덮는 범위",
       crs: "좌표계",
+      processingCrs: "처리할 때의 좌표계",
+      processing: "처리 과정",
       geometry: "기하 유형",
       resolution: "해상도",
+      positionError: "위치 오차",
       status: "자료 상태",
       license: "이용 조건 원문",
       attribution: "출처 표기",
       notes: "주의 사항",
       source: "출처 링크",
     },
+    /** 좌표를 쓰지 않아 처리할 때의 좌표계가 없는 자료 */
+    noCoordinates: "좌표를 쓰지 않음",
     status,
   },
   checks: {

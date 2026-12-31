@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/button";
 import { HeritageRelationLink, isFirstOfCode } from "@/components/graph/relation-link";
-import { ExternalLink, LevelBar, Section } from "@/components/ui";
+import { ExternalLink, LevelBar, LimitedEvidenceTag, Section } from "@/components/ui";
 import type {
   ClassShare,
   HeritageRef,
@@ -12,6 +12,7 @@ import type {
   ZonePart,
   ZoneSurroundings,
 } from "@/lib/api";
+import { hasFarWarning } from "@/lib/cell-evidence/sentences";
 import { formatArea, formatCount, formatDate, formatDateTime, formatDistance, formatPercent, formatScore } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n/language";
 import { mixedText } from "@/lib/i18n/mixed-text";
@@ -110,10 +111,24 @@ function ZoneSection({ zone }: { zone: ZoneAnalysis["zone"] }) {
   );
 }
 
-function RiskSection({ inside, onOpenCell }: { inside: ZonePart; onOpenCell: (cellId: string) => void }) {
+function RiskSection({
+  inside,
+  far,
+  onOpenCell,
+}: {
+  inside: ZonePart;
+  /** 알려진 유산이 가까이 없는 구역인가 */
+  far: boolean;
+  onOpenCell: (cellId: string) => void;
+}) {
   const { risk, environment } = inside;
   return (
     <Section heading={messages.riskHeading}>
+      {far ? (
+        <p className="m-0 mb-1">
+          <LimitedEvidenceTag />
+        </p>
+      ) : null}
       <LevelBar metric="risk" shares={risk.classes} label={messages.riskBar} />
       <DataTable
         serverTitles
@@ -478,7 +493,7 @@ export function ResultDetails({
   return (
     <>
       <ZoneSection zone={analysis.zone} />
-      <RiskSection inside={inside} onOpenCell={onOpenCell} />
+      <RiskSection inside={inside} far={hasFarWarning(analysis)} onOpenCell={onOpenCell} />
       <ReliabilitySection
         metric="confidence"
         heading={messages.confidenceHeading}

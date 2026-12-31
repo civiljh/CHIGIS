@@ -1,0 +1,216 @@
+# 문헌 검색의 이름표. 질문에 든 이름을 다른 언어의 표기로 넓히고, 글에 나온 유산을 잇는 데 쓴다.
+# 칸: 종류 | 한국어 이름(첫째가 대표) | 영어 표기(첫째가 대표, 로마자 표기법이 다른 것도 적는다) | 유산 코드
+# 종류: heritage(지정 유산이나 그 유적), place(곳), person(사람), work(책), subject(보통 낱말)
+# 칸은 탭으로, 한 칸 안의 여러 값은 `|`로 나눈다. 부호와 대소문자는 찾을 때 지운다(Kyŏngju = kyongju).
+heritage	첨성대	Cheomseongdae|Ch’ŏmsŏngdae|Chomsongdae	11000031000000037
+heritage	석굴암|석불사	Seokguram|Sŏkkuram|Sokkuram|Seokbulsa|Sŏkpulsa	11000024000000037
+heritage	불국사	Bulguksa|Pulguksa	13000502000000037
+heritage	다보탑	Dabotap|Tabotap|Tabot’ap|Pagoda of Many Treasures	11000020000000037
+heritage	석가탑|불국사 삼층석탑|무영탑	Seokgatap|Sŏkkat’ap|Shakyamuni Pagoda|Sakyamuni Pagoda	11000021000000037
+heritage	청운교|백운교	Cheongungyo|Baegungyo|Ch’ŏngun’gyo|Paegun’gyo	11000023000000037
+heritage	연화교|칠보교	Yeonhwagyo|Chilbogyo	11000022000000037
+heritage	불국사 대웅전	Daeungjeon Hall of Bulguksa	12001744000000037
+heritage	성덕대왕신종|에밀레종|봉덕사종	Bell of King Seongdeok|King Seongdeok Bell|Divine Bell of King Seongdeok|Sacred Bell of Great King Seongdeok|Emille Bell|Emile Bell|Bongdeoksa Bell	11000029000000037
+heritage	황룡사|황룡사지|황룡사 구층목탑	Hwangnyongsa|Hwangryongsa|Hwangnyong Temple	13000006000000037
+heritage	분황사|분황사지	Bunhwangsa|Punhwangsa	13000548000000037|11000030000000037
+heritage	분황사 모전석탑	Stone Brick Pagoda of Bunhwangsa	11000030000000037
+heritage	동궁과 월지|월지|안압지|임해전	Donggung Palace|Wolji|Wŏlji|Anapji|Imhaejeon	13000018000000037
+heritage	월성|반월성	Wolseong|Wŏlsŏng|Wolsong|Banwolseong|Panwolseong|Half Moon Palace	13000016000000037
+heritage	대릉원	Daereungwon|Taerŭngwŏn|Tumuli Park	13000512000000037
+heritage	천마총	Cheonmachong|Ch’ŏnmach’ong|Tomb of the Heavenly Horse|Heavenly Horse Tomb	13000512000000037
+heritage	황남대총	Hwangnam Daechong|Hwangnamdaechong|Hwangnam Taech’ong|Great Tomb at Hwangnam|Great Tomb of Hwangnam	13000512000000037
+heritage	금관총	Geumgwanchong|Kŭmgwanch’ong|Gold Crown Tomb	13000512000000037
+heritage	계림로 보검|계림로	Gyerim-ro Dagger|Gold Dagger and Sheath|Gyerim-ro	12000635000000037
+heritage	계림	Gyerim Forest|Kyerim Forest	13000019000000037
+heritage	남산|경주 남산	Namsan|Mount Namsan|Mt. Namsan	13000311000000037
+heritage	칠불암	Chilburam|Ch’ilburam	11000312000000037
+heritage	신선암	Sinseonam|Sinsŏnam	12000199000000037
+heritage	용장사|용장사지	Yongjangsa	12000186000000037|12000187000000037|12000913000000037
+heritage	삼릉|배동 삼릉	Samneung|Samnŭng	13000219000000037
+heritage	삼릉계|삼릉계곡	Samneung Valley|Samnŭng Valley|Samneunggye	12000666000000037|21000019000000037|21000021000000037|21000158000000037|21000159000000037
+heritage	불곡|부처골|감실부처	Bulgok|Pulgok|Buddha Valley	12000198000000037
+heritage	탑곡	Tapgok|T’apkok|Pagoda Valley	12000201000000037
+heritage	미륵곡|보리사	Mireukgok|Borisa|Porisa	12000136000000037|21000193000000037
+heritage	장창곡	Jangchanggok|Changch’anggok	12002071000000037
+heritage	선도산|서악동 마애여래삼존입상	Seondosan|Sŏndosan|Mount Seondo	12000062000000037
+heritage	천룡사|천룡사지	Cheollyongsa|Ch’ŏllyongsa	12001188000000037
+heritage	창림사|창림사지	Changnimsa|Ch’angnimsa	12001867000000037
+heritage	망덕사|망덕사지	Mangdeoksa|Mangdŏksa	13000007000000037
+heritage	사천왕사|사천왕사지	Sacheonwangsa|Sach’ŏnwangsa|Four Heavenly Kings Temple	13000008000000037
+heritage	감은사|감은사지	Gameunsa|Kamŭnsa	13000031000000037|11000112000000037
+heritage	감산사|감산사지	Gamsansa|Kamsansa	31000095000000037|21000318000000037
+heritage	고선사|고선사지	Goseonsa|Kosŏnsa	11000038000000037
+heritage	황복사|황복사지	Hwangboksa	11000037000000037
+heritage	보문사|보문사지	Bomunsa|Pomunsa	13000390000000037
+heritage	흥륜사|흥륜사지	Heungnyunsa|Hŭngnyunsa	13000015000000037
+heritage	백률사	Baengnyulsa|Paengnyulsa	11000028000000037|31000004000000037
+heritage	굴불사|굴불사지	Gulbulsa|Kulbulsa	12000121000000037
+heritage	골굴사|골굴암	Golgulsa|Golguram|Kolgulsa|Kolguram	12000581000000037
+heritage	기림사	Girimsa|Kirimsa	12000833000000037
+heritage	원원사|원원사지	Wonwonsa|Wŏnwŏnsa	13000046000000037|12001429000000037
+heritage	장항리	Janghang-ri|Janghangri|Changhang-ri	13000045000000037|11000236000000037
+heritage	정혜사|정혜사지	Jeonghyesa|Chŏnghyesa	11000040000000037
+heritage	나원리	Nawon-ri|Nawŏn-ri	11000039000000037
+heritage	천관사|천관사지	Cheongwansa|Ch’ŏn’gwansa	13000340000000037
+heritage	단석산|신선사	Danseoksan|Tansŏksan|Sinseonsa	11000199000000037
+heritage	낭산	Nangsan	13000163000000037
+heritage	능지탑	Neungjitap|Nŭngjit’ap	23000034000000037
+heritage	문무대왕릉|대왕암|문무왕릉	Tomb of King Munmu|Daewangam|Taewangam|Underwater Tomb	13000158000000037
+heritage	이견대	Igyeondae|Igyŏndae	13000159000000037
+heritage	괘릉|원성왕릉	Gwaereung|Kwaerŭng|Tomb of King Wonseong	13000026000000037
+heritage	무열왕릉	Tomb of King Muyeol|King Muyeol’s Tomb	13000020000000037
+heritage	태종무열왕릉비|무열왕릉비	Stele of King Muyeol|Monument of King Muyeol	11000025000000037
+heritage	김유신묘|김유신 장군묘	Tomb of Kim Yu-sin|Tomb of General Kim Yu-sin|Kim Yusin’s Tomb	13000021000000037
+heritage	선덕여왕릉	Tomb of Queen Seondeok	13000182000000037
+heritage	오릉	Oreung|Orŭng|Five Tombs|Five Royal Tombs	13000172000000037
+heritage	구정동 방형분	Gujeong-dong Square Tomb|Gujeong-dong	13000027000000037
+heritage	미추왕릉	Tomb of King Michu	13000175000000037
+heritage	포석정|포석정지	Poseokjeong|P’osŏkchŏng|Posokchong	13000001000000037
+heritage	나정	Najeong|Najŏng	13000245000000037
+heritage	재매정	Jaemaejeong|Chaemaejŏng	13000246000000037
+heritage	서출지	Seochulji|Sŏch’ulchi	13000138000000037
+heritage	월정교|춘양교|일정교	Woljeonggyo|Wŏlchŏnggyo|Chunyanggyo|Iljeonggyo	13000457000000037
+heritage	석빙고	Seokbinggo|Sŏkpinggo|Stone Ice Storage|Stone Ice House	12000066000000037
+heritage	전랑지|성동동 전랑지	Jeollangji|Seongdong-dong Palace Site	13000088000000037
+heritage	구황동 원지	Guhwang-dong Garden Pond|Guhwang-dong	13000549000000037
+heritage	용강동 원지	Yonggang-dong Garden Pond	13000419000000037
+heritage	명활성|명활산성	Myeonghwalseong|Myŏnghwalsŏng|Myeonghwal Fortress	13000047000000037
+heritage	남산신성	Namsansinseong|Namsan New Fortress|Namsan Sinsŏng	13000022000000037
+heritage	부산성	Busanseong|Pusansŏng	13000025000000037
+heritage	관문성	Gwanmunseong|Kwanmunsŏng	13000048000000037
+heritage	경주읍성|읍성	Gyeongjueupseong|Gyeongju Town Wall|Gyeongju Eupseong	13000096000000037
+heritage	옥산서원	Oksanseowon|Oksan Seowon|Oksan Sŏwŏn	13000154000000037
+heritage	서악서원	Seoakseowon|Seoak Seowon	23000019000000037
+heritage	독락당	Dongnakdang|Tongnaktang	12000413000000037
+heritage	경주향교	Gyeongju Hyanggyo|Gyeongjuhyanggyo	21000191000000037
+heritage	양동마을|양동	Yangdong Village|Yangdong	18000189000000037
+heritage	최부자댁	House of Rich Man Choe|Choe Clan House	18000027000000037
+heritage	임신서기석	Imsin Seogiseok|Imsin Vow Stone|Imsin sŏgisŏk	12001411000000037
+heritage	중성리 신라비	Jungseong-ri|Chungsŏng-ri	11000318000000037
+heritage	얼굴무늬 수막새	Smiling Roof Tile|Smile of Silla|Roof-end Tile with Human Face	12002010000000037
+heritage	기마인물형 뿔잔|기마인물형 토기	Horse Rider-shaped Vessel|Warrior on Horseback|Mounted Warrior	11000275000000037
+heritage	토우장식 장경호|토우	Clay Figurines|Long-necked Jar with Clay Figurines|T’ou	11000195000000037
+heritage	석장동 암각화	Seokjang-dong Petroglyphs|Sŏkchang-dong	23000098000000037
+heritage	손곡동과 물천리 유적|손곡동	Songok-dong|Mulcheon-ri	13000430000000037
+heritage	무장사|무장사지	Mujangsa	12000126000000037|12000125000000037
+heritage	주상절리	Columnar Joints|Columnar Jointing	16000536000000037
+heritage	동경이|경주개	Donggyeongi|Donggyeong Dog	16000540000000037
+heritage	교동법주	Gyodong Beopju|Beopju	17000086000030037
+place	경주	Gyeongju|Kyŏngju|Kyongju
+place	서라벌|금성	Seorabeol|Sŏrabŏl|Geumseong|Kŭmsŏng
+place	토함산	Tohamsan|T’ohamsan|Mount Toham|Mt. Toham
+place	황남동	Hwangnam-dong
+heritage	쪽샘|황오리 고분군	Jjoksaem|Tchoksaem	13000512000000037
+heritage	서봉총	Seobongchong|Sŏbongch’ong	13000512000000037
+heritage	금령총	Geumnyeongchong|Kŭmnyŏngch’ong	13000512000000037
+heritage	봉황대	Bonghwangdae|Ponghwangdae	13000512000000037
+place	북천|알천	Bukcheon|Alcheon|Pukch’ŏn|Alch’ŏn
+place	남천|문천	Namcheon|Muncheon|Namch’ŏn
+place	인왕동	Inwang-dong
+place	형산강|서천	Hyeongsan River|Hyeongsangang|Seocheon
+place	감포	Gampo|Kamp’o
+place	영묘사	Yeongmyosa|Yŏngmyosa
+place	봉덕사	Bongdeoksa|Pongdŏksa
+place	양산단층	Yangsan Fault
+place	울산단층	Ulsan Fault
+person	김대성	Kim Dae-seong|Kim Daeseong|Kim Taesŏng
+person	김유신	Kim Yu-sin|Kim Yusin
+person	선덕여왕	Queen Seondeok|Queen Sŏndŏk
+person	진흥왕	King Jinheung|King Chinhŭng
+person	법흥왕	King Beopheung|King Pŏphŭng
+person	문무왕	King Munmu
+person	신문왕	King Sinmun
+person	성덕왕	King Seongdeok|King Sŏngdŏk
+person	경덕왕	King Gyeongdeok|King Kyŏngdŏk
+person	무열왕|김춘추	King Muyeol|King Muyŏl|Kim Chunchu
+person	혁거세	Hyeokgeose|Hyŏkkŏse
+person	원효	Wonhyo|Wŏnhyo
+person	의상	Uisang|Ŭisang
+person	자장	Jajang|Chajang
+person	충담	Chungdam|Ch’ungdam
+person	이차돈	Ichadon|Ich’adon
+person	최치원	Choe Chiwon|Ch’oe Ch’iwŏn
+person	최제우	Choe Je-u|Ch’oe Cheu
+work	삼국유사	Samguk yusa|Memorabilia of the Three Kingdoms
+work	삼국사기	Samguk sagi|History of the Three Kingdoms
+subject	신라	Silla
+subject	통일신라	Unified Silla
+subject	고려	Goryeo|Koryŏ
+subject	조선	Joseon|Chosŏn
+subject	절터|사지|폐사지	temple site
+subject	사찰|절	temple
+subject	고분|무덤	tomb
+subject	왕릉	royal tomb
+subject	적석목곽분|돌무지덧널무덤	stone mounded tomb|wooden chamber tomb
+subject	돌방무덤|석실분	stone chamber tomb
+subject	고분군	burial mounds|tumuli
+subject	석탑|탑	pagoda
+subject	목탑	wooden pagoda
+subject	불상	Buddha statue|Buddha image
+subject	마애불	rock-carved Buddha|relief carving
+subject	석불	stone Buddha
+subject	미륵	Maitreya|Mirŭk
+subject	관음	Avalokiteśvara|Gwaneum|Kwanŭm
+subject	아미타	Amitābha|Amita
+subject	비로자나	Vairocana
+subject	약사여래|약사불	Bhaiṣajyaguru|Medicine Buddha
+subject	석가모니|석가여래	Śākyamuni
+subject	십일면관음	Eleven-headed Avalokiteśvara|Eleven-faced
+subject	사리|사리장엄	relics|reliquary
+subject	사천왕	Four Heavenly Kings
+subject	십이지|십이지신	twelve zodiac|zodiac animals
+subject	인왕|금강역사	guardian|vajra
+subject	밀교	esoteric Buddhism
+subject	화엄	Hwaeom|Hwaŏm|Huayan
+subject	정토	Pure Land
+subject	호국	state protection|protection of the state
+subject	금관	gold crown
+subject	유리	glass|glassware
+subject	유리구슬	glass beads
+subject	보검	dagger
+subject	금속|금	gold
+subject	토기	pottery|earthenware
+subject	기와	roof tile
+subject	비석	stele|stone monument
+subject	명문	inscription
+subject	목간	wooden tablet
+subject	종	bell
+subject	천문대|천문	astronomical observatory|astronomy
+subject	별자리	constellation|stars
+subject	풍수|풍수지리	geomancy|feng shui
+subject	산신	mountain god|mountain spirit
+subject	무속	shamanism
+subject	화랑	hwarang
+subject	골품|골품제	bone rank
+subject	순장	human sacrifice
+subject	유네스코	UNESCO
+subject	세계유산|세계문화유산	World Heritage
+subject	지진	earthquake
+subject	홍수	flood
+subject	지질|암석	geology|rock
+subject	화강암	granite
+subject	풍화	weathering
+subject	보존	conservation|preservation
+subject	복원	restoration|reconstruction
+subject	발굴|발굴조사	excavation
+subject	석조|석조문화유산	stone cultural heritage
+subject	지반	ground|foundation
+subject	구조|안전성	structure|stability
+subject	습기|결로	humidity|condensation
+subject	도시계획|왕경	urban planning|capital city
+subject	도로|길	road
+subject	정원|연못	garden|pond
+subject	해자	moat
+subject	경관	landscape
+subject	관광	tourism
+subject	주민	residents
+subject	한옥	hanok|traditional house
+subject	디지털|삼차원|3차원	digital|3D|three-dimensional
+subject	가상현실	virtual reality
+subject	비단길|실크로드	Silk Road
+subject	로마	Roman
+subject	불교	Buddhism|Buddhist
+subject	유교|서원	Confucian|Confucian academy
+subject	순례	pilgrimage
+subject	비례|황금비	proportion|ratio
+subject	건축	architecture

@@ -1,5 +1,6 @@
 import { Button } from "@/components/button";
 import { LanguageSwitch } from "@/components/language-switch";
+import { ScreensMenu } from "@/components/screens/screens-menu";
 import { useLanguage } from "@/lib/i18n/language";
 import { messages } from "@/lib/messages";
 import type { OpenPanels, PanelId } from "@/lib/panels";
@@ -37,19 +38,21 @@ function PanelToggle({ id, label, expanded, onToggle }: PanelToggleProps) {
 }
 
 export function Toolbar({ open, onToggle, onFitAll }: ToolbarProps) {
-  // 영어 부제는 길어서 768px 아래에서는 버튼을 밀어낸다. 그 폭에서만 감춘다.
-  const tagline = useLanguage() === "en" ? "md:inline" : "sm:inline";
+  // 부제는 버튼을 밀어내는 폭에서는 감춘다. 영어 부제가 더 길어 감추는 폭이 더 넓다.
+  const tagline = useLanguage() === "en" ? "min-[840px]:inline" : "md:inline";
   return (
-    <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line bg-surface-2 px-3 max-sm:gap-2 max-sm:px-2">
+    // 480px 이하에서 다른 화면 목록이 이 막대의 폭을 따라 열린다.
+    <header className="relative flex h-11 shrink-0 items-center gap-3 border-b border-line bg-surface-2 px-3 max-sm:gap-2 max-sm:px-2">
       <h1 className="flex min-w-0 items-baseline gap-3 whitespace-nowrap">
         <span className="text-base font-semibold">{messages.app.name}</span>
         <span className={`hidden text-[14px] text-ink-2 ${tagline}`}>{messages.app.tagline}</span>
       </h1>
       <div role="group" aria-label={messages.toolbar.label} className="ml-auto flex items-center gap-2 max-sm:gap-1">
+        <ScreensMenu align="start" />
         <PanelToggle id="layers" label={messages.toolbar.layers} expanded={open.layers} onToggle={onToggle} />
         <PanelToggle id="zone" label={zoneMessages.panel.title} expanded={open.zone} onToggle={onToggle} />
-        {/* 480px 아래에서는 언어 스위치의 자리를 낸다. 지도 위의 같은 단추는 남는다. */}
-        <Button className={`${NARROW} max-[480px]:hidden`} onClick={onFitAll}>
+        {/* 520px 아래에서는 다른 화면 단추와 언어 스위치의 자리를 낸다. 지도 위의 같은 단추는 남는다. */}
+        <Button className={`${NARROW} max-[520px]:hidden`} onClick={onFitAll}>
           {messages.toolbar.fitAll}
         </Button>
         <PanelToggle id="info" label={messages.toolbar.info} expanded={open.info} onToggle={onToggle} />

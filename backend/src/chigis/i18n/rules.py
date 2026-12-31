@@ -108,6 +108,12 @@ _DATASETS: Final[Rules] = {
     "datasets[].spatial_resolution": "text",
     "datasets[].valid_time": "text",
     "datasets[].crs": "text",
+    "datasets[].spatial_extent": "text",
+    "datasets[].processing_crs": "text",
+    "datasets[].processing": "text",
+    "datasets[].position_error": "text",
+    "datasets[].purpose": "text",
+    "datasets[].exclusion_reason": "text",
     "datasets[].problem": "text",
     "datasets[].quality.checks[]": "checks",
 }

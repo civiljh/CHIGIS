@@ -1,10 +1,9 @@
 "use client";
 
 /** `/oldmap/`: 1936년 지도에서 읽은 땅 쓰임과 변화. 결과가 없거나 받지 못하면 그렇게 알린다. */
-import Link from "next/link";
-import { LanguageSwitch } from "@/components/language-switch";
 import { LoadFailed } from "@/components/quality/load-failed";
 import { useDocumentTitle } from "@/components/report/use-document-title";
+import { ScreenHeader } from "@/components/screens/screen-header";
 import { Notice } from "@/components/ui";
 import { getOldmap } from "@/lib/api/oldmap";
 import { useLanguage } from "@/lib/i18n/language";
@@ -12,20 +11,6 @@ import { oldmapMessages as text } from "@/lib/oldmap/messages";
 import { useRequest } from "@/lib/quality/use-request";
 import type { LoadedMapLibre } from "./oldmap-map";
 import { OldmapWorkbench } from "./oldmap-workbench";
-
-function Header() {
-  return (
-    <header>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/" prefetch={false} className="inline-flex min-h-8 items-center text-ink underline underline-offset-2">
-          {text.back}
-        </Link>
-        <LanguageSwitch />
-      </div>
-      <h1 className="m-0 mt-1 text-[18px] font-semibold">{text.title}</h1>
-    </header>
-  );
-}
 
 interface OldmapScreenProps {
   /** 시험에서 지도 구성요소를 바꿔 넣는다. */
@@ -37,7 +22,7 @@ export function OldmapScreen({ loadMaplibre }: OldmapScreenProps) {
   useLanguage();
   useDocumentTitle(text.documentTitle);
   const { state, retry } = useRequest(getOldmap);
-  const header = <Header />;
+  const header = <ScreenHeader back={text.back} title={text.title} current="/oldmap/" />;
 
   if (state.status === "ready" && state.data.result) {
     return <OldmapWorkbench result={state.data.result} header={header} loadMaplibre={loadMaplibre} />;

@@ -3,9 +3,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from chigis import __version__
+from chigis import __version__, region
 from chigis.api import (
     addresses,
+    alternatives,
     cells,
     datasets,
     embedding,
@@ -15,9 +16,15 @@ from chigis.api import (
     health,
     heritage_names,
     history,
+    laws,
+    literature,
     meta,
     oldmap,
+    runs,
+    terrain,
     tiles,
+    timeline,
+    workflow,
     zones,
 )
 from chigis.api.frontend import FrontendFallback
@@ -38,6 +45,8 @@ DESCRIPTION = (
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
+    # 도시 이름(`CHIGIS_REGION`)이 틀리면 첫 요청 때가 아니라 시작에서 멈춘다.
+    region.current()
     resolved = settings if settings is not None else Settings()
 
     @asynccontextmanager
@@ -69,6 +78,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.graph_store = graph.create_store(resolved.data_dir)
     app.state.oldmap_store = oldmap.create_store(resolved.data_dir)
     app.state.embedding_store = embedding.create_store(resolved.data_dir)
+    app.state.timeline_store = timeline.create_store(resolved.data_dir)
+    app.state.terrain_store = terrain.create_store(resolved.data_dir)
+    app.state.literature_store = literature.create_store(resolved.data_dir)
+    app.state.laws_store = laws.create_store(resolved.data_dir)
+    app.state.runs_store = runs.create_store(resolved.data_dir)
     # 주소 찾기 자료(python -m chigis.address)도 따로 만들며 처음 찾을 때 읽는다.
     app.state.address_store = addresses.create_store(resolved.data_dir)
     install_error_handlers(app)
@@ -91,6 +105,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(graph.router, prefix=API_V1_PREFIX)
     app.include_router(oldmap.router, prefix=API_V1_PREFIX)
     app.include_router(embedding.router, prefix=API_V1_PREFIX)
+    app.include_router(timeline.router, prefix=API_V1_PREFIX)
+    app.include_router(terrain.router, prefix=API_V1_PREFIX)
+    app.include_router(literature.router, prefix=API_V1_PREFIX)
+    app.include_router(laws.router, prefix=API_V1_PREFIX)
+    app.include_router(runs.router, prefix=API_V1_PREFIX)
+    app.include_router(alternatives.router, prefix=API_V1_PREFIX)
+    app.include_router(workflow.router, prefix=API_V1_PREFIX)
     app.include_router(features.router, prefix=API_V1_PREFIX)
     app.include_router(addresses.router, prefix=API_V1_PREFIX)
     app.include_router(heritage_names.router, prefix=API_V1_PREFIX)
@@ -98,6 +119,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(history.tiles_router)
     app.include_router(georef.tiles_router)
     app.include_router(oldmap.tiles_router)
+    app.include_router(timeline.tiles_router)
+    app.include_router(terrain.tiles_router)
     app.include_router(tiles.router)
     app.router.default = FrontendFallback(resolved.frontend_dir, fallback=app.router.default)
     return app

@@ -7,6 +7,7 @@ import type { CellDetail } from "@/lib/api";
 import { initialEvidenceOpenState, useEvidenceOpenStore } from "@/lib/cell-evidence/open-state";
 import type { FeatureStatus } from "@/lib/api/features";
 import { resetFeatures } from "@/lib/features/use-feature";
+import { setLanguage } from "@/lib/i18n/language";
 import { loadMeta } from "@/lib/meta-loader";
 import { retrySelection } from "@/lib/selection";
 import { initialMapState, useMapStore } from "@/lib/store";
@@ -112,6 +113,39 @@ describe("선택한 격자 요약", () => {
     await user.click(screen.getByRole("button", { name: "닫기" }));
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("근거 부족 표시", () => {
+  const far = [{ code: "far_from_known_sites", message: "알려진 유산에서 먼 곳입니다." }];
+
+  it("알려진 유산에서 먼 격자는 종합 위험도의 등급 옆에 '근거 부족'을 보이고, 점수와 등급은 그대로다", () => {
+    renderCell(makeCell({ warnings: far }));
+
+    expect(within(block("종합 위험도")).getByText("근거 부족")).toBeInTheDocument();
+    expect(block("종합 위험도")).toHaveTextContent("87.2 높음 근거 부족");
+    expect(block("데이터 신뢰도")).not.toHaveTextContent("근거 부족");
+    expect(block("예측 불확실성")).not.toHaveTextContent("근거 부족");
+  });
+
+  it.each([
+    ["경고가 없는 격자", []],
+    ["다른 경고만 있는 격자", [{ code: "other", message: "다른 주의" }]],
+  ] as const)("%s에는 보이지 않는다", (_name, warnings) => {
+    renderCell(makeCell({ warnings }));
+
+    expect(screen.queryByText("근거 부족")).not.toBeInTheDocument();
+  });
+
+  it("영어 화면에서는 'Limited evidence'다", () => {
+    setLanguage("en");
+    useMapStore.setState({
+      metaState: { status: "ready", meta: makeMeta() },
+      selection: { status: "ready", target: POINT, cell: makeCell({ warnings: far }) },
+    });
+    render(<CellPanel open explicit onClose={() => undefined} onClear={() => undefined} />);
+
+    expect(screen.getByText("Limited evidence")).toBeInTheDocument();
   });
 });
 

@@ -6,6 +6,7 @@ import { InfoPanel } from "@/components/info-panel";
 import type { AddressSummary } from "@/lib/api/address-summary";
 import type { FeatureStatus } from "@/lib/api/features";
 import { resetFeatures } from "@/lib/features/use-feature";
+import { setLanguage } from "@/lib/i18n/language";
 import { formatDate } from "@/lib/format";
 import { initialHistoryState, useHistoryStore } from "@/lib/histmap/store";
 import { makeHistoryMap } from "@/lib/histmap/testing";
@@ -23,12 +24,13 @@ const noAddresses = () => jsonResponse({ available: false, result: null });
 const withAddresses = (result = makeAddressSummary()) => () => jsonResponse({ available: true, result });
 
 const serve = ({
+  georef = "missing",
   graph = "missing",
   oldmap = "missing",
   addresses = noAddresses,
-}: { graph?: FeatureStatus; oldmap?: FeatureStatus; addresses?: () => Response } = {}) =>
+}: { georef?: FeatureStatus; graph?: FeatureStatus; oldmap?: FeatureStatus; addresses?: () => Response } = {}) =>
   stubFetch({
-    "/api/v1/features": () => jsonResponse({ georef: "missing", graph, oldmap, embedding: "missing" }),
+    "/api/v1/features": () => jsonResponse({ georef, graph, oldmap, embedding: "missing" }),
     [ADDRESSES]: addresses,
   });
 
@@ -65,19 +67,22 @@ const itemHeadings = (name: GroupName) => titles(within(group(name)).queryAllByR
 const item = (name: GroupName, title: string) =>
   within(group(name)).getByRole("heading", { level: 4, name: title, hidden: true }).parentElement as HTMLElement;
 
-/** 항목을 모두 옮겨 적는다. 지금 있는 문장이 새 화면에서 빠지지 않게 옮기기 전(2026-12-24)의 문장을 그대로 둔다. */
+/**
+ * 항목을 모두 옮겨 적는다. 지금 있는 문장이 새 화면에서 빠지지 않게 옮기기 전(2026-12-24)의 문장을 그대로 둔다.
+ * 2026-12-31에 문구를 고친 문장(유의사항 둘째, 세 지표의 설명)만 새 문장이다.
+ */
 const MOVED_SENTENCES = [
   "경주시에서 개발 사업을 검토할 때, 땅속 문화유산을 먼저 살펴봐야 할 곳이 어디인지 가늠하도록 돕는 지도입니다.",
   "위치별 위험도와 그 근거를 조사 우선순위를 정하는 참고 자료로 보여 줍니다.",
   "유적이 있는 위치를 확정하지 않습니다.",
-  "인허가, 보존, 법적 판단을 하지 않습니다. 최종 판단은 관계 기관과 전문가가 합니다.",
+  "인허가, 보존, 법적 판단을 하지 않습니다. 위험도 점수는 법적 판정이나 발굴 허가를 대신하지 않으며, 최종 판단은 관계 기관과 전문가가 합니다.",
   "위험도는 경주시 안에서 비교한 상대 지수입니다. 발견 확률이나 정확도가 아닙니다.",
   "점수가 낮아도 유적이 없다는 뜻이 아닙니다. 아직 조사하지 않았거나 근거 자료가 부족한 곳일 수 있습니다.",
   "격자 100m는 계산 단위입니다. 위치가 100m 안에서 정확하다는 뜻이 아닙니다.",
   "세 지표는 서로 다른 값이며 하나로 합치지 않습니다.",
-  "알려진 문화유산과의 가까움, 주변 환경이 닮은 정도 등을 바탕으로 한, 경주시 안에서의 상대 지수입니다.",
-  "그 위치에 쓰인 자료가 얼마나 충실한지를 나타냅니다. 위험도와 따로 계산하지만, 알려진 유산에서 멀수록 비교할 근거가 적어 낮아집니다.",
-  "계산 조건을 조금씩 바꿔 여러 번 계산했을 때 점수가 얼마나 달라지는지를 나타냅니다. 클수록 점수가 흔들리기 쉽습니다.",
+  "경주시 안에서 비교한 조사 우선순위 점수입니다. 유형마다 알려진 유산과의 가까움, 지형이 닮은 정도 등을 순위로 바꿔 평균하고, 네 유형의 점수를 유산 수에 따라 가중 평균한 뒤 다시 순위(0–100)로 바꿉니다. 발견 확률이 아닙니다.",
+  "그 위치에 쓴 입력 자료가 얼마나 갖춰지고 충실한지 나타냅니다. 위험도가 맞는지를 나타내는 값이 아닙니다. 위험도와 따로 계산하지만, 알려진 유산에서 멀수록 비교할 근거가 적어 낮아집니다.",
+  "계산 가정(요소의 비중, 거리 기준, 유산 표본)을 조금씩 바꿔 여러 번 계산했을 때 점수가 흔들리는 폭입니다. 가정에 대한 민감도일 뿐이며, 빠진 자료, 위치 오차, 계산 방식 자체의 선택에서 오는 불확실성은 담지 않습니다.",
   "분석 결과의 한계",
   "분석에 쓴 자료",
   "배경지도",
@@ -133,10 +138,10 @@ describe("정보 패널", () => {
     expect(toggle("유의사항")).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("'안내'는 하는 일, 쓰는 방법, 세 가지 지표, 더 살펴보기 차례다", () => {
+  it("'안내'는 하는 일, 쓰는 방법, 세 가지 지표, 용어, 더 살펴보기 차례다", () => {
     renderPanel();
 
-    expect(itemHeadings("안내")).toEqual(["CHIGIS가 하는 일", "쓰는 방법", "세 가지 지표", "더 살펴보기"]);
+    expect(itemHeadings("안내")).toEqual(["CHIGIS가 하는 일", "쓰는 방법", "세 가지 지표", "용어", "더 살펴보기"]);
     expect(within(item("안내", "쓰는 방법")).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       "지도를 누르면 그 자리(100m 격자)의 위험도와 근거를 봅니다.",
       "지도 왼쪽 위에 도로명주소, 지번, 건물 이름을 적으면 그 자리로 갑니다.",
@@ -145,7 +150,7 @@ describe("정보 패널", () => {
       "‘레이어’에서 지표, 참고 자료, 과거 지도를 켜고 끕니다.",
     ]);
     const more = within(item("안내", "더 살펴보기")).getAllByRole("link");
-    expect(more.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["자료 품질 보기", "/quality/"]]);
+    expect(more.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["자료 품질과 이용 조건", "/quality/"]]);
   });
 
   it("'유의사항'은 하지 않는 일 다섯 문장 뒤에 네 문장을 차례로 적는다", () => {
@@ -157,7 +162,7 @@ describe("정보 패널", () => {
     expect(sentences).toEqual([
       ...messages.info.limits.items,
       "개발 계획을 정하기 전에 관할 기관과 협의하세요. 여기 나오는 확인할 사항은 관련 법령을 안내하는 참고 자료입니다.",
-      "그린 구역은 이 브라우저에만 저장합니다. 분석할 때 서버로 보내지만 서버는 저장하지 않습니다.",
+      "그린 구역은 지울 때까지 이 브라우저에만 남습니다. 분석할 때 모양과 조건을 서버로 보내지만 서버는 저장하지 않습니다. 가져온 GeoJSON 파일은 이 브라우저에서만 읽습니다.",
       "적은 주소는 저장하지 않으며 이 서비스의 서버 안에서만 찾습니다. 고른 주소를 구역 이름으로 쓰면 그 이름은 구역과 함께 이 브라우저에 남습니다.",
       "일반 배경지도를 켜면 보고 있는 지역의 지도 조각을 OpenFreeMap에서 받습니다. ‘배경 없음’을 고르면 받지 않습니다.",
     ]);
@@ -186,6 +191,61 @@ describe("정보 패널", () => {
     for (const [, other] of LEADS) {
       if (other !== sentence) expect(screen.queryByText(other)).not.toBeInTheDocument();
     }
+  });
+
+  it("'CHIGIS가 하는 일'의 첫 줄에 실험 단계라고 적는다", () => {
+    renderPanel();
+
+    expect(item("안내", "CHIGIS가 하는 일").querySelector("h4 + p")).toHaveTextContent("실험 단계 · 공개 시연 · 연구용 시제품");
+  });
+
+  it("환경 유사도는 세 지표의 목록 밖의 한 단락이고 위험도의 한 요소라고 적는다", () => {
+    renderPanel();
+
+    const metrics = item("안내", "세 가지 지표");
+    expect([...metrics.querySelectorAll("dt")].map((term) => term.textContent)).toEqual(["위험도", "데이터 신뢰도", "예측 불확실성"]);
+    const name = within(metrics).getByText("환경 유사도(위험도의 한 요소)");
+    expect(name.closest("dl")).toBeNull();
+    expect(name.parentElement).toHaveTextContent(
+      "표고, 경사, 주변 저지대와의 높이 차, 하천까지의 거리가 지정유산이 있는 곳과 얼마나 닮았는지 본 순위입니다. 고분·묘, 불교유산, 생활·생산·기타 유형과 비교합니다. 성곽·관아는 유산이 적어 비교하지 않습니다.",
+    );
+  });
+
+  it("용어를 정의 목록으로 적고, 한국어 화면에는 영어 용어가 비공식이라는 줄이 없다", () => {
+    renderPanel();
+
+    const terms = item("안내", "용어");
+    expect([...terms.querySelectorAll("dt")].map((term) => term.textContent)).toEqual([
+      "지정구역",
+      "보호구역",
+      "국보·보물·사적",
+      "역사문화환경 보존지역",
+      "영향진단",
+      "매장유산 유존지역",
+      "지표조사·발굴조사",
+    ]);
+    expect(terms.querySelectorAll("dl > div > dd")).toHaveLength(7);
+    expect(terms).toHaveTextContent("2025년 2월 14일에 시행된 국가유산영향진단법에 따릅니다.");
+    expect(terms).not.toHaveTextContent("unofficial");
+  });
+
+  it("영어 화면의 용어는 뒤에 한국어 원래 말을 lang=ko로 붙이고, 비공식이라고 적는다", () => {
+    setLanguage("en");
+    renderPanel();
+
+    const terms = within(group("안내" as GroupName)).getByRole("heading", { level: 4, name: "Terms", hidden: true }).parentElement!;
+    const originals = [...terms.querySelectorAll('dt [lang="ko"]')].map((node) => node.textContent);
+    expect(originals).toEqual([
+      "지정구역",
+      "보호구역",
+      "국보·보물·사적",
+      "역사문화환경 보존지역",
+      "영향진단",
+      "매장유산 유존지역",
+      "지표조사·발굴조사",
+    ]);
+    expect(terms.querySelector("dt")).toHaveTextContent("Designated area (지정구역)");
+    expect(terms).toHaveTextContent("The English terms are unofficial.");
   });
 
   it("위험도·데이터 신뢰도·예측 불확실성을 서로 다른 지표로 설명한다", () => {
@@ -284,7 +344,8 @@ describe("정보 패널", () => {
   it("아직 화면에 쓰지 않는 분석 데이터는 나열하지 않는다", () => {
     renderPanel();
 
-    const text = panel().textContent ?? "";
+    // 용어 설명의 '발굴조사'와 유의사항의 '발굴 허가'는 자료를 나열한 것이 아니다(2026-12-31에 더한 문구).
+    const text = (panel().textContent ?? "").replaceAll("발굴조사", "").replaceAll("발굴 허가", "");
     for (const unused of ["문화재", "발굴", "지적도", "고도", "DEM", "토지이용", "합성"]) {
       expect(text).not.toContain(unused);
     }
@@ -318,7 +379,7 @@ describe("분석 정보가 없을 때", () => {
     expect(itemHeadings("한계점")).toEqual([]);
     expect(itemHeadings("지도 정보")).toEqual(["배경지도"]);
     expect(itemHeadings("자료 출처")).toEqual(["배경지도"]);
-    expect(itemHeadings("안내")).toHaveLength(4);
+    expect(itemHeadings("안내")).toHaveLength(5);
   });
 });
 
@@ -497,6 +558,37 @@ describe("과거 지도의 설명", () => {
 
     expect(itemHeadings("한계점").at(-1)).toBe("과거 지도");
     expect(item("한계점", "과거 지도")).toHaveTextContent("지금 지도와 보통 45m, 최대 1.2km 어긋납니다.");
+  });
+
+  it("과거 지도의 이름 바로 아래에 성격을 설명하는 세 단락을 둔다", () => {
+    const map = makeHistoryMap();
+    historyReady(map);
+    renderPanel();
+    openAll();
+
+    const title = within(item("지도 정보", "과거 지도(옛 지형도)")).getByText(map.title);
+    const about = [1, 2, 3].reduce<Element[]>((found) => [...found, (found.at(-1) ?? title).nextElementSibling!], []);
+    expect(about.map((node) => node.textContent)).toEqual([
+      "과거의 지형과 공간 환경을 참고하고 비교하기 위한 역사 자료입니다. 네 도엽의 여백에는 모두 저작권 소유자가 조선총독부, 인쇄·발행자가 육지측량부로 적혀 있습니다.",
+      "이 지도를 보여 주는 것은 식민지 통치 기관이나 그 정책을 지지한다는 뜻이 아닙니다.",
+      "화면에 겹쳐 보고 연구에 참고하는 자료입니다. 지금의 공식 측량 자료를 대신하지 않으며, 유적이 있다고 확정하는 근거로 쓰지 않습니다.",
+    ]);
+  });
+
+  it.each([
+    ["ko", "1900년 측도, 1903년 수정, 1940. 12. 28. 발행"],
+    ["en", "surveyed 1900, revised 1903, published 1940-12-28"],
+  ] as const)("아는 도엽은 발행일을 더해 적고(%s), 모르는 도엽은 지금처럼 적는다", (language, expected) => {
+    setLanguage(language);
+    const map = makeHistoryMap();
+    const [known, unknown] = map.sheets;
+    historyReady({ ...map, sheets: [{ ...known!, id: "jx966fj0824" }, unknown!] });
+    renderPanel();
+    openAll();
+
+    const sheets = [...document.getElementById("info-map-content")!.querySelectorAll("li")].map((li) => li.textContent);
+    expect(sheets[0]).toContain(expected);
+    expect(sheets[1]).not.toMatch(/발행|published/);
   });
 
   it("'지도 정보' 맨 앞에 이름, 도엽, 위치 차이, 주의할 점, 출처, 이용 조건, 받은 날을 응답 그대로 적는다", () => {
@@ -743,7 +835,7 @@ describe("정보 패널: 관계 화면으로 가는 링크", () => {
     expect(found).not.toHaveAttribute("target");
     expect(within(item("안내", "더 살펴보기")).getAllByRole("link").map((node) => node.textContent)).toEqual([
       "유산의 관계 찾아보기",
-      "자료 품질 보기",
+      "자료 품질과 이용 조건",
     ]);
   });
 
@@ -766,6 +858,38 @@ describe("정보 패널: 관계 화면으로 가는 링크", () => {
   });
 });
 
+describe("정보 패널: 더 살펴보기의 화면 목록", () => {
+  it("옛 지도 위치 맞춤도 결과가 있으면 보이고, 메뉴와 같은 순서의 글머리표 목록이다", async () => {
+    serve({ graph: "available", oldmap: "available", georef: "available" });
+    renderPanel();
+
+    await screen.findByRole("link", { name: "옛 지도 위치 맞춤 (시험판)" });
+    const list = item("안내", "더 살펴보기").querySelector("ul")!;
+    expect(list).toHaveClass("list-disc");
+    expect(within(list).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["유산의 관계 찾아보기", "/graph/"],
+      ["옛 지도에서 읽은 땅 쓰임", "/oldmap/"],
+      ["옛 지도 위치 맞춤 (시험판)", "/georef/"],
+      ["자료 품질과 이용 조건", "/quality/"],
+    ]);
+    // 설명은 메뉴에만 있다.
+    expect(list).not.toHaveTextContent("옛 지도를 맞추는 방법과 오차를 봅니다.");
+  });
+
+  it("영어 화면의 목록은 영어 이름이다", async () => {
+    setLanguage("en");
+    serve({ georef: "broken" });
+    renderPanel();
+
+    const link = await screen.findByRole("link", { name: "Align the old map (trial)" });
+    const list = link.closest("ul")!;
+    expect(within(list).getAllByRole("link").map((node) => node.textContent)).toEqual([
+      "Align the old map (trial)",
+      "Data quality and terms of use",
+    ]);
+  });
+});
+
 describe("정보 패널: 옛 지도에서 읽은 땅 쓰임 화면으로 가는 링크", () => {
   const link = () => screen.queryByRole("link", { name: "옛 지도에서 읽은 땅 쓰임" });
 
@@ -779,7 +903,7 @@ describe("정보 패널: 옛 지도에서 읽은 땅 쓰임 화면으로 가는 
     expect(within(item("안내", "더 살펴보기")).getAllByRole("link").map((node) => node.textContent)).toEqual([
       "유산의 관계 찾아보기",
       "옛 지도에서 읽은 땅 쓰임",
-      "자료 품질 보기",
+      "자료 품질과 이용 조건",
     ]);
   });
 

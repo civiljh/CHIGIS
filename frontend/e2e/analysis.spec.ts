@@ -15,6 +15,7 @@ import {
   mapContainer,
   serveAnalysisFixtures,
 } from "./helpers";
+import { makeCell } from "../src/test-utils/api-fixtures";
 import { decodePng, hexToRgb, isClose, type Rgb } from "./png";
 
 const RISK = ["#f9c79d", "#f29a67", "#e16639", "#b93c27", "#82241e"];
@@ -209,7 +210,7 @@ test.describe("분석 결과 지도", () => {
 
     await view(page, "데이터 신뢰도").check();
     await expect(page.getByRole("list", { name: "데이터 신뢰도 범례" })).toBeVisible();
-    await expect(panel).toContainText("입력 자료의 품질입니다");
+    await expect(panel).toContainText("얼마나 갖춰지고 충실한지 나타냅니다");
     await expectColor(page, point, blend(CONFIDENCE[3]!, FAKE_BACKGROUND));
 
     await view(page, "예측 불확실성").check();
@@ -225,7 +226,7 @@ test.describe("분석 결과 지도", () => {
     await expectColor(page, point, blend(RISK[3]!, FAKE_BACKGROUND));
 
     await view(page, "환경 유사도만").check();
-    await expect(panel).toContainText("지형 조건만 본 순위입니다");
+    await expect(panel).toContainText("지정유산이 있는 곳과 얼마나 닮았는지 본 순위입니다");
     await expectColor(page, point, blend(RISK[2]!, FAKE_BACKGROUND));
 
     // 연속: 등급의 가운데 값(50, 75) 사이를 잇는다. 환경 유사도 70
@@ -260,6 +261,31 @@ test.describe("분석 결과 지도", () => {
     await expect(panel.getByRole("button", { name: "다시 시도" })).toHaveCount(0);
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);
+  });
+
+  test("3-2. 알려진 유산에서 먼 격자만 종합 위험도 옆에 '근거 부족'을 보인다", async ({ page }) => {
+    await serveAnalysisFixtures(page);
+    await openMap(page);
+    const point = await screenPoint(page, sample.lon, sample.lat);
+    await page.mouse.click(point.x, point.y);
+
+    const risk = cellPanel(page).getByRole("group", { name: "종합 위험도" });
+    await expect(risk).toContainText("97.0");
+    await expect(cellPanel(page).getByText("근거 부족", { exact: true })).toHaveCount(0);
+
+    // 나중에 등록한 응답이 먼저 답한다. 다음에 고르는 격자는 알려진 유산에서 먼 격자로 답한다.
+    const warnings = [{ code: "far_from_known_sites", message: "시험용: 3km 안에 알려진 유산이 없습니다." }];
+    await page.route(
+      (url) => url.pathname === "/api/v1/cells/at",
+      (route) => route.fulfill({ json: makeCell({ warnings }) }),
+    );
+    const other = centerOf(fixtureCell(3, 2));
+    const next = await screenPoint(page, other.lon, other.lat);
+    await page.mouse.click(next.x, next.y);
+
+    await expect(risk.getByText("근거 부족", { exact: true })).toBeVisible();
+    await expect(risk).toContainText("87.2");
+    await expect(cellPanel(page).getByText("근거 부족", { exact: true })).toHaveCount(1);
   });
 
   test("4. 배경 없음으로 바꿔도 격자와 선택이 남는다", async ({ page }) => {

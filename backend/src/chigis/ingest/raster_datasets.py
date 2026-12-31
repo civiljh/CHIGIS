@@ -1,6 +1,6 @@
 """표고(`cop_dem_glo30`)와 토지피복(`esa_worldcover_2021`).
 
-공개 COG 타일 전체를 받지 않고, 경주시 경계의 경위도 범위에 0.05°를 더한 부분만 GDAL의
+공개 COG 타일 전체를 받지 않고, 도시 경계의 경위도 범위에 0.05°를 더한 부분만 GDAL의
 `/vsicurl/`로 읽어 GeoTIFF 하나로 저장한다. 범위를 경계에서 계산하므로 `osm_gyeongju`가 먼저
 있어야 한다. 원본 화소 격자를 그대로 잘라 옮기며 다시 표본화하지 않는다. GDAL이 보내는 요청은
 `PoliteClient`를 거치지 않으므로 실행 요약의 요청 수에 들어가지 않는다.
@@ -18,6 +18,7 @@ import shapely
 from pydantic import JsonValue
 from shapely.geometry.base import BaseGeometry
 
+from chigis import region
 from chigis.catalog.manifest import MANIFEST_FILENAME, Manifest, changed_files
 from chigis.catalog.quality import QualityCheck, has_failure
 from chigis.catalog.quality_raster import run_dem_checks, run_landcover_checks
@@ -52,13 +53,21 @@ def _dem_tile(lat: int, lon: int) -> str:
     return f"{_DEM_BASE}/{name}/{name}.tif"
 
 
-# 경주시 범위에 걸치는 1°(표고)·3°(토지피복) 타일. 값은 모듈 값으로 두어 시험에서 바꾼다.
-DEM_TILES: Final = tuple(_dem_tile(lat, lon) for lat in (35, 36) for lon in (128, 129))
-LANDCOVER_TILES: Final = tuple(
-    f"{_LANDCOVER_BASE}/ESA_WorldCover_10m_2021_v200_N{lat}E{lon}_Map.tif"
-    for lat in (33, 36)
-    for lon in (126, 129)
-)
+def dem_tiles() -> tuple[str, ...]:
+    """지금 도시의 경계에 걸치는 표고(1°) 타일. 시험에서 바꾼다."""
+    tiles = region.current().tiles
+    return tuple(_dem_tile(lat, lon) for lat in tiles.dem_latitudes for lon in tiles.dem_longitudes)
+
+
+def landcover_tiles() -> tuple[str, ...]:
+    """지금 도시의 경계에 걸치는 토지피복(3°) 타일. 시험에서 바꾼다."""
+    tiles = region.current().tiles
+    return tuple(
+        f"{_LANDCOVER_BASE}/ESA_WorldCover_10m_2021_v200_N{lat:02d}E{lon:03d}_Map.tif"
+        for lat in tiles.landcover_latitudes
+        for lon in tiles.landcover_longitudes
+    )
+
 
 MARGIN_DEG: Final = 0.05
 DEM_STEP: Final = 1.0 / 3600.0  # 1초(위도 50° 아래의 GLO-30 화소)
@@ -99,7 +108,7 @@ def _dem_product() -> _Product:
         dataset_id=DEM_ID,
         label="Copernicus DEM(S3)",
         output=DEM_OUTPUT,
-        tiles=DEM_TILES,
+        tiles=dem_tiles(),
         step=DEM_STEP,
         dtype="float32",
         fill=np.nan,
@@ -126,7 +135,7 @@ def _landcover_product() -> _Product:
         dataset_id=LANDCOVER_ID,
         label="ESA WorldCover(S3)",
         output=LANDCOVER_OUTPUT,
-        tiles=LANDCOVER_TILES,
+        tiles=landcover_tiles(),
         step=LANDCOVER_STEP,
         dtype="uint8",
         fill=0,
@@ -147,12 +156,13 @@ def _landcover_product() -> _Product:
 def _read_boundary(ctx: FetchContext) -> BaseGeometry:
     path = ctx.raw_dir(OSM_ID) / BOUNDARY_OUTPUT
     advice = f"먼저 `chigis fetch --only {OSM_ID}`를 실행하세요."
+    city = region.current().names.ko
     if not path.is_file():
-        raise PrerequisiteError(f"경주시 경계({OSM_ID})가 없습니다: {path}. {advice}")
+        raise PrerequisiteError(f"{city} 경계({OSM_ID})가 없습니다: {path}. {advice}")
     try:
         return read_boundary(path)
     except InputDataError as exc:
-        raise PrerequisiteError(f"경주시 경계({OSM_ID})를 쓸 수 없습니다. {exc} {advice}") from exc
+        raise PrerequisiteError(f"{city} 경계({OSM_ID})를 쓸 수 없습니다. {exc} {advice}") from exc
 
 
 def _lonlat_bounds(boundary: BaseGeometry) -> Bounds:

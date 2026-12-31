@@ -18,6 +18,7 @@ from typing import Final, Literal
 import pandas as pd
 from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 
+from chigis import region
 from chigis.catalog.manifest import (
     MANIFEST_FILENAME,
     Manifest,
@@ -36,7 +37,12 @@ from chigis.catalog.quality import (
 )
 from chigis.catalog.store import raw_dir
 from chigis.ingest.context import FetchContext, Reporter
-from chigis.ingest.errors import InvalidDownloadError, PrerequisiteError, QualityFailedError
+from chigis.ingest.errors import (
+    IngestError,
+    InvalidDownloadError,
+    PrerequisiteError,
+    QualityFailedError,
+)
 from chigis.ingest.files import (
     DownloadRecord,
     append_download_log,
@@ -46,7 +52,6 @@ from chigis.ingest.files import (
 from chigis.ingest.http import PoliteClient
 from chigis.ingest.khs_attributes import (
     ATTRIBUTES_ID,
-    CITY_NAME,
     LIST_DIR,
     ListPage,
     detail_relative,
@@ -133,6 +138,10 @@ def check_updates(
     again: bool = False,
 ) -> CheckOutcome:
     """받아 둔 자료가 없으면 PrerequisiteError(요청 없음). 20시간 안이면 지난 결과를 돌려준다."""
+    try:
+        region.current()  # 도시 이름이 틀리면 폴더를 만들거나 요청하기 전에 멈춘다.
+    except region.RegionError as exc:
+        raise IngestError(str(exc)) from exc
     baseline = _read_baseline(data_dir)
     now = client.now()
     if not again and (last := _recent_record(latest_path(data_dir), now, reporter)) is not None:
@@ -278,7 +287,8 @@ def _download_list(
 ) -> tuple[list[ListPage], list[QualityCheck]]:
     """목록을 받아 검사한다. 쪽을 나눠 받기와 끝까지 받았는지 확인은 `chigis fetch`와 같다."""
     pages = ensure_list(ctx, ctx.data_dir)
-    city = [item.code for page in pages for item in page.items if item.city == CITY_NAME]
+    name = region.current().names.ko
+    city = [item.code for page in pages for item in page.items if item.city == name]
     checks = [
         check_not_empty(len(city)),
         check_code_format(city),
@@ -349,8 +359,9 @@ def _download_and_compare(
     data_dir: Path, ctx: FetchContext, baseline: _Baseline, now: datetime
 ) -> CheckRecord:
     requests_before = ctx.client.request_count
+    name = region.current().names.ko
     previous_city = {
-        item.code for page in baseline.pages for item in page.items if item.city == CITY_NAME
+        item.code for page in baseline.pages for item in page.items if item.city == name
     }
     boundary, boundary_checks = _download_boundary(ctx, baseline.zone_counts)
     pages, list_checks = _download_list(ctx, len(previous_city))

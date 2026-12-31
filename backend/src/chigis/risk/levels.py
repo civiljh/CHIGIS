@@ -10,6 +10,8 @@ from typing import Final
 import numpy as np
 from numpy.typing import NDArray
 
+from chigis import region
+
 LEVEL_LABELS: Final = ("매우 낮음", "낮음", "보통", "높음", "매우 높음")
 LEVEL_COUNT: Final = len(LEVEL_LABELS)
 SCORE_MAX: Final = 100.0
@@ -21,16 +23,21 @@ class Metric:
 
     key: str
     name: str
-    description: str
+    description_template: str
+    """설명. `{city}` 자리에는 지금 도시의 이름이 들어간다."""
     bounds: tuple[float, float, float, float]
     column: str
     level_column: str
+
+    @property
+    def description(self) -> str:
+        return self.description_template.replace("{city}", region.current().names.ko)
 
 
 RISK: Final = Metric(
     key="risk",
     name="종합 위험도",
-    description="경주시 안에서 문화유산 관련 신호가 강한 순서. 발견 확률이 아니다.",
+    description_template="{city} 안에서 문화유산 관련 신호가 강한 순서. 발견 확률이 아니다.",
     bounds=(35.0, 65.0, 85.0, 95.0),
     column="risk_score",
     level_column="risk_level",
@@ -38,7 +45,7 @@ RISK: Final = Metric(
 CONFIDENCE: Final = Metric(
     key="confidence",
     name="데이터 신뢰도",
-    description="입력 자료의 품질과 비교할 근거의 충분함. 위험도와 따로 계산한다.",
+    description_template="입력 자료의 품질과 비교할 근거의 충분함. 위험도와 따로 계산한다.",
     bounds=(20.0, 40.0, 60.0, 80.0),
     column="data_confidence",
     level_column="confidence_level",
@@ -46,7 +53,7 @@ CONFIDENCE: Final = Metric(
 UNCERTAINTY: Final = Metric(
     key="uncertainty",
     name="예측 불확실성",
-    description=(
+    description_template=(
         "모형의 가정을 바꿔 다시 계산했을 때 종합 위험도 순위가 흔들리는 폭"
         "(상위 10%와 하위 10%의 차이). 자료에 없는 유산으로 생기는 불확실성은 담지 못한다."
     ),

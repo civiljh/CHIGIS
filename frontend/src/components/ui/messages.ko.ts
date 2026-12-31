@@ -4,4 +4,5 @@ export const uiKo = {
   levelOf: (level: number) => `5단계 중 ${level}단계`,
   noticeInfo: "안내",
   noticeWarn: "주의",
+  limitedEvidence: "근거 부족",
 } as const;

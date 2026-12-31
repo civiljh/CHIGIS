@@ -2,6 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Dataset, Meta } from "@/lib/api";
+import { setLanguage } from "@/lib/i18n/language";
 import { makeDataset, makeDatasets, makeMeta, makeQualityCheck, qualityOf } from "@/test-utils/api-fixtures";
 import { jsonResponse, stubFetch } from "@/test-utils/fetch";
 import { installMatchMedia } from "@/test-utils/match-media";
@@ -26,6 +27,18 @@ const toggle = (title: string) => within(card(title)).getByRole("button", { name
 /** 같은 이름의 자료가 표와 자세히에 있으므로 표의 줄을 고른다. */
 const row = async (title: string) =>
   within(await summaryTable()).getByRole("rowheader", { name: new RegExp(`^${title}`) }).closest("tr") as HTMLElement;
+/** 카드의 항목 이름(dt)을 화면에 놓인 순서대로. 이름 아래의 것과 접는 항목 안의 것을 모두 센다. */
+const terms = (title: string) => [...card(title).querySelectorAll("dt")].map((node) => node.textContent);
+/** 카드에서 항목 이름에 딸린 값. 같은 이름이 두 번 있으면 실패한다. */
+const fact = (title: string, term: string) =>
+  within(card(title)).getByText(term, { selector: "dt" }).nextElementSibling as HTMLElement;
+
+/** 쓰임부터 출처 링크까지. `쓰지 않은 까닭`은 있는 자료에만 있다. */
+const TERMS = {
+  ko: ["쓰임", "쓰지 않은 까닭", "덮는 범위", "좌표계", "처리할 때의 좌표계", "처리 과정", "기하 유형", "해상도", "위치 오차", "자료 상태", "이용 조건 원문", "출처 표기", "주의 사항", "출처 링크"],
+  en: ["Use", "Why it is not used", "Coverage", "Coordinate system", "Coordinate system used here", "Processing", "Geometry type", "Resolution", "Position error", "Data status", "Terms of use (original)", "Attribution", "Cautions", "Source link"],
+} as const;
+const UNUSED_HEADING = { ko: "분석에 쓰지 않은 자료", en: "Data not used in the analysis" } as const;
 
 describe("자료 품질 화면", () => {
   it("제목과 안내 두 문장, 지도로 돌아가는 링크를 보인다", async () => {
@@ -96,7 +109,12 @@ describe("자료 품질 화면", () => {
 
     const facts = within(card("시험용 표고"));
     const value = (term: string) => facts.getByText(term, { selector: "dt" }).nextElementSibling;
+    expect(value("쓰임")).toHaveTextContent("시험용 쓰임 설명입니다.");
+    expect(value("덮는 범위")).toHaveTextContent("시험용 범위 설명입니다.");
     expect(value("좌표계")).toHaveTextContent("EPSG:4326");
+    expect(value("처리할 때의 좌표계")).toHaveTextContent("EPSG:5179");
+    expect(value("처리 과정")).toHaveTextContent("시험용 처리 과정 설명입니다.");
+    expect(value("위치 오차")).toHaveTextContent("시험용 위치 오차 설명입니다.");
     expect(value("기하 유형")).toHaveTextContent("Raster");
     expect(value("해상도")).toHaveTextContent("10m");
     expect(value("자료 상태")).toHaveTextContent("시뮬레이션 데이터");
@@ -108,9 +126,10 @@ describe("자료 품질 화면", () => {
     expect(link).toHaveAttribute("target", "_blank");
 
     const other = within(card("시험용 자료"));
-    for (const term of ["좌표계", "기하 유형", "해상도", "이용 조건 원문", "출처 표기", "주의 사항"]) {
+    for (const term of ["좌표계", "기하 유형", "해상도", "위치 오차", "이용 조건 원문", "출처 표기", "주의 사항"]) {
       expect(other.getByText(term, { selector: "dt" }).nextElementSibling).toHaveTextContent("알려지지 않음");
     }
+    expect(fact("시험용 자료", "처리할 때의 좌표계")).toHaveTextContent("좌표를 쓰지 않음");
   });
 
   it("검사는 확인 필요를 먼저 보이고 통과는 접어 둔다", async () => {
@@ -161,16 +180,77 @@ describe("자료 품질 화면", () => {
     expect(dem.getByRole("button", { name: "나머지 40개 보기" })).toBeInTheDocument();
   });
 
-  it("쓰지 않은 자료는 주의 사항을 이름 아래에 보이고, 받지 않았으면 그렇게 적는다", async () => {
+  it("분석에 쓴 자료는 쓰임을 이름 아래에 보이고 표에서는 되풀이하지 않는다", async () => {
     open();
     await summaryTable();
-    const unused = within(card("시험용 겹쳐 보기 자료"));
 
-    expect(unused.getByText("시험용으로 겹쳐 보는 자료입니다.")).toBeVisible();
+    expect(toggle("시험용 표고")).toHaveAttribute("aria-expanded", "false");
+    expect(fact("시험용 표고", "쓰임")).toBeVisible();
+    expect(fact("시험용 표고", "쓰임")).toHaveTextContent("시험용 쓰임 설명입니다.");
+    expect(fact("시험용 표고", "주의 사항")).not.toBeVisible();
+    expect(terms("시험용 표고")).toEqual(TERMS.ko.filter((term) => term !== "쓰지 않은 까닭"));
+  });
+
+  it("쓰지 않은 자료는 쓰임과 까닭을 이름 아래에 보이고 주의 사항은 표에 둔다. 받지 않았으면 그렇게 적는다", async () => {
+    open();
+    await summaryTable();
+    const user = userEvent.setup();
+    const unused = within(card("시험용 겹쳐 보기 자료"));
+    const notes = fact("시험용 겹쳐 보기 자료", "주의 사항");
+
+    expect(fact("시험용 겹쳐 보기 자료", "쓰임")).toHaveTextContent("시험용으로 겹쳐 보는 데 쓴다는 설명입니다.");
+    expect(fact("시험용 겹쳐 보기 자료", "쓰임")).toBeVisible();
+    expect(fact("시험용 겹쳐 보기 자료", "쓰지 않은 까닭")).toHaveTextContent("시험용으로 쓰지 않은 까닭입니다.");
+    expect(fact("시험용 겹쳐 보기 자료", "쓰지 않은 까닭")).toBeVisible();
     expect(unused.getByText("아직 받지 않음")).toBeVisible();
     expect(unused.queryByRole("note")).not.toBeInTheDocument();
-    expect(unused.queryByText("주의 사항", { selector: "dt" })).not.toBeInTheDocument();
     expect(unused.queryByText("검사 결과")).not.toBeInTheDocument();
+    expect(notes).toHaveTextContent("시험용으로 겹쳐 보는 자료입니다.");
+    expect(notes).not.toBeVisible();
+
+    await user.click(toggle("시험용 겹쳐 보기 자료"));
+
+    expect(notes).toBeVisible();
+  });
+
+  it("분석에 쓴 자료인데 지금 목록이 빼는 자료면 까닭은 표에 둔다", async () => {
+    open(datasetsAnswer([makeDataset({ in_analysis: false, exclusion_reason: "시험용 까닭입니다." })]));
+    await summaryTable();
+
+    expect(fact("시험용 표고", "쓰임")).toBeVisible();
+    expect(fact("시험용 표고", "쓰지 않은 까닭")).not.toBeVisible();
+    expect(fact("시험용 표고", "쓰지 않은 까닭")).toHaveTextContent("시험용 까닭입니다.");
+    expect(terms("시험용 표고")).toEqual([...TERMS.ko]);
+  });
+
+  it("나누지 않으면 이름 아래에는 두지 않고 모든 줄을 접는 항목 안에 정한 순서로 둔다", async () => {
+    const message = "분석 결과가 아직 없습니다. 분석을 먼저 실행해 주세요.";
+    open(undefined, apiError(503, "data_not_ready", message));
+    await summaryTable();
+    await screen.findByText(message);
+
+    const inside = (dataset: string) =>
+      [...document.getElementById(`quality-${dataset}-content`)!.querySelectorAll("dt")].map((node) => node.textContent);
+    expect(inside("test_unused")).toEqual([...TERMS.ko]);
+    expect(terms("시험용 겹쳐 보기 자료")).toEqual([...TERMS.ko]);
+    expect(inside("test_dem")).toEqual(TERMS.ko.filter((term) => term !== "쓰지 않은 까닭"));
+  });
+
+  it.each(["ko", "en"] as const)("인쇄하는 동안 %s 화면에서 새 줄이 모두 보인다", async (language) => {
+    setLanguage(language);
+    open();
+    await screen.findByRole("heading", { level: 3, name: UNUSED_HEADING[language] });
+
+    act(() => void window.dispatchEvent(new Event("beforeprint")));
+
+    expect(terms("시험용 겹쳐 보기 자료")).toEqual([...TERMS[language]]);
+    for (const term of TERMS[language]) expect(fact("시험용 겹쳐 보기 자료", term)).toBeVisible();
+    const [processingCrs, positionError] = [TERMS[language][4]!, TERMS[language][8]!];
+    expect(fact("시험용 자료", processingCrs)).toHaveTextContent(language === "ko" ? "좌표를 쓰지 않음" : "Coordinates not used");
+    expect(fact("시험용 자료", positionError)).toHaveTextContent(language === "ko" ? "알려지지 않음" : "Unknown");
+    expect(fact("시험용 표고", processingCrs)).toHaveTextContent("EPSG:5179");
+
+    act(() => void window.dispatchEvent(new Event("afterprint")));
   });
 
   it("수집 기록에 문제가 있으면 서버의 설명을 보이고 받지 않았다고 하지 않는다", async () => {

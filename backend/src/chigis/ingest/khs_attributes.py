@@ -20,8 +20,9 @@ from xml.etree.ElementTree import Element
 import pyogrio
 from pydantic import JsonValue
 
+from chigis import region
 from chigis.catalog.manifest import MANIFEST_FILENAME, Manifest, ManifestFile, changed_files
-from chigis.catalog.quality import has_failure, run_attribute_checks
+from chigis.catalog.quality import QualityCheck, has_failure, run_attribute_checks, skipped
 from chigis.ingest.context import DatasetOutcome, FetchContext, make_outcome
 from chigis.ingest.errors import InvalidDownloadError, PrerequisiteError, QualityFailedError
 from chigis.ingest.files import (
@@ -45,13 +46,10 @@ DETAIL_DIR: Final = "detail"
 
 LIST_ENDPOINT: Final = "https://www.khs.go.kr/cha/SearchKindOpenapiList.do"
 DETAIL_ENDPOINT: Final = "https://www.khs.go.kr/cha/SearchKindOpenapiDt.do"
-PROVINCE_CODE: Final = "37"  # 경상북도
-CITY_NAME: Final = "경주시"
 PAGE_UNIT: Final = 2500
 MAX_LIST_PAGES: Final = 20
 LIST_MAX_BYTES: Final = 30 * 1024 * 1024
 DETAIL_MAX_BYTES: Final = 2 * 1024 * 1024
-MUSEUM_NAME: Final = "국립경주박물관"
 BOUNDARY_CODES_INPUT: Final = f"{BOUNDARY_ID}.heritage_codes"
 PROGRESS_EVERY: Final = 10
 
@@ -68,8 +66,9 @@ def split_code(code: str) -> tuple[str, str, str]:
 
 
 def list_url(page: int) -> str:
+    province = region.current().khs.province_code
     query = urlencode(
-        {"pageUnit": PAGE_UNIT, "pageIndex": page, "ccbaCtcd": PROVINCE_CODE, "ccbaCncl": "N"}
+        {"pageUnit": PAGE_UNIT, "pageIndex": page, "ccbaCtcd": province, "ccbaCncl": "N"}
     )
     return f"{LIST_ENDPOINT}?{query}"
 
@@ -235,6 +234,7 @@ def _record_from_item(root: Element, item: Element) -> DetailRecord:
 
 
 def attribute_record(detail: DetailRecord, source_updated_at: str | None) -> dict[str, object]:
+    museum = region.current().khs.museum_name
     return {
         "name": detail.name,
         "designation_name": detail.designation_name,
@@ -245,7 +245,7 @@ def attribute_record(detail: DetailRecord, source_updated_at: str | None) -> dic
         "era": detail.era,
         "address": detail.address,
         "designated_on": detail.designated_on,
-        "relocated": detail.address is not None and MUSEUM_NAME in detail.address,
+        "relocated": museum is not None and detail.address is not None and museum in detail.address,
         "source_updated_at": source_updated_at,
         "api_lon": detail.api_lon,
         "api_lat": detail.api_lat,
@@ -424,12 +424,28 @@ def _latest_by_code(items: list[ListItem]) -> dict[str, ListItem]:
     return chosen
 
 
+def _relocation_note(museum: str | None) -> str:
+    if museum is None:
+        return "유물을 옮겨 둔 박물관 이름이 없어 relocated는 판정하지 않았다(모두 false)."
+    josa = region.particle(museum, "이/가")
+    return f"relocated는 주소(address)에 '{museum}'{josa} 들어 있으면 true다."
+
+
+def _relocation_checks() -> list[QualityCheck]:
+    """박물관 이름이 없는 도시는 옮겨진 유물을 판정하지 못했다고 남긴다."""
+    if region.current().khs.museum_name is not None:
+        return []
+    return [skipped("relocated", "유물을 옮겨 둔 박물관 이름이 없습니다")]
+
+
 def _notes(inherited: int) -> list[str]:
+    khs = region.current().khs
+    remark = f"({khs.coordinate_remark})" if khs.coordinate_remark else ""
     notes = [
         "API의 경도·위도는 api_lon, api_lat로 저장했지만 분석에는 쓰지 않는다. 소장 유물의 좌표는 "
-        "출토지가 아니라 보관 장소이고(국립경주박물관 한 지점에 겹침, 서울 좌표 포함), 좌표가 없는 "
+        f"출토지가 아니라 보관 장소이고{remark}, 좌표가 없는 "
         "항목은 API가 0으로 표기한다. 0은 null로 저장했다(docs/DECISIONS/0003-data-sourcing.md).",
-        f"relocated는 주소(address)에 '{MUSEUM_NAME}'이 들어 있으면 true다.",
+        _relocation_note(khs.museum_name),
         "source_updated_at은 목록 API의 regDt이며 시간대 표기가 없다. 목록에 없는 코드는 null이다.",
         "attributes.json은 경계(지정·보호구역)에 있는 유산 코드만 담는다. 경계가 없는 유산"
         "(소장 유물 등)의 상세 응답은 내려받았더라도 담지 않는다.",
@@ -477,8 +493,11 @@ def fetch_attributes(ctx: FetchContext) -> DatasetOutcome:
     requests_before = ctx.client.request_count
 
     pages = ensure_list(ctx, folder)
-    in_city = [item for page in pages for item in page.items if item.city == CITY_NAME]
-    ctx.reporter.info(f"목록: 경상북도 {pages[0].total}건 중 {CITY_NAME} {len(in_city)}건.")
+    names = region.current().names
+    in_city = [item for page in pages for item in page.items if item.city == names.ko]
+    ctx.reporter.info(
+        f"목록: {names.province_ko} {pages[0].total}건 중 {names.ko} {len(in_city)}건."
+    )
     updated = _latest_by_code(in_city)
     details = ensure_details(ctx, folder, codes)
 
@@ -494,6 +513,7 @@ def fetch_attributes(ctx: FetchContext) -> DatasetOutcome:
         list_codes=[item.code for item in in_city],
         previous_counts=previous.counts if previous is not None else None,
     )
+    checks.extend(_relocation_checks())
     if has_failure(checks):
         raise QualityFailedError(ATTRIBUTES_ID, checks)
 

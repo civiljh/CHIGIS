@@ -5,6 +5,11 @@ import type { historyKo } from "./messages.ko";
 
 export const historyEn: Shape<typeof historyKo> = {
   legend: "Historical map",
+  about: [
+    "Historical material for looking at and comparing past terrain and surroundings. The margins of all four sheets name the Government-General of Korea as the copyright holder and the Japanese Land Survey Department as the printer and publisher.",
+    "Showing this map does not mean support for the colonial authorities or their policies.",
+    "It is for overlaying on the screen and for research reference. It does not replace today's official survey data, and it is not used as proof that a site exists.",
+  ],
   mapName: (years: string, name: string) => `${name}, revised ${years}`,
   opacity: messagesEn.analysis.opacity,
   opacityName: "Historical map opacity",
@@ -18,7 +23,10 @@ export const historyEn: Shape<typeof historyKo> = {
   tileRetryName: "Try again: historical map",
   /** 도엽 이름은 원래 이름(한국어, 한자)으로 적는다. 화면에서는 `lang="ko"`로 감싼다. */
   sheet: (nameKo: string, name: string) => `${nameKo} (${name})`,
-  sheetYears: (surveyed: number, revised: number) => `surveyed ${surveyed}, revised ${revised}`,
+  sheetYears: (surveyed: number, revised: number, issued?: string) =>
+    issued === undefined
+      ? `surveyed ${surveyed}, revised ${revised}`
+      : `surveyed ${surveyed}, revised ${revised}, published ${issued}`,
   original: "View original",
   source: "Source",
   license: "Terms of use",

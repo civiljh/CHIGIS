@@ -315,7 +315,7 @@ test.describe("지도 화면의 언어", () => {
     const server = await open(page, baseURL!);
 
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page).toHaveTitle("CHIGIS · Gyeongju preliminary heritage review");
+    await expect(page).toHaveTitle("CHIGIS · Gyeongju Preliminary Cultural Heritage Risk Assessment GIS");
     await expect(languageSwitch(page)).toHaveAttribute("aria-checked", "false");
     await expectEnglishOnly(page, "처음 화면");
 
@@ -464,12 +464,13 @@ test.describe("지도 화면의 언어", () => {
     });
   }
 
-  test("5. 640px 한국어 화면에서도 부제와 언어 스위치가 함께 한 줄에 들어간다", async ({ page, baseURL }) => {
-    // 한국어 부제는 640px부터 보인다. 스위치가 생겨 자리가 줄었으므로 그 폭에서 확인한다.
+  test("5. 768px 한국어 화면에서도 부제와 언어 스위치가 함께 한 줄에 들어간다", async ({ page, baseURL }) => {
+    // 한국어 부제는 768px부터 보인다. 다른 화면 단추가 늘어 자리가 줄었으므로 그 폭에서 확인한다.
     await page.addInitScript(() => window.localStorage.setItem("chigis.language.v1", "ko"));
-    await page.setViewportSize({ width: 640, height: 900 });
+    await page.setViewportSize({ width: 768, height: 900 });
     await open(page, baseURL!);
     await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+    await expect(page.getByRole("banner").getByText(messagesKo.app.tagline, { exact: true })).toBeVisible();
     await expect.poll(() => spilled(page), { message: "한국어 처음 화면" }).toEqual([]);
     const bar = (await page.getByRole("banner").boundingBox())!;
     expect(bar.height, "도구 막대는 한 줄").toBeLessThan(60);

@@ -1,4 +1,4 @@
-"""후속 네 기능의 결과 주소. 결과 파일은 시험용이며 분석 결과(manifest.json)는 없다."""
+"""후속 기능의 결과 주소. 결과 파일은 시험용이며 분석 결과(manifest.json)는 없다."""
 
 import json
 import logging
@@ -19,7 +19,14 @@ MINIMAL_SAMPLE = '{"schema_version": 1}'
 class Feature(NamedTuple):
     name: str
     korean: str
+    english: str
     document: str
+    module: str = ""
+    """명령의 모듈 이름. 주소의 이름과 다를 때만 적는다."""
+
+    @property
+    def command(self) -> str:
+        return f"chigis.{self.module or self.name}"
 
     @property
     def url(self) -> str:
@@ -40,16 +47,28 @@ class Feature(NamedTuple):
     def unavailable(self) -> dict[str, object]:
         message = (
             f"{self.korean} 결과 파일을 사용할 수 없습니다. backend 폴더에서 "
-            f"uv run python -m chigis.{self.name} 명령을 다시 실행하세요."
+            f"uv run python -m {self.command} 명령을 다시 실행하세요."
+        )
+        return error_envelope("data_not_ready", message)
+
+    def unavailable_english(self) -> dict[str, object]:
+        message = (
+            f"The {self.english} result file cannot be used. In the backend folder, "
+            f"run the command uv run python -m {self.command} again."
         )
         return error_envelope("data_not_ready", message)
 
 
 FEATURES = (
-    Feature("georef", "자동 위치 맞춤", "GeorefDocument"),
-    Feature("graph", "관계 그래프", "GraphDocument"),
-    Feature("oldmap", "옛 지도 읽기", "OldmapDocument"),
-    Feature("embedding", "사전학습 모델", "EmbeddingDocument"),
+    Feature("georef", "자동 위치 맞춤", "automatic alignment", "GeorefDocument"),
+    Feature("graph", "관계 그래프", "heritage connections", "GraphDocument"),
+    Feature("oldmap", "옛 지도 읽기", "old map reading", "OldmapDocument"),
+    Feature("embedding", "사전학습 모델", "pretrained model", "EmbeddingDocument"),
+    Feature("timeline", "연도별 변화", "year-by-year change", "TimelineDocument"),
+    Feature("terrain", "3D 지형", "3D terrain", "TerrainDocument"),
+    Feature("literature", "문헌 검색", "literature search", "LiteratureDocument"),
+    Feature("laws", "법령과 규제", "laws and regulations", "LawsDocument"),
+    Feature("runs", "분석 기록", "analysis history", "RunsDocument", module="ops"),
 )
 each_feature = pytest.mark.parametrize("feature", FEATURES, ids=[f.name for f in FEATURES])
 
@@ -113,6 +132,18 @@ def test_a_result_that_cannot_be_used_is_an_error_not_an_empty_answer(
 
 
 @each_feature
+def test_the_error_is_english_when_asked(feature: Feature, tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    write(feature.file(data_dir), "{")
+
+    response = client_for(data_dir).get(feature.url, headers={"Accept-Language": "en"})
+
+    assert (response.status_code, response.json()) == (503, feature.unavailable_english())
+    assert response.headers["content-language"] == "en"
+    assert str(data_dir) not in response.text
+
+
+@each_feature
 def test_a_running_server_sees_a_result_that_is_made_broken_and_removed(
     feature: Feature, tmp_path: Path
 ) -> None:
@@ -146,7 +177,7 @@ def test_openapi_describes_the_address(feature: Feature, tmp_path: Path) -> None
 
     operation = schema["paths"][feature.url]["get"]
     assert operation["tags"] == [feature.name]
-    assert f"chigis.{feature.name}" in operation["responses"]["503"]["description"]
+    assert feature.command in operation["responses"]["503"]["description"]
     reference = operation["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
     answer = schema["components"]["schemas"][reference.rsplit("/", 1)[-1]]
     assert answer["required"] == ["available", "result"]

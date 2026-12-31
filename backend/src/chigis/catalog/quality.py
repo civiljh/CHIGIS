@@ -16,15 +16,13 @@ import shapely
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from shapely.validation import explain_validity
 
+from chigis import region
 from chigis.geo.crs import analysis_to_lonlat_array
 from chigis.geo.errors import CoordinateError
 
 CheckStatus = Literal["pass", "warn", "fail"]
 
 EXPECTED_CRS: Final = "EPSG:5179"
-# 경주시 범위. 이 범위를 벗어난 항목은 다른 지역 자료가 섞였는지 확인하라는 경고다.
-LON_RANGE: Final = (128.9, 129.6)
-LAT_RANGE: Final = (35.6, 36.1)
 AREA_TOLERANCE: Final = 0.10
 COUNT_DROP_TOLERANCE: Final = 0.10
 MAX_ITEMS: Final = 50
@@ -264,13 +262,14 @@ def check_geometry_valid(frame: gpd.GeoDataFrame) -> QualityCheck:
     )
 
 
-def _outside_gyeongju(frame: gpd.GeoDataFrame) -> Any:
+def _outside_city(frame: gpd.GeoDataFrame) -> Any:
     """항목별로 경위도 범위 밖에 걸치는지. 좌표 변환은 `chigis.geo.crs`만 쓴다(ADR-0002).
 
     기하의 EPSG:5179 외곽 상자 네 모서리를 경위도로 바꿔 범위를 본다. 도시 규모에서는 정점별
     변환과 차이가 미미하고, 이 검사는 다른 지역 자료가 섞였는지 가려내는 거친 확인이다.
     기하가 비어 있는 항목은 `required_fields`가 알리므로 여기서는 범위 밖으로 세지 않는다.
     """
+    bounds = region.current().checks.bounds
     boxes = frame.geometry.bounds
     minx, miny, maxx, maxy = (boxes[name].to_numpy(dtype=float) for name in boxes.columns)
     finite = np.isfinite(minx) & np.isfinite(miny) & np.isfinite(maxx) & np.isfinite(maxy)
@@ -280,32 +279,34 @@ def _outside_gyeongju(frame: gpd.GeoDataFrame) -> Any:
         north = np.array([miny[index], miny[index], maxy[index], maxy[index]])
         try:
             lon, lat = analysis_to_lonlat_array(east, north)
-        except CoordinateError:  # geo.crs가 허용하는 경주 주변 범위조차 벗어났다
+        except CoordinateError:  # geo.crs가 허용하는 도시 주변 범위조차 벗어났다
             outside[index] = True
             continue
         outside[index] = bool(
-            lon.min() < LON_RANGE[0]
-            or lon.max() > LON_RANGE[1]
-            or lat.min() < LAT_RANGE[0]
-            or lat.max() > LAT_RANGE[1]
+            lon.min() < bounds.lon[0]
+            or lon.max() > bounds.lon[1]
+            or lat.min() < bounds.lat[0]
+            or lat.max() > bounds.lat[1]
         )
     return outside
 
 
 def check_bounds(frame: gpd.GeoDataFrame) -> QualityCheck:
-    """EPSG:5179 기하가 경주시 범위 밖에 걸친 항목을 찾는다."""
-    expected = f"경도 {LON_RANGE[0]}–{LON_RANGE[1]}, 위도 {LAT_RANGE[0]}–{LAT_RANGE[1]}"
+    """EPSG:5179 기하가 도시 범위 밖에 걸친 항목을 찾는다."""
+    profile = region.current()
+    lon, lat, city = profile.checks.bounds.lon, profile.checks.bounds.lat, profile.names.ko
+    expected = f"경도 {lon[0]}–{lon[1]}, 위도 {lat[0]}–{lat[1]}"
     if frame.crs is None:
         return skipped("bounds", "좌표계를 알 수 없습니다")
-    positions = np.flatnonzero(_outside_gyeongju(frame))
+    positions = np.flatnonzero(_outside_city(frame))
     if positions.size == 0:
-        return _result("bounds", "pass", 0, expected, "모든 항목이 경주시 범위 안에 있습니다.")
+        return _result("bounds", "pass", 0, expected, f"모든 항목이 {city} 범위 안에 있습니다.")
     return _result(
         "bounds",
         "warn",
         int(positions.size),
         expected,
-        f"경주시 범위를 벗어난 항목이 {positions.size}건 있습니다.",
+        f"{city} 범위를 벗어난 항목이 {positions.size}건 있습니다.",
         [_label(frame, int(position)) for position in positions],
     )
 
@@ -439,7 +440,7 @@ def run_attribute_checks(
     list_codes: Sequence[str],
     previous_counts: Mapping[str, int] | None,
 ) -> list[QualityCheck]:
-    """속성 자료의 검사. `list_codes`는 목록 API에서 받은 경주시 항목의 유산 코드(중복 포함)다."""
+    """속성 자료의 검사. `list_codes`는 목록 API에서 받은 도시 항목의 유산 코드(중복 포함)다."""
     frame = pd.DataFrame.from_dict(dict(records), orient="index")
     list_frame = pd.DataFrame({"heritage_code": list(list_codes)})
     return [

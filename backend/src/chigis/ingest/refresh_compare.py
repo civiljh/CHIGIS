@@ -15,11 +15,12 @@ from shapely.errors import GEOSException
 from shapely.geometry import MultiPolygon
 from shapely.geometry.base import BaseGeometry
 
+from chigis import region
 from chigis.display import display_measure
 from chigis.ingest.errors import InvalidDownloadError
 
 # 속성을 만들 때와 같은 규칙(같은 코드는 가장 늦은 갱신 시각)으로 목록의 갱신 시각을 고른다.
-from chigis.ingest.khs_attributes import CITY_NAME, ListItem, ListPage, _latest_by_code
+from chigis.ingest.khs_attributes import ListItem, ListPage, _latest_by_code
 
 # 두 도형이 겹치지 않는 면적이 이 값을 넘으면 모양이 바뀐 것으로 본다.
 SHAPE_TOLERANCE_M2: Final = 1.0
@@ -228,7 +229,8 @@ def _items(pages: Sequence[ListPage]) -> list[ListItem]:
 
 
 def _city_codes(items: Sequence[ListItem]) -> set[str]:
-    return {item.code for item in items if item.city == CITY_NAME}
+    name = region.current().names.ko
+    return {item.code for item in items if item.city == name}
 
 
 def compare_lists(
@@ -237,10 +239,10 @@ def compare_lists(
     current: Sequence[ListPage],
     names: Mapping[str, str | None],
 ) -> ListDiff:
-    """쓰는 유산의 갱신 시각·존재 여부와, 지난 목록에 없던 경주시 항목을 찾는다.
+    """쓰는 유산의 갱신 시각·존재 여부와, 지난 목록에 없던 도시의 항목을 찾는다.
 
     `used`는 분석에 쓰는 유산의 코드 → 이름, `names`는 새 목록의 코드 → 이름이다. 갱신 시각은
-    저장해 둔 목록과 새 목록을 견준다. attributes.json의 값은 경주시 항목에서만 채워지므로, 다른
+    저장해 둔 목록과 새 목록을 견준다. attributes.json의 값은 그 도시 항목에서만 채워지므로, 다른
     시 이름으로 적힌 유산은 다시 받아도 늘 '바뀜'이 되기 때문이다. 같은 이유로 '없음'도 목록
     전체에서 찾는다.
     """

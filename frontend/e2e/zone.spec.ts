@@ -792,7 +792,7 @@ test.describe("개발 구역: 휴대전화 크기", () => {
     await openApp(page);
     const banner = page.getByRole("banner");
     expect(await overflow(banner)).toBe(0);
-    // 480px 아래에서는 언어 스위치의 자리를 내려고 도구 막대의 "전체 보기"를 감춘다. 지도 위의 같은 단추는 남는다.
+    // 520px 아래에서는 언어 스위치의 자리를 내려고 도구 막대의 "전체 보기"를 감춘다. 지도 위의 같은 단추는 남는다.
     await expect(banner.getByRole("button", { name: "전체 보기", exact: true, includeHidden: true })).toBeHidden();
     await expect(page.getByRole("button", { name: "경주시 전체 보기" })).toBeVisible();
     for (const name of ["레이어", "개발 구역", "정보"]) {

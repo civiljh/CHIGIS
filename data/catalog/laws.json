@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "notes": "화면과 보고서의 안내가 기대는 법령과 조문의 목록이다. 조문의 글과 읽은 판은 data/snapshots/law_articles에 있다. note는 어떤 안내가 이 조문에 기대는지 적은 것이며 법령의 공식 해석이 아니다.",
+  "laws": [
+    {
+      "law_id": "impact_act",
+      "kind": "act",
+      "title": "국가유산영향진단법",
+      "title_en": "National Heritage Impact Diagnosis Act",
+      "page": "https://www.law.go.kr/법령/국가유산영향진단법",
+      "articles": [
+        {
+          "article": "제9조",
+          "title": "영향진단의 대상 및 시기",
+          "used_for": ["area_threshold", "buried_heritage_area"],
+          "note": "정해진 규모 이상의 공사, 매장유산 유존지역의 공사, 시장이 고시한 구역의 공사는 영향진단 대상이라는 안내의 근거",
+          "note_en": "Basis for the note that impact diagnosis covers works above a set size, works in areas with recorded buried heritage, and works in areas designated by public notice"
+        },
+        {
+          "article": "제17조",
+          "title": "약식영향진단의 대상 등",
+          "used_for": ["preservation_area", "regulated_zones"],
+          "note": "보존지역의 공사는 약식영향진단을 하고, 고시된 허용기준의 범위 안이면 생략한다는 안내의 근거",
+          "note_en": "Basis for the note that works in a preservation area need a simplified impact diagnosis, which is omitted within the published permitted alteration standards"
+        }
+      ]
+    },
+    {
+      "law_id": "impact_decree",
+      "kind": "decree",
+      "title": "국가유산영향진단법 시행령",
+      "title_en": "Enforcement Decree of the National Heritage Impact Diagnosis Act",
+      "page": "https://www.law.go.kr/법령/국가유산영향진단법시행령",
+      "articles": [
+        {
+          "article": "제5조",
+          "title": "영향진단의 대상 사업 등",
+          "used_for": ["area_threshold", "buried_heritage_area"],
+          "note": "3만㎡ 기준, 면적에서 빼는 지역, 나누어 개발하거나 이웃해 개발할 때 전체 면적으로 따진다는 안내의 근거",
+          "note_en": "Basis for the 30,000 m² threshold, the areas left out of it, and the rule that split or adjoining developments are counted by their total area"
+        }
+      ]
+    },
+    {
+      "law_id": "cultural_act",
+      "kind": "act",
+      "title": "문화유산의 보존 및 활용에 관한 법률",
+      "title_en": "Act on the Preservation and Utilization of Cultural Heritage",
+      "page": "https://www.law.go.kr/법령/문화유산의보존및활용에관한법률",
+      "articles": [
+        {
+          "article": "제13조",
+          "title": "역사문화환경 보존지역의 보호",
+          "used_for": ["preservation_area", "regulated_zones"],
+          "note": "보존지역의 범위를 조례로 정하고, 행위기준을 고시하며, 거리는 보호구역의 경계에서 잰다는 안내의 근거",
+          "note_en": "Basis for the note that ordinances set the preservation area, that permitted alteration standards are published, and that distances are measured from the protection zone"
+        },
+        {
+          "article": "제35조",
+          "title": "허가사항",
+          "used_for": ["designated_overlap"],
+          "note": "지정구역이나 보호구역의 현상을 바꾸려면 허가가 필요할 수 있다는 안내의 근거",
+          "note_en": "Basis for the note that changing the current state of a designated area or protection zone may need a permit"
+        },
+        {
+          "article": "제74조",
+          "title": "준용규정",
+          "used_for": ["designated_overlap"],
+          "note": "시·도지정문화유산과 문화유산자료에도 허가 규정을 준용한다는 안내의 근거",
+          "note_en": "Basis for applying the permit rules to provincially designated heritage and Cultural Heritage Materials as well"
+        }
+      ]
+    },
+    {
+      "law_id": "natural_act",
+      "kind": "act",
+      "title": "자연유산의 보존 및 활용에 관한 법률",
+      "title_en": "Act on the Preservation and Utilization of Natural Heritage",
+      "page": "https://www.law.go.kr/법령/자연유산의보존및활용에관한법률",
+      "articles": [
+        {
+          "article": "제10조",
+          "title": "역사문화환경 보존지역의 보호",
+          "used_for": ["preservation_area", "regulated_zones"],
+          "note": "천연기념물과 명승 등의 보존지역과 행위기준에 관한 안내의 근거",
+          "note_en": "Basis for the notes on preservation areas and permitted alteration standards around natural monuments and scenic sites"
+        },
+        {
+          "article": "제17조",
+          "title": "허가",
+          "used_for": ["designated_overlap"],
+          "note": "천연기념물이나 명승의 현상을 바꾸려면 허가가 필요할 수 있다는 안내의 근거",
+          "note_en": "Basis for the note that changing the current state of a natural monument or scenic site may need a permit"
+        },
+        {
+          "article": "제42조",
+          "title": "시ㆍ도자연유산 또는 자연유산자료의 관리에 관한 사항 등의 준용",
+          "used_for": ["designated_overlap"],
+          "note": "시·도자연유산과 자연유산자료에도 허가 규정을 준용한다는 안내의 근거",
+          "note_en": "Basis for applying the permit rules to provincially designated natural heritage and Natural Heritage Materials as well"
+        }
+      ]
+    },
+    {
+      "law_id": "registered_act",
+      "kind": "act",
+      "title": "근현대문화유산의 보존 및 활용에 관한 법률",
+      "title_en": "Act on the Preservation and Utilization of Modern and Contemporary Cultural Heritage",
+      "page": "https://www.law.go.kr/법령/근현대문화유산의보존및활용에관한법률",
+      "articles": [
+        {
+          "article": "제17조",
+          "title": "현상변경의 신고",
+          "used_for": ["designated_overlap"],
+          "note": "등록문화유산의 현상을 바꾸려면 신고가 필요할 수 있다는 안내의 근거",
+          "note_en": "Basis for the note that changing registered cultural heritage may need a notification"
+        },
+        {
+          "article": "제18조",
+          "title": "현상변경 허가",
+          "used_for": ["designated_overlap"],
+          "note": "일부 등록문화유산은 신고가 아니라 허가가 필요할 수 있다는 안내의 근거",
+          "note_en": "Basis for the note that some registered cultural heritage may need a permit instead of a notification"
+        },
+        {
+          "article": "제43조",
+          "title": "준용 규정",
+          "used_for": ["designated_overlap"],
+          "note": "시·도등록문화유산에도 신고와 허가 규정을 준용한다는 안내의 근거",
+          "note_en": "Basis for applying the notification and permit rules to provincially registered heritage as well"
+        }
+      ]
+    },
+    {
+      "law_id": "cultural_ordinance",
+      "kind": "ordinance",
+      "title": "경상북도 문화유산의 보존 및 활용에 관한 조례",
+      "title_en": "Gyeongsangbuk-do Ordinance on the Preservation and Utilization of Cultural Heritage",
+      "page": "https://www.law.go.kr/자치법규/경상북도문화유산의보존및활용에관한조례",
+      "articles": [
+        {
+          "article": "제29조",
+          "title": "역사문화환경 보존지역의 보호",
+          "used_for": ["preservation_area", "regulated_zones"],
+          "note": "보존지역의 거리(국가지정 500m, 도지정과 문화유산자료 300m, 주거·상업·공업지역 200m)의 근거",
+          "note_en": "Basis for the preservation distances: 500 m for state-designated heritage, 300 m for provincially designated heritage and Cultural Heritage Materials, 200 m in residential, commercial and industrial areas"
+        }
+      ]
+    },
+    {
+      "law_id": "natural_ordinance",
+      "kind": "ordinance",
+      "title": "경상북도 자연유산의 보존 및 활용에 관한 조례",
+      "title_en": "Gyeongsangbuk-do Ordinance on the Preservation and Utilization of Natural Heritage",
+      "page": "https://www.law.go.kr/자치법규/경상북도자연유산의보존및활용에관한조례",
+      "articles": [
+        {
+          "article": "제31조",
+          "title": "역사문화환경 보존지역의 보호",
+          "used_for": ["preservation_area", "regulated_zones"],
+          "note": "천연기념물과 명승 500m, 도자연유산과 자연유산자료 300m, 주거·상업·공업지역 200m의 근거",
+          "note_en": "Basis for the preservation distances: 500 m for natural monuments and scenic sites, 300 m for provincially designated natural heritage and Natural Heritage Materials, 200 m in residential, commercial and industrial areas"
+        }
+      ]
+    }
+  ]
+}

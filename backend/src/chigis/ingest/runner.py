@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from chigis import region
 from chigis.ingest.context import DatasetOutcome, FetchContext
 from chigis.ingest.errors import FetchError, IngestError, SourceRefusedError
 from chigis.ingest.registry import REGISTRY, IngestSpec
@@ -47,6 +48,8 @@ def run_fetch(ctx: FetchContext, only: Sequence[str] | None = None) -> RunReport
             report.outcomes.append(spec.fetch(ctx))
         except IngestError as exc:
             report.error = exc
+        except region.RegionError as exc:
+            report.error = IngestError(str(exc))
         except OSError as exc:
             report.error = FetchError(
                 f"파일을 저장하거나 읽을 수 없습니다({type(exc).__name__}: {exc.strerror or exc})."

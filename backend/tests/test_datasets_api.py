@@ -16,6 +16,7 @@ from tests.data_support import (
     make_rig,
     make_test_manifest,
 )
+from tests.i18n.support import untranslated
 from tests.support import error_envelope
 
 URL = "/api/v1/datasets"
@@ -34,6 +35,13 @@ RECORD_KEYS = [
     "spatial_resolution",
     "data_status",
     "sensitive_level",
+    "spatial_extent",
+    "processing_crs",
+    "processing",
+    "position_error",
+    "in_analysis",
+    "purpose",
+    "exclusion_reason",
     "notes",
 ]
 STATUS_KEYS = ["fetched", "retrieved_at", "record_count", "quality", "problem"]
@@ -55,6 +63,13 @@ def catalog_entry(dataset_id: str, **changes: Any) -> dict[str, Any]:
         "spatial_resolution": None,
         "data_status": "simulated",
         "sensitive_level": "public",
+        "spatial_extent": "시험용 범위",
+        "processing_crs": None,
+        "processing": "시험용 처리 과정",
+        "position_error": None,
+        "in_analysis": True,
+        "purpose": "시험용 쓰임",
+        "exclusion_reason": None,
         "notes": None,
     }
     return base | changes
@@ -234,6 +249,30 @@ def test_the_committed_catalog_is_served_as_is(client: TestClient, data_dir: Pat
     assert items[1]["license_status"] == "unconfirmed"
     units = [item["record_unit"] for item in items]
     assert units == ["건", "건", "건", "화소", "화소", "건", "건", "건", "장", "화소"]
+
+
+def test_the_committed_catalog_is_served_in_english_without_korean(
+    client: TestClient, data_dir: Path
+) -> None:
+    target = data_dir / "catalog"
+    target.mkdir(parents=True)
+    shutil.copy(REPO_ROOT / "data" / "catalog" / "datasets.json", target / "datasets.json")
+
+    body = client.get(URL, headers={"Accept-Language": "en"}).json()
+
+    items = {item["dataset_id"]: item for item in body["datasets"]}
+    assert len(items) == 10
+    assert untranslated(body) == []
+    assert items["cop_dem_glo30"]["valid_time"] == "Observed 12/2010–1/2015"
+    assert items["juso_addresses"]["purpose"] == "Finding places by address"
+    assert items["juso_addresses"]["processing_crs"] is None
+    assert items["stanford_topo50k_1936"]["processing_crs"] == (
+        "EPSG:3857 (map display), EPSG:5179 (reading land use)"
+    )
+    assert items["stanford_topo50k_1936"]["exclusion_reason"].endswith(
+        "It is not used as evidence that a site exists, either."
+    )
+    assert items["khs_designated_boundary"]["exclusion_reason"] is None
 
 
 def test_a_real_fetch_result_appears_in_the_listing(

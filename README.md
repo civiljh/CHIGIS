@@ -2,9 +2,9 @@
 
 <h1>CHIGIS</h1>
 
-<p><b>Cultural Heritage Intelligence Geographic Information System</b></p>
+<p><b>Cultural Heritage Intelligence Geographic Information System</b><br>Gyeongju Preliminary Cultural Heritage Risk Assessment GIS</p>
 
-<p>A map-based GIS that helps decide where to survey first for buried cultural heritage in Gyeongju, Korea.</p>
+<p>Experimental · Public demo · Research prototype</p>
 
 <p><a href="README.md">English</a> · <a href="README.ko.md" lang="ko">한국어</a></p>
 
@@ -23,6 +23,8 @@
 <a href="#documents">Documents</a> ·
 <a href="#data-sources-and-licenses">Data and licenses</a>
 </p>
+
+CHIGIS is an experimental, web-based GIS that helps decide where in Gyeongju, South Korea, a preliminary cultural heritage survey should come first. It combines public map data into relative spatial indicators, and shows data confidence and model sensitivity separately. It is meant for exploratory screening and research. It does not confirm where archaeological sites are, estimate the probability of finding one, or replace official heritage surveys and regulatory decisions.
 
 The colors rank places within Gyeongju by survey priority. They are not the probability of finding a site.
 
@@ -56,6 +58,7 @@ The colors rank places within Gyeongju by survey priority. They are not the prob
 - **Old map reading (optional)**: Switch between the 1936 land use read by AI, the present land and the change between them (`/oldmap/`). It shows how the city as a whole changed and how closely the reading matches the labels, with 90% ranges. You need to [build it](#old-map-reading-optional) first.
 - **Heritage connections (optional)**: See which people, temples and books a heritage site's description mentions, and which sites lie nearby (`/graph/`). You need to [build it](#knowledge-graph-optional) first. It is [not on the live site](docs/DECISIONS/0015-public-server.md) because the terms of use of the descriptions could not be confirmed.
 - **Data quality and terms of use**: One screen (`/quality/`) lists the source, retrieval date, terms and check results of every dataset, and the data that could not be included. There is no combined quality score.
+- **More**: One menu lists every other screen, in the toolbar and in the header of each screen. Screens without results are left out.
 - **Info**: One panel holds the guide, cautions, limitations, notes about the maps, and data sources.
 - **English and Korean**: The site **opens in English**, and the EN/KO switch at the top right changes the language. Your map position and zones stay as they are, and the browser remembers your choice. English names of heritage sites and laws are unofficial.
 
@@ -225,7 +228,7 @@ uv run python -m chigis.graph                    # build data/graph/graph.json
 - Running `uv sync` again without the group removes the PostGIS driver (psycopg).
 - SQL examples that combine text links and spatial links are in `backend/src/chigis/graph/sql/examples.sql`.
 
-Afterwards, "Explore heritage connections" appears in the "Info" panel and "Explore connections" next to each heritage site in cell and zone results. Both open `/graph/` in the same window.
+Afterwards, "Explore heritage connections" appears in the "More" menu and the "Info" panel, and "Explore connections" next to each heritage site in cell and zone results. Both open `/graph/` in the same window.
 
 - Pick a heritage site, person, temple or book to see the names in its description, the sites that overlap it or lie within 500 m, the sentences behind each link, and their positions. You can also look for a path to another item.
 - A line means that a name is mentioned or that two sites are close. It does not prove a historical relationship or a shared period.
@@ -241,7 +244,7 @@ uv run python -m chigis.georef                   # build georef.json and georef.
 - It took 3 minutes 35 seconds on the test PC (limited to 4 CPUs), with a peak of about 1.4 GB of memory. The results take about 14 MB.
 - At the end it prints the number of control points per sheet, the comparison of transformations, and a verdict measured at separately chosen peaks. [ADR-0009](docs/DECISIONS/0009-automatic-georeferencing.md) explains how to read them.
 
-Afterwards, "Compare with another alignment (trial)" appears under the historical map on the map screen and opens `/georef/` in the same window. The link shows only if the [historical map](#historical-map-overlay-optional) has been built too, but you can also open the address directly.
+Afterwards, "Align the old map (trial)" appears in the "More" menu, and "Compare with another alignment (trial)" under the historical map on the map screen. Both open `/georef/` in the same window. The second link shows only if the [historical map](#historical-map-overlay-optional) has been built too.
 
 - Under "View", switch between the current method and the trial, and turn on the arrows (20 times the actual offset), the error map and the check points. The verdict and tables are always shown.
 - Under "Edit control points", choose a sheet, switch points off, move or add them, and press "Recalculate" to get new offsets for the seven transformations. The picture of the old map does not change.
@@ -258,7 +261,7 @@ uv run python -m chigis.oldmap --jobs 2          # build oldmap.json and two til
 - `--jobs` is the number of processes that share the sheets (default 1). The result is the same for any number. It took 13 minutes on the test PC (limited to 4 CPUs, `--jobs 2`), with a peak of about 2.5 GB of memory.
 - At the end it prints the results on the test cells and the shares for the whole city. [ADR-0012](docs/DECISIONS/0012-oldmap-reading.md) explains how to read them.
 
-Afterwards, "Land use read from the 1936 map" appears under "Learn more" in "Info" and under the historical map on the map screen. It opens `/oldmap/` in the same window.
+Afterwards, "Land use read from the 1936 map" appears in the "More" menu, in the "Info" panel and under the historical map on the map screen. It opens `/oldmap/` in the same window.
 
 - Switch between "Old land use", "Present land" and "Change". White stripes mark cells with low certainty, and changes are shown only where certainty is high.
 - Click a cell to see its values. You can also overlay the old map image and the symbols that were found (from zoom 12).
@@ -398,7 +401,9 @@ These documents are in Korean.
 - [Model card](docs/MODEL_CARD.md)
 - [Model comparison](docs/MODEL_COMPARISON.md): compared with random forest and XGBoost
 - [Satellite embedding comparison](docs/EMBEDDING_COMPARISON.md): compared with a classifier trained on a pretrained satellite embedding
+- [Reproducing the analysis](docs/REPRODUCIBILITY.md): versions, input hashes and steps, with an English summary
 - [Test results](docs/TEST_RESULTS.md): results from a fresh clone, and what could not be checked
+- [Changelog](docs/CHANGELOG.md): changes that affect users, with an English summary
 - [API](docs/API.md)
 - [Known limitations](docs/KNOWN_LIMITATIONS.md)
 

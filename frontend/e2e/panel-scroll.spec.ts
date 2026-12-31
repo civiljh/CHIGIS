@@ -175,7 +175,7 @@ for (const [width, height] of [
         if (!(await uncovered(focused))) covered.push(name);
       }
 
-      expect(visited).toContain("자료 품질 보기");
+      expect(visited).toContain("자료 품질과 이용 조건");
       expect(visited).toContain("자료 품질과 이용 조건 자세히 보기");
       expect(covered).toEqual([]);
     });

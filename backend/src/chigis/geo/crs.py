@@ -3,8 +3,8 @@
 - 분석 좌표계: EPSG:5179 (미터, easting·northing 순서)
 - 교환 좌표계: EPSG:4326 (경도·위도 순서)
 
-경도·위도가 경주 주변 범위를 벗어나면 오류로 처리한다. 경도와 위도를 바꿔 넣은 경우도
-같은 검사에서 걸러진다. 좌표계를 추측하는 코드는 두지 않는다.
+경도·위도가 지금 도시의 주변 범위(프로필의 `checks.wide`)를 벗어나면 오류로 처리한다. 경도와
+위도를 바꿔 넣은 경우도 같은 검사에서 걸러진다. 좌표계를 추측하는 코드는 두지 않는다.
 """
 
 from functools import lru_cache
@@ -14,6 +14,7 @@ import numpy as np
 from numpy.typing import NDArray
 from pyproj import Transformer
 
+from chigis import region
 from chigis.geo.errors import CoordinateError
 
 ANALYSIS_EPSG: Final = 5179
@@ -21,7 +22,9 @@ EXCHANGE_EPSG: Final = 4326
 ANALYSIS_CRS: Final = f"EPSG:{ANALYSIS_EPSG}"
 EXCHANGE_CRS: Final = f"EPSG:{EXCHANGE_EPSG}"
 
-# 경주시와 그 주변을 넉넉히 포함하는 범위(도). 양 끝값을 포함한다.
+# 경주시와 그 주변을 넉넉히 포함하는 범위(도). 양 끝값을 포함한다. 다른 모듈(address, georef,
+# zone)이 가져다 쓰며 기본 도시(경주시) 프로필의 `checks.wide`와 같다. 이 모듈의 검사는 지금
+# 도시의 프로필을 읽는다.
 LON_RANGE: Final = (128.0, 131.0)
 LAT_RANGE: Final = (34.0, 37.0)
 
@@ -43,21 +46,22 @@ def _in_range(values: FloatArray, bounds: tuple[float, float]) -> NDArray[np.boo
 
 
 def check_lonlat(lon: FloatArray, lat: FloatArray) -> None:
-    """경도·위도가 경주 주변 범위 안인지 확인한다. 벗어나면 CoordinateError."""
+    """경도·위도가 지금 도시의 주변 범위 안인지 확인한다. 벗어나면 CoordinateError."""
     if not (np.isfinite(lon).all() and np.isfinite(lat).all()):
         raise CoordinateError("경도·위도에 숫자가 아니거나 무한대인 값이 있습니다.")
-    lon_ok = _in_range(lon, LON_RANGE)
-    lat_ok = _in_range(lat, LAT_RANGE)
+    wide = region.current().checks.wide
+    lon_ok = _in_range(lon, wide.lon)
+    lat_ok = _in_range(lat, wide.lat)
     if lon_ok.all() and lat_ok.all():
         return
     index = int(np.argmin(lon_ok & lat_ok))
     bad_lon, bad_lat = float(lon.flat[index]), float(lat.flat[index])
     message = (
         f"좌표 (경도 {bad_lon}, 위도 {bad_lat})가 허용 범위 "
-        f"(경도 {LON_RANGE[0]:g}–{LON_RANGE[1]:g}, 위도 {LAT_RANGE[0]:g}–{LAT_RANGE[1]:g})를 "
+        f"(경도 {wide.lon[0]:g}–{wide.lon[1]:g}, 위도 {wide.lat[0]:g}–{wide.lat[1]:g})를 "
         "벗어났습니다."
     )
-    swapped = LON_RANGE[0] <= bad_lat <= LON_RANGE[1] and LAT_RANGE[0] <= bad_lon <= LAT_RANGE[1]
+    swapped = wide.lon[0] <= bad_lat <= wide.lon[1] and wide.lat[0] <= bad_lon <= wide.lat[1]
     if swapped:
         message += " 경도와 위도의 순서가 바뀐 것으로 보입니다. (경도, 위도) 순서로 입력하세요."
     raise CoordinateError(message)
@@ -75,7 +79,7 @@ def analysis_to_lonlat_array(
 ) -> tuple[FloatArray, FloatArray]:
     """EPSG:5179 (easting, northing) 배열을 EPSG:4326 (경도, 위도)로 바꾼다.
 
-    결과가 경주 주변 범위를 벗어나면 입력이 잘못된 것이므로 오류로 처리한다.
+    결과가 도시 주변 범위를 벗어나면 입력이 잘못된 것이므로 오류로 처리한다.
     easting과 northing을 바꿔 넣은 경우도 여기서 걸러진다.
     """
     if not (np.isfinite(easting).all() and np.isfinite(northing).all()):
@@ -86,8 +90,9 @@ def analysis_to_lonlat_array(
     try:
         check_lonlat(lon_array, lat_array)
     except CoordinateError as error:
+        city = region.current().names.short_ko
         raise CoordinateError(
-            "EPSG:5179 좌표를 경도·위도로 바꾼 결과가 경주 주변 범위를 벗어났습니다. "
+            f"EPSG:5179 좌표를 경도·위도로 바꾼 결과가 {city} 주변 범위를 벗어났습니다. "
             f"easting·northing 값이나 순서를 확인하세요. ({error})"
         ) from error
     return lon_array, lat_array

@@ -10,7 +10,7 @@ import { CheckList, type Folds } from "./check-list";
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-2 border-t border-line py-1 first:border-t-0">
+    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-2 border-t border-line py-1 first:border-t-0">
       <dt className="text-ink-2">{term}</dt>
       <dd className="m-0 min-w-0 wrap-anywhere">{children}</dd>
     </div>
@@ -30,19 +30,56 @@ function Attribution({ lines }: { lines: Dataset["attribution"] }) {
 /** 카탈로그의 값. 없으면 "알려지지 않음" */
 const Known = ({ value }: { value: string | null }) => <ServerText>{known(value)}</ServerText>;
 
+/** 이름 바로 아래에 보이는 항목. 표에서는 되풀이하지 않는다. */
+interface Above {
+  use: boolean;
+  reason: string | null;
+}
+
+/** 분석에 쓴 자료는 쓰임, 쓰지 않은 자료는 쓰임과 까닭을 이름 아래에 둔다. 나누지 않았으면 모두 표에 둔다. */
+function shownAbove(item: Dataset, section: DatasetSection["key"]): Above {
+  return { use: section !== "all", reason: section === "unused" ? item.exclusion_reason : null };
+}
+
+const Use = ({ item }: { item: Dataset }) => (
+  <Fact term={text.details.rows.use}>
+    <ServerText>{item.purpose}</ServerText>
+  </Fact>
+);
+
+const Exclusion = ({ reason }: { reason: string }) => (
+  <Fact term={text.details.rows.exclusion}>
+    <ServerText>{reason}</ServerText>
+  </Fact>
+);
+
 /** 카탈로그가 적어 둔 값 */
-function Facts({ item, withNotes }: { item: Dataset; withNotes: boolean }) {
+function Facts({ item, above }: { item: Dataset; above: Above }) {
   const rows = text.details.rows;
   return (
     <dl className="m-0 text-[13px]">
+      {above.use ? null : <Use item={item} />}
+      {above.reason === null && item.exclusion_reason !== null ? <Exclusion reason={item.exclusion_reason} /> : null}
+      <Fact term={rows.extent}>
+        <ServerText>{item.spatial_extent}</ServerText>
+      </Fact>
       <Fact term={rows.crs}>
         <Known value={item.crs} />
+      </Fact>
+      <Fact term={rows.processingCrs}>
+        {item.processing_crs === null ? text.details.noCoordinates : <Known value={item.processing_crs} />}
+      </Fact>
+      <Fact term={rows.processing}>
+        <ServerText>{item.processing}</ServerText>
       </Fact>
       <Fact term={rows.geometry}>
         <Known value={item.geometry_type} />
       </Fact>
       <Fact term={rows.resolution}>
         <Known value={item.spatial_resolution} />
+      </Fact>
+      <Fact term={rows.positionError}>
+        <Known value={item.position_error} />
       </Fact>
       <Fact term={rows.status}>{text.details.status[item.data_status]}</Fact>
       <Fact term={rows.license}>
@@ -51,11 +88,9 @@ function Facts({ item, withNotes }: { item: Dataset; withNotes: boolean }) {
       <Fact term={rows.attribution}>
         <Attribution lines={item.attribution} />
       </Fact>
-      {withNotes ? (
-        <Fact term={rows.notes}>
-          <Known value={item.notes} />
-        </Fact>
-      ) : null}
+      <Fact term={rows.notes}>
+        <Known value={item.notes} />
+      </Fact>
       <Fact term={rows.source}>
         {item.source_url === null ? text.unknown : <ExternalLink href={item.source_url}>{item.source_url}</ExternalLink>}
       </Fact>
@@ -66,26 +101,26 @@ function Facts({ item, withNotes }: { item: Dataset; withNotes: boolean }) {
 interface CardProps {
   item: Dataset;
   headingLevel: 3 | 4;
-  unused: boolean;
+  section: DatasetSection["key"];
   folds: Folds;
 }
 
-function DatasetCard({ item, headingLevel, unused, folds }: CardProps) {
+function DatasetCard({ item, headingLevel, section, folds }: CardProps) {
   const id = `quality-${item.dataset_id}`;
   const Heading = `h${headingLevel}` as const;
   const { quality } = item;
-  // 쓰지 않은 자료는 무엇에 쓰는지가 주의 사항에 있어 이름 바로 아래에 보인다. 없으면 표에 "알려지지 않음"으로 둔다.
-  const notesAbove = unused && item.notes !== null && item.notes.trim() !== "" ? item.notes : null;
+  const above = shownAbove(item, section);
 
   return (
     <article aria-labelledby={`${id}-name`} className="border-t border-line pt-2 first-of-type:border-t-0">
       <Heading id={`${id}-name`} className="m-0 text-[14px] font-semibold">
         <ServerText>{item.title}</ServerText>
       </Heading>
-      {notesAbove !== null ? (
-        <p className="m-0 mt-1">
-          <ServerText>{notesAbove}</ServerText>
-        </p>
+      {above.use ? (
+        <dl className="m-0 mt-1 text-[13px]">
+          <Use item={item} />
+          {above.reason !== null ? <Exclusion reason={above.reason} /> : null}
+        </dl>
       ) : null}
       {item.problem !== null ? (
         <div className="mt-1">
@@ -115,7 +150,7 @@ function DatasetCard({ item, headingLevel, unused, folds }: CardProps) {
           open={folds.isOpen(item.dataset_id, hasProblemChecks(item))}
           onToggle={(open) => folds.set(item.dataset_id, open)}
         >
-          <Facts item={item} withNotes={notesAbove === null} />
+          <Facts item={item} above={above} />
           {quality ? <CheckList datasetId={item.dataset_id} checks={sortChecks(quality.checks)} folds={folds} /> : null}
         </Disclosure>
       </div>
@@ -135,7 +170,7 @@ export function DatasetDetails({ sections, folds }: { sections: readonly Dataset
           key={item.dataset_id}
           item={item}
           headingLevel={section.heading === null ? 3 : 4}
-          unused={section.key === "unused"}
+          section={section.key}
           folds={folds}
         />
       ))}

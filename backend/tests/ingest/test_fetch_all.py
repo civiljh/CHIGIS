@@ -105,8 +105,8 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[World]:
     landcover = make_tiles(
         tmp_path / "wc", step=LANDCOVER_STEP, shift=0.0, values=landcover_at, dtype="uint8"
     )
-    monkeypatch.setattr(raster_datasets, "DEM_TILES", tuple(dem))
-    monkeypatch.setattr(raster_datasets, "LANDCOVER_TILES", tuple(landcover))
+    monkeypatch.setattr(raster_datasets, "dem_tiles", lambda: tuple(dem))
+    monkeypatch.setattr(raster_datasets, "landcover_tiles", lambda: tuple(landcover))
     monkeypatch.setattr(raster_datasets, "DEM_STEP", DEM_STEP)
     monkeypatch.setattr(raster_datasets, "LANDCOVER_STEP", LANDCOVER_STEP)
     monkeypatch.setenv("CHIGIS_DATA_DIR", str(rig.data_dir))

@@ -38,7 +38,7 @@ describe("getDatasets", () => {
   });
 
   // docs/API.md 1장: 카탈로그에 적지 않은 값과 수집 기록의 problem
-  it.each(["source_url", "license", "attribution", "valid_time", "crs", "geometry_type", "spatial_resolution", "notes", "problem"])(
+  it.each(["source_url", "license", "attribution", "valid_time", "crs", "geometry_type", "spatial_resolution", "processing_crs", "position_error", "notes", "problem"])(
     "%s은(는) null이어도 된다",
     async (key) => {
       await expect(read(withItem({ [key]: null }))).resolves.toBeTruthy();
@@ -71,16 +71,34 @@ describe("getDatasets", () => {
     ["fetched", { fetched: "yes" }],
     ["retrieved_at", { retrieved_at: "언젠가" }],
     ["record_count", { record_count: "12" }],
+    ["spatial_extent", { spatial_extent: "" }],
+    ["processing_crs", { processing_crs: 5179 }],
+    ["processing", { processing: null }],
+    ["position_error", { position_error: 6 }],
+    ["in_analysis", { in_analysis: "true" }],
+    ["purpose", { purpose: "" }],
+    ["exclusion_reason", { in_analysis: false, exclusion_reason: "" }],
   ])("%s의 값이 틀리면 그 위치를 알린다", async (key, changes) => {
     expect((await failure(read(withItem(changes)))).path).toBe(`datasets[0].${key}`);
   });
 
-  it.each(["dataset_id", "title", "license_status", "record_unit", "notes", "fetched", "quality", "problem"] as const)(
+  it.each(["dataset_id", "title", "license_status", "record_unit", "spatial_extent", "processing_crs", "processing", "position_error", "in_analysis", "purpose", "exclusion_reason", "notes", "fetched", "quality", "problem"] as const)(
     "%s 항목이 빠지면 형식 오류다",
     async (key) => {
       expect((await failure(read(without(key)))).kind).toBe("format");
     },
   );
+
+  it("쓰지 않는 자료는 까닭이 있으면 받는다", async () => {
+    await expect(read(withItem({ in_analysis: false, exclusion_reason: "시험용 까닭" }))).resolves.toBeTruthy();
+  });
+
+  it.each([
+    ["쓰는 자료에 까닭이 있다", { in_analysis: true, exclusion_reason: "시험용 까닭" }],
+    ["쓰지 않는 자료에 까닭이 없다", { in_analysis: false, exclusion_reason: null }],
+  ])("%s: 형식 오류다", async (_, changes) => {
+    expect((await failure(read(withItem(changes)))).path).toBe("datasets[0].exclusion_reason");
+  });
 
   it.each([
     ["검사 결과", { quality: qualityOf([makeQualityCheck({ status: "ok" as never })]) }, "quality.checks[0].status"],

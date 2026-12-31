@@ -59,10 +59,13 @@
 |---|---|
 | 제공 기관 | 유럽연합 코페르니쿠스 / ESA |
 | 출처 | `https://copernicus-dem-30m.s3.amazonaws.com/` (N35·N36 × E128·E129, 4장) |
+| 관측 시기 | 2010년 12월–2015년 1월(레이더 위성 TanDEM-X). 그 뒤의 개발은 반영되지 않는다 |
 | 라이선스 | [Copernicus WorldDEM-30 이용 조건](https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf). 복제·배포·변형 가능, 아래 고지 필수 |
 | CRS·해상도 | EPSG:4326, 1초(약 30m). 화소 중심이 정수 초에 있어 화소 모서리(파일의 원점 포함)는 정수 초에서 반 화소(0.5초) 벗어난 곳에 놓인다. 4장에서 필요한 범위의 원본 화소를 다시 표본화하지 않고 그대로 이어 붙인다. 이 격자를 정수 초 경계에 맞춰 다시 만들면 값이 반 화소 어긋난다 |
 | 범위 | 경주시 경계의 경위도 범위 ±0.05°(동 129.60°까지), 2,463×1,966화소, 14MB. 타일 전체를 받지 않고 필요한 범위만 읽는다 |
 | 품질 | 품질 검사 5개 통과: 범위를 모두 덮음(경계 바깥 3km 포함), 빈 값 없음, −6.4–1,234.3m, 첨성대 둘레 44.1m. 지표면이 아니라 나무와 건물 높이를 포함한 표면 모형이다. 산림과 도심에서 실제 지면보다 높게 나온다 |
+| 제공 기관이 밝힌 정확도 | 높이 오차 4m 미만(90%), 위치 오차 6m 미만(90%). 전 세계 기준이며 **경주에서는 확인하지 않았다**. 높이의 기준은 EGM2008이다([Product Handbook I5.0](https://dataspace.copernicus.eu/sites/default/files/media/files/2024-06/geo1988-copernicusdem-spe-002_producthandbook_i5.0.pdf) 10–11쪽) |
+| 처리 | EPSG:5179의 25m 화소로 바꾸고(쌍선형) 100m 격자마다 화소 16개를 평균한다 |
 | 저장 | `data/raw/cop_dem_glo30/dem.tif`(float32, EPSG:4326) |
 | 수집 | 2026-12-22(UTC 00:47), GDAL `/vsicurl/` 범위 읽기 |
 | 상태·민감도 | `real` · 공개 |
@@ -82,7 +85,9 @@
 | 라이선스 | CC BY 4.0. 표기: "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium" |
 | CRS·해상도 | EPSG:4326, 1/12000°(약 10m). 원본 타일의 화소 격자를 그대로 잘라 옮겼다 |
 | 범위 | 표고와 같은 범위, 8,210×6,552화소, 2MB |
-| 품질 | 품질 검사 3개 통과: 범위를 모두 덮음, 알려진 코드만 있음(10·20·30·40·50·60·80·90), 값 없는 화소 0%. 2021년 기준이라 이후의 개발은 반영되지 않는다. 분류 정확도는 확인하지 않았다 |
+| 품질 | 품질 검사 3개 통과: 범위를 모두 덮음, 알려진 코드만 있음(10·20·30·40·50·60·80·90), 값 없는 화소 0%. 2021년 기준이라 이후의 개발은 반영되지 않는다 |
+| 제공 기관이 밝힌 정확도 | 땅의 종류를 맞힌 비율이 전 세계에서 76.7±0.5%다([Product Validation Report V2.0](https://pure.iiasa.ac.at/18981/1/WorldCover_PVR_V2.0.pdf) 15–16쪽). 위치의 정확도가 아니며 **경주에서는 확인하지 않았다** |
+| 처리 | EPSG:5179의 10m 화소로 바꾸고(최근접) 100m 격자마다 화소 100개의 비율을 낸다. 물이 절반 이상인 격자는 분석에서 뺀다 |
 | 저장 | `data/raw/esa_worldcover_2021/landcover.tif`(uint8, EPSG:4326, nodata 0) |
 | 수집 | 2026-12-22(UTC 00:47). 표고와 함께 HTTP 요청 26번(HEAD 8, GET 18), 약 19MB를 읽었다 |
 | 상태·민감도 | `real` · 공개 |
@@ -102,7 +107,8 @@
 | 제공 | 스탠퍼드대학교 도서관(원자료: 朝鮮總督府·陸地測量部, 朝鮮 五万分一地形圖) |
 | 출처 | 묶음 <https://purl.stanford.edu/ng525ny5879>의 네 도엽: `jx966fj0824`(慶州), `sg357gh7396`(毛良里), `yc341pg5979`(朝陽), `pn384zy5026`(延日) |
 | 라이선스 | Public Domain Mark 1.0. 제공 기관의 표기: "This item is in the public domain. There are no restrictions on use." |
-| 시점 | 1914–1915년 측도, 1936–1937년 2차 수정. 도엽마다의 해는 [API 9장](API.md#9-get-apiv1history-map)의 `sheets`에 있다 |
+| 시점 | 1914–1915년 측도, 1936–1937년 2차 수정, 1940–1942년 발행. 도엽마다의 해는 아래 표에 있다 |
+| 만든 곳 | 네 도엽의 여백에 모두 저작권 소유자 朝鮮總督府(조선총독부), 인쇄·발행자 陸地測量部(육지측량부)로 적혀 있다(2026-12-31에 원본 그림에서 읽음) |
 | CRS | 여백에 인쇄된 경위도(도쿄 측지계, EPSG:4301). WGS84로는 "Tokyo to WGS 84 (5)"(베셀 타원체, dx=−147m, dy=506m, dz=687m, 정확도 4m)로 바꾼다 |
 | 위치 맞춤 | 도엽마다 네 모서리의 화소와 인쇄된 경위도를 쌍선형으로 잇는다. 朝陽은 동해안이 그려진 도곽선 밖도 최대 480화소까지 쓰되, 여백의 테두리선과 도엽 번호는 피한다. 도곽선에서 100화소 안은 선과 여백을 읽지 않도록 읽는 자리를 안쪽으로 최대 10화소(약 32m) 당긴다. 원본 1화소는 약 3.2m다 |
 | 위치 확인 | 산봉우리 11곳에서 잰 차이가 중앙값 32m, 최대 68m다. 표고 자료(약 30m 해상도)의 오차도 들어 있다 |
@@ -111,6 +117,15 @@
 | 수집 | `uv run chigis fetch --only stanford_topo50k_1936`일 때만 받는다. 요청은 네 번이고 사이에 2초 이상 쉰다 |
 | 상태·민감도 | `real` · 공개 |
 | 주의 | 겹쳐 보고 땅 쓰임을 읽는 데만 쓰며 위험도·신뢰도·불확실성 계산에 쓰지 않는다. 땅과 유산의 이름은 당시의 것이다(예: 지금의 원성왕릉 자리에 "文武王陵"이라고 적혀 있다). 일제강점기에 군사 목적으로 만든 지도다. 옛 지도에서 유산이나 유적의 위치를 뽑아 자료로 만들지 않는다 |
+
+| 도엽 | 측도 | 2차 수정 | 인쇄 | 발행 |
+|---|---|---|---|---|
+| 慶州(경주) `jx966fj0824` | 1915 | 1936 | 1940-12-25 | 1940-12-28 |
+| 延日(연일) `pn384zy5026` | 1915 | 1936 | 1940-11-25 | 1940-11-30 |
+| 毛良里(모량리) `sg357gh7396` | 1914 | 1937 | 1940-01-25 | 1940-01-30 |
+| 朝陽(조양) `yc341pg5979` | 1914 | 1936 | 1942-02-25 | 1942-02-28 |
+
+이 지도를 보여 주는 것은 과거의 지형과 공간 환경을 참고하고 비교하기 위해서이며, 식민지 통치 기관이나 그 정책을 지지한다는 뜻이 아니다. 지금의 공식 측량 자료를 대신하지 않고, 유적이 있다고 확정하는 근거로 쓰지 않는다.
 
 ### 1.8 `aef_embeddings_2021` — AlphaEarth Foundations 위성 임베딩 2021 (비교 전용, 선택)
 
@@ -165,17 +180,35 @@
 | 스냅샷 | `data/snapshots/osm_roads/` |
 | 상태·민감도 | `real` · 공개 |
 
-## 2. 확인했지만 P0에서 쓰지 않는 데이터
+### 1.12 `khs_excavation_reports` — 발굴조사 보고서 제출목록 (검증에만 쓰는 자료)
+
+위험도가 지정유산이 아닌 조사 자리에서도 높은지 한 번 확인하는 데만 쓴다([ADR-0016](DECISIONS/0016-evaluation-design.md)). 위험도·신뢰도·불확실성을 계산하거나 고르는 데 쓰지 않는다. `chigis fetch`가 받지 않고 `data/catalog/datasets.json`에도 넣지 않는다. 직접 받아 아래 자리에 두고 `chigis evaluate`를 실행한다.
+
+| 항목 | 내용 |
+|---|---|
+| 제공 기관 | 국가유산청 |
+| 출처 | 공공데이터포털 [15088661](https://www.data.go.kr/data/15088661/fileData.do) "국가유산청_발굴보고서 제출목록", 기준일 2023-06-30 |
+| 라이선스 | "이용허락범위 제한 없음"(공공데이터포털, 2026-12-31에 확인) |
+| 받은 파일 | 2026-12-30(UTC 20:41), CSV(CP949) 1,179,992바이트, SHA-256 `b60eb7fdb81b01105b71681394e69abb56d2db20dd572348a27eab0b577ee677` |
+| 건수 | 전국 5,602건 가운데 경주시 443건. 시대가 적힌 것 394건 |
+| 위치 | **좌표가 없다.** 주소가 1.9의 주소와 정확히 맞는 조사만 쓴다. 자리의 오차가 150m 안인 것은 173건, 300m 안은 213건이다 |
+| 주의 | 제공 기관은 빈칸이 "미집계"라고 밝혔다. 빈칸을 "유적 없음"으로 세지 않는다. 발굴은 건물을 짓는 곳과 이미 알려진 유산 가까이에서 많이 하므로 시 전체를 고르게 대표하지 않는다 |
+| 공개 범위 | 조사 자리의 이름, 주소, 좌표를 결과 파일, 문서, 화면, 저장소에 싣지 않는다. 묶은 수와 비율만 싣는다 |
+| 저장 | `data/raw/khs_excavation_reports/reports.csv`(커밋하지 않음) |
+| 상태·민감도 | `real` · 공개 목록 |
+
+## 2. 확인했지만 쓰지 않는 데이터
 
 | 데이터 | 확인한 내용 | 판단 |
 |---|---|---|
 | 문화유적분포지도 (WMS `TB_SHOV_MID`) | 확대 축척에서만 이미지로 표시된다. 다운로드 화면에서 벡터를 찾지 못했다 | 비지정 유적을 포함해 민감하다. 벡터 이용 가능 여부를 기관에 문의할 후보 |
 | 국가유산조사구역 (WMS `TB_ERHT_MID`) | 위와 같음. 지표·발굴·입회조사 구역이 보인다 | 조사 이력을 신뢰도에 반영할 **가장 중요한 후속 자료** |
+| 국가유산청 지표조사 신청현황([15131876](https://www.data.go.kr/data/15131876/fileData.do), 2023-12-31) | 2026-12-31에 받아 보았다. 전국 1,561건 가운데 경주시는 37건, 번지가 적힌 것은 19건이다 | 너무 적다. "사업시행" 회신은 더 조사하지 않아도 된다는 뜻이지 유적이 없다는 뜻이 아니어서 "없는 곳"으로 쓸 수 없다([ADR-0016](DECISIONS/0016-evaluation-design.md)) |
 | geoBoundaries 경주시 경계 | CC BY 3.0, 꼭짓점 117개 | 해안과 시 경계가 눈에 띄게 어긋난다. OSM 경계를 쓴다 |
 
 ## 3. 아직 확보하지 못한 데이터
 
-지질·토양, 옛 물길·도로·취락의 벡터 자료, 조사 이력 벡터. 해당 피처는 `missing`으로 기록하고 값을 채우지 않는다. 옛 지형도는 그림으로만 있어([1.7](#17-stanford_topo50k_1936--150000-옛-지형도-화면-표시-전용-선택)) 피처로 쓰지 않는다.
+지질·토양, 옛 물길·도로·취락의 벡터 자료, 조사 이력 벡터. 해당 피처는 `missing`으로 기록하고 값을 채우지 않는다. 옛 지형도는 그림으로만 있어([1.7](#17-stanford_topo50k_1936--150000-옛-지형도-겹쳐-보기-자동-위치-맞춤-땅-쓰임-읽기-선택)) 피처로 쓰지 않는다.
 
 ## 4. 수집과 기록
 
@@ -184,7 +217,8 @@
 - 갱신 시각이 달라진 유산은 `chigis fetch --force`만으로는 상세 정보를 다시 받지 않는다(보관한 상세 응답을 그대로 쓴다). `check-updates`가 알려 주는 `detail/<유산 코드>.xml`의 이름을 바꾼 뒤 `uv run chigis fetch --only khs_heritage_attributes --force`를 실행하면 목록과 그 유산만 다시 요청한다.
 - OSM(`osm_gyeongju`)은 저장소의 스냅샷(`data/snapshots/osm_gyeongju/`)으로 만들며 서버에 요청하지 않는다. `--force`일 때만 Overpass API에 두 번(경계, 하천) 질의하고, 품질 검사를 통과한 자료만 스냅샷을 바꾼다. 서버가 실패하거나 자료가 검사에 걸리면 기존 스냅샷을 쓰고 경고와 기록(`details.fallback_reason`)을 남긴다. 거부(403·429)하면 대신하지 않고 즉시 멈춘다. 요청 간격은 10초 이상이다.
 - 표고·토지피복은 공개 S3의 COG 타일에서 필요한 범위만 GDAL(`/vsicurl/`)로 읽는다. 이 요청은 명령 출력의 `요청 N건`에 들어가지 않는다. 타일 화소 격자를 그대로 잘라 옮기며(다시 표본화하지 않음), 요청 범위(경계의 경위도 범위 ±0.05°)가 바뀌거나 결과 파일이 달라졌을 때, 또는 `--force`일 때만 다시 읽는다.
-- 사람이 관리하는 설명: `data/catalog/datasets.json`(커밋). 필드는 `dataset_id`, `title`, `source_org`, `source_url`, `license`, `license_status`(`confirmed`/`unconfirmed`), `attribution`, `valid_time`, `crs`, `geometry_type`, `record_unit`(수량의 단위. 건·화소·장), `spatial_resolution`, `data_status`, `sensitive_level`, `notes`이며 값이 없으면 키를 빼지 않고 `null`로 둔다.
+- 사람이 관리하는 설명: `data/catalog/datasets.json`(커밋). 필드는 `dataset_id`, `title`, `source_org`, `source_url`, `license`, `license_status`(`confirmed`/`unconfirmed`), `attribution`, `valid_time`, `crs`, `geometry_type`, `record_unit`(수량의 단위. 건·화소·장), `spatial_resolution`, `data_status`, `sensitive_level`, `spatial_extent`(덮는 범위), `processing_crs`(처리할 때의 좌표계. 좌표를 쓰지 않는 자료는 `null`), `processing`(처리 과정), `position_error`(위치 오차나 제공 기관이 밝힌 정확도. 밝혀지지 않았으면 `null`), `in_analysis`(위험도·신뢰도·불확실성 계산에 쓰는지), `purpose`(쓰임), `exclusion_reason`(계산에 쓰지 않는 까닭. 쓰는 자료는 `null`), `notes`이며 값이 없으면 키를 빼지 않고 `null`로 둔다. `in_analysis`가 참인 자료가 분석이 실제로 읽는 자료와 같은지는 시험이 확인한다.
+- 서버에 원본 폴더가 없을 때 쓰는 `data/catalog/status.json`에서는 `dataset_id`와 수집 상태만 읽는다. `dataset_id`가 겹치면 읽지 않는다.
 - 수집 기록: `data/raw/<dataset_id>/manifest.json`(커밋하지 않음). 받은 시각, 파일별 SHA-256·크기·주소·`origin`(`downloaded`/`inherited`), 건수, 품질 검사 결과, 도구 버전을 담고 수집이 끝났을 때 마지막에 한 번 쓴다.
 - 품질 검사(국가유산): `not_empty`, `required_fields`, `unique_code`, `code_format`, `crs`, `geometry_valid`, `bounds`, `area_consistency`, `count_change`, `attribute_join`.
 - 품질 검사(OSM): `boundary_geometry`(유효한 MultiPolygon), `boundary_area`(1,350–1,450㎢), `heritage_inside_boundary`(지정·보호구역이 경계와 겹치지 않으면 경고와 목록), `waterway_count`(1,000건 이상), `waterway_names`(형산강·남천·북천), `waterway_length_inside`(경계 안 총 길이 기록), `count_change`.

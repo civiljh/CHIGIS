@@ -15,10 +15,9 @@ from shapely.geometry import LineString, MultiPolygon, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
-from chigis.geo.crs import LAT_RANGE, LON_RANGE
+from chigis import region
 from chigis.ingest.errors import InvalidDownloadError
 from chigis.ingest.osm_model import (
-    BOUNDARY_RELATION_ID,
     COORDINATE_DECIMALS,
     WATERWAY_KINDS,
     OsmBoundary,
@@ -28,11 +27,6 @@ from chigis.ingest.osm_model import (
 )
 
 OVERPASS_ENDPOINT: Final = "https://overpass-api.de/api/interpreter"
-BOUNDARY_QUERY: Final = "[out:json][timeout:90];relation(7740688);out geom;"
-WATERWAYS_QUERY: Final = (
-    "[out:json][timeout:150][bbox:35.58,128.92,36.13,129.58];"
-    'way["waterway"~"^(river|stream|canal)$"];out geom;'
-)
 BOUNDARY_MAX_BYTES: Final = 5 * 1024 * 1024
 WATERWAYS_MAX_BYTES: Final = 30 * 1024 * 1024
 
@@ -40,6 +34,21 @@ _TIMESTAMP_RE: Final = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}
 _REMARK_LIMIT: Final = 200
 # 경계선을 다각형으로 만든 뒤, 모든 선이 다각형의 테두리에 쓰였는지 볼 때 허용하는 길이(도).
 _UNUSED_LINE_TOLERANCE: Final = 1e-9
+
+
+def boundary_query() -> str:
+    """지금 도시의 행정경계를 요청하는 질의."""
+    relation = region.current().osm.boundary_relation_id
+    return f"[out:json][timeout:90];relation({relation});out geom;"
+
+
+def waterways_query() -> str:
+    """지금 도시의 범위에 있는 하천 선을 요청하는 질의."""
+    box = region.current().osm.waterway_bbox
+    return (
+        f"[out:json][timeout:150][bbox:{box.south},{box.west},{box.north},{box.east}];"
+        'way["waterway"~"^(river|stream|canal)$"];out geom;'
+    )
 
 
 def query_url(query: str) -> str:
@@ -98,6 +107,8 @@ def rounded_points(points: object, label: str) -> list[tuple[float, float]]:
     """`[{lat, lon}, ...]`를 소수점 6자리로 반올림하고 이웃한 같은 점을 하나로 합친다."""
     if not isinstance(points, list):
         raise InvalidDownloadError(f"{label}의 좌표가 없습니다.")
+    profile = region.current()
+    (west, east), (south, north) = profile.checks.wide.lon, profile.checks.wide.lat
     result: list[tuple[float, float]] = []
     for entry in points:
         # 질의 범위 밖의 점은 서버가 null로 줄 수 있다. 선이 잘린 채 쓰이지 않도록 거부한다.
@@ -105,9 +116,10 @@ def rounded_points(points: object, label: str) -> list[tuple[float, float]]:
         lat = _number(entry.get("lat")) if isinstance(entry, dict) else None
         if lon is None or lat is None:
             raise InvalidDownloadError(f"{label}에 좌표가 비어 있거나 숫자가 아닌 점이 있습니다.")
-        if not (LON_RANGE[0] <= lon <= LON_RANGE[1] and LAT_RANGE[0] <= lat <= LAT_RANGE[1]):
+        if not (west <= lon <= east and south <= lat <= north):
             raise InvalidDownloadError(
-                f"{label}에 경주 주변 범위를 벗어난 좌표가 있습니다(경도 {lon}, 위도 {lat})."
+                f"{label}에 {profile.names.short_ko} 주변 범위를 벗어난 좌표가 있습니다"
+                f"(경도 {lon}, 위도 {lat})."
             )
         point = (round(lon, COORDINATE_DECIMALS), round(lat, COORDINATE_DECIMALS))
         if not result or result[-1] != point:
@@ -187,10 +199,9 @@ def parse_boundary(data: bytes, stamp_query: str, retrieved_at: datetime) -> Osm
             f"경계 응답에 relation 1건이 있어야 하는데 {len(elements)}건입니다."
         )
     relation = relations[0]
-    if relation.get("id") != BOUNDARY_RELATION_ID:
-        raise InvalidDownloadError(
-            f"경계 응답의 relation 번호가 요청({BOUNDARY_RELATION_ID})과 다릅니다."
-        )
+    requested_id = region.current().osm.boundary_relation_id
+    if relation.get("id") != requested_id:
+        raise InvalidDownloadError(f"경계 응답의 relation 번호가 요청({requested_id})과 다릅니다.")
     tags = relation.get("tags")
     tags = tags if isinstance(tags, dict) else {}
     if tags.get("boundary") != "administrative" or tags.get("admin_level") != "6":
@@ -199,7 +210,7 @@ def parse_boundary(data: bytes, stamp_query: str, retrieved_at: datetime) -> Osm
     geometry = polygon_from_outer_lines(_outer_lines(relation.get("members")))
     stamp = SourceStamp(stamp_query, timestamp, retrieved_at)
     return OsmBoundary(
-        osm_id=BOUNDARY_RELATION_ID,
+        osm_id=requested_id,
         name=name if isinstance(name, str) and name else None,
         geometry=geometry,
         stamp=stamp,

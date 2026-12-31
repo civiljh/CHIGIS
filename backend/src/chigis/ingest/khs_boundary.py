@@ -1,6 +1,6 @@
 """국가유산 지정구역·보호구역 경계(`khs_designated_boundary`).
 
-국가유산청 지리정보 사이트의 경주시 다운로드(ZIP, 셰이프파일 6개 레이어, CP949)를 받아
+국가유산청 지리정보 사이트의 시·군·구 다운로드(ZIP, 셰이프파일 6개 레이어, CP949)를 받아
 `data/raw/khs_designated_boundary/boundary.gpkg`로 만든다. 받은 ZIP은 `source.zip`으로 남긴다.
 """
 
@@ -15,6 +15,7 @@ import geopandas as gpd
 import pandas as pd
 from shapely.geometry import MultiPolygon
 
+from chigis import region
 from chigis.catalog.manifest import MANIFEST_FILENAME, Manifest, changed_files
 from chigis.catalog.quality import has_failure, run_boundary_checks
 from chigis.ingest.context import DatasetOutcome, FetchContext, make_outcome
@@ -38,9 +39,6 @@ OUTPUT_NAME: Final = "boundary.gpkg"
 OUTPUT_LAYER: Final = "boundary"
 
 DOWNLOAD_ENDPOINT: Final = "https://gis-heritage.go.kr/board/heritageDownload/downloadFilesAll2.do"
-REGION_CODE: Final = "ADD1471300"  # 경주시
-# 사이트가 '자료다운로드 현황'에 보여 주는 검색 조건 문구. 두 칸 띄우고 슬래시가 붙는 것까지 같다.
-SEARCH_PARAMS_TEXT: Final = "소재지:경상북도>경주시  / "
 ZIP_MAX_BYTES: Final = 50 * 1024 * 1024
 ZIP_ENCODING: Final = "cp949"
 
@@ -85,19 +83,28 @@ OUTPUT_COLUMNS: Final = (
 )
 
 
+def search_params_text() -> str:
+    """사이트가 '자료다운로드 현황'에 보여 주는 검색 조건 문구.
+
+    두 칸 띄우고 슬래시가 붙는 것까지 같다.
+    """
+    names = region.current().names
+    return f"소재지:{names.province_ko}>{names.ko}  / "
+
+
 def request_url() -> str:
     """다운로드 요청 주소. 검색 조건 문구는 사이트 스크립트처럼 두 번 URL 인코딩한다."""
     query = urlencode(
         {
             "searchKeyword": "",
             "sidoList": "",
-            "sggList": REGION_CODE,
+            "sggList": region.current().khs.region_code,
             "jjgbList": "",
             "jjgbList2": "",
             "tab": "1",
         }
     )
-    search_params = quote(quote(SEARCH_PARAMS_TEXT, safe=""), safe="")
+    search_params = quote(quote(search_params_text(), safe=""), safe="")
     return f"{DOWNLOAD_ENDPOINT}?{query}&searchParams={search_params}"
 
 
@@ -234,9 +241,12 @@ def _write_gpkg(frame: gpd.GeoDataFrame, path: Path) -> None:
 
 
 def _notes() -> list[str]:
+    profile = region.current()
+    code, city = profile.khs.region_code, profile.names.ko
     return [
-        f"지역 코드 {REGION_CODE}(경주시)로 요청했다. 코드가 틀리면 서버는 오류 대신 "
-        "레코드가 0건인 정상 ZIP을 돌려주므로, 전체가 0건이면 실패로 처리한다.",
+        f"지역 코드 {code}({city}){region.particle(city, '으로/로')} 요청했다. "
+        "코드가 틀리면 서버는 오류 대신 레코드가 0건인 정상 ZIP을 돌려주므로, "
+        "전체가 0건이면 실패로 처리한다.",
         "ZIP 안의 파일 이름과 속성은 CP949다. 좌표는 변환하지 않았고(EPSG:5179 그대로), "
         "Polygon과 MultiPolygon이 섞여 있어 MultiPolygon으로 통일했다. 기하는 고치지 않았다.",
         "제공 기관이 자료의 기준일을 표기하지 않아 valid_time은 알 수 없다.",
@@ -296,7 +306,7 @@ def _finish(
         quality=checks,
         notes=_notes(),
         details={
-            "region_code": REGION_CODE,
+            "region_code": region.current().khs.region_code,
             "layer_counts": dict(build.layer_counts),
             "unique_heritage_codes": int(frame["heritage_code"].nunique()),
             "source_geometry_types": dict(build.source_geometry_types),

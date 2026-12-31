@@ -1,3 +1,4 @@
+import logging
 import os
 import shutil
 import subprocess
@@ -5,10 +6,15 @@ import sys
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from chigis.config import Settings
+from tests.support import make_app
 
+# 시험용 가짜 비밀 값. 어떤 출력에도 나오면 안 된다.
+PLANTED = "PLANTED-DATABASE-PASSWORD"
+DATABASE_URL = f"postgresql://someone:{PLANTED}@db.invalid/chigis"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ENV_VARIABLES = (
     "CHIGIS_DATA_DIR",
@@ -18,6 +24,9 @@ ENV_VARIABLES = (
     "CHIGIS_MAX_BODY_KB",
     "CHIGIS_MAX_CALCULATIONS",
     "CHIGIS_PRELOAD",
+    "CHIGIS_WORKFLOW_DB",
+    "CHIGIS_DATABASE_URL",
+    "CHIGIS_LITERATURE_PGVECTOR",
 )
 
 
@@ -120,3 +129,95 @@ def test_importing_app_module_neither_reads_settings_nor_creates_app() -> None:
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def test_the_optional_features_are_off_by_default() -> None:
+    settings = Settings(_env_file=None)
+
+    assert settings.workflow_db is None
+    assert settings.database_url is None
+    assert settings.literature_pgvector is False
+
+
+def test_the_optional_features_are_read_from_the_environment(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("CHIGIS_WORKFLOW_DB", str(tmp_path / "workflow.sqlite3"))
+    monkeypatch.setenv("CHIGIS_DATABASE_URL", DATABASE_URL)
+    monkeypatch.setenv("CHIGIS_LITERATURE_PGVECTOR", "true")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.workflow_db == tmp_path / "workflow.sqlite3"
+    assert settings.database_url is not None
+    assert settings.database_url.get_secret_value() == DATABASE_URL
+    assert settings.literature_pgvector is True
+
+
+def test_a_relative_path_is_kept_as_written_like_data_dir(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CHIGIS_DATA_DIR", "somewhere/data")
+    monkeypatch.setenv("CHIGIS_WORKFLOW_DB", "somewhere/workflow.sqlite3")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.data_dir == Path("somewhere/data")
+    assert settings.workflow_db == Path("somewhere/workflow.sqlite3")
+
+
+def test_a_pgvector_flag_that_is_not_a_boolean_is_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CHIGIS_LITERATURE_PGVECTOR", "maybe")
+
+    with pytest.raises(ValidationError, match="literature_pgvector"):
+        Settings(_env_file=None)
+
+
+def test_the_database_address_stays_out_of_texts_and_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CHIGIS_DATABASE_URL", DATABASE_URL)
+    settings = Settings(_env_file=None)
+
+    shown = (
+        repr(settings),
+        str(settings),
+        repr(settings.database_url),
+        str(settings.database_url),
+        str(settings.model_dump()),
+        settings.model_dump_json(),
+    )
+    monkeypatch.setenv("CHIGIS_PORT", "not-a-number")
+    with pytest.raises(ValidationError) as caught:
+        Settings(_env_file=None)
+
+    assert not [text for text in (*shown, str(caught.value)) if PLANTED in text]
+
+
+def test_the_database_address_is_neither_logged_nor_answered(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    data_dir = tmp_path / "data"
+    (data_dir / "literature").mkdir(parents=True)
+    (data_dir / "literature" / "literature.json").write_text("{", encoding="utf-8")
+    monkeypatch.setenv("CHIGIS_DATABASE_URL", DATABASE_URL)
+    monkeypatch.setenv("CHIGIS_LITERATURE_PGVECTOR", "true")
+    settings = Settings(_env_file=None, data_dir=data_dir, frontend_dir=data_dir / "no-frontend")
+
+    with caplog.at_level(logging.DEBUG):
+        client = TestClient(make_app(settings), raise_server_exceptions=False)
+        responses = [client.get("/api/v1/features"), client.get("/api/v1/literature")]
+
+    assert [response.status_code for response in responses] == [200, 503]
+    assert PLANTED not in caplog.text + "".join(response.text for response in responses)
+
+
+def test_env_example_names_every_setting() -> None:
+    text = (REPO_ROOT / ".env.example").read_text(encoding="utf-8")
+
+    assert [n for n in Settings.model_fields if f"\nCHIGIS_{n.upper()}=\n" not in text] == []
+    # 법령 확인 명령만 읽는 값은 설정에 넣지 않고 이름만 적는다.
+    assert "law_oc" not in Settings.model_fields
+    assert "\nCHIGIS_LAW_OC=\n" in text

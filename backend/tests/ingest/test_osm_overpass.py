@@ -9,12 +9,12 @@ from shapely.geometry import MultiPolygon
 
 from chigis.ingest.errors import InvalidDownloadError
 from chigis.ingest.osm_overpass import (
-    BOUNDARY_QUERY,
     OVERPASS_ENDPOINT,
-    WATERWAYS_QUERY,
+    boundary_query,
     parse_boundary,
     parse_waterways,
     query_url,
+    waterways_query,
 )
 from tests.data_support import FIXED_NOW
 from tests.ingest import osm_support as support
@@ -30,20 +30,20 @@ from tests.ingest.osm_support import (
 
 
 def boundary(data: bytes) -> Any:
-    return parse_boundary(data, BOUNDARY_QUERY, FIXED_NOW)
+    return parse_boundary(data, support.BOUNDARY_QUERY, FIXED_NOW)
 
 
 def waterways(data: bytes) -> Any:
-    return parse_waterways(data, WATERWAYS_QUERY, FIXED_NOW)
+    return parse_waterways(data, support.WATERWAYS_QUERY, FIXED_NOW)
 
 
 def test_queries_and_endpoint_are_the_agreed_ones() -> None:
-    assert BOUNDARY_QUERY == support.BOUNDARY_QUERY
-    assert WATERWAYS_QUERY == support.WATERWAYS_QUERY
+    assert boundary_query() == support.BOUNDARY_QUERY
+    assert waterways_query() == support.WATERWAYS_QUERY
     assert OVERPASS_ENDPOINT == "https://overpass-api.de/api/interpreter"
 
 
-@pytest.mark.parametrize("query", [BOUNDARY_QUERY, WATERWAYS_QUERY])
+@pytest.mark.parametrize("query", [support.BOUNDARY_QUERY, support.WATERWAYS_QUERY])
 def test_query_url_percent_encodes_the_whole_query(query: str) -> None:
     url = query_url(query)
 
@@ -64,7 +64,7 @@ def test_boundary_becomes_one_counter_clockwise_multipolygon() -> None:
     (part,) = result.geometry.geoms
     assert shapely.is_ccw(part.exterior)
     assert result.geometry.bounds == (support.WEST, support.SOUTH, support.EAST, support.NORTH)
-    assert result.stamp.query == BOUNDARY_QUERY
+    assert result.stamp.query == support.BOUNDARY_QUERY
     assert result.stamp.osm_base_timestamp == support.BOUNDARY_TIME
     assert result.stamp.retrieved_at == FIXED_NOW
 

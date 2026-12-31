@@ -86,6 +86,8 @@ function serverText(status: ServerStatusView): string {
   switch (status.kind) {
     case "checking":
       return messages.status.server.checking;
+    case "waiting":
+      return messages.status.server.waiting;
     case "unreachable":
       return messages.status.server.unreachable;
     case "no-data":
@@ -100,7 +102,11 @@ export function ServerStatusReadout() {
   const { status, recheck } = useServerStatus();
 
   return (
-    <div role="status" className={`${SEGMENT} ml-auto gap-2`}>
+    // 켜지는 중이라는 긴 글자는 좁은 화면에서 두 줄로 내린다. 좌표를 밀어내지 않게 한다.
+    <div
+      role="status"
+      className={`${SEGMENT} ml-auto gap-2${status.kind === "waiting" ? " max-sm:whitespace-normal max-sm:leading-[13px] max-sm:break-keep" : ""}`}
+    >
       <span className={status.kind === "unreachable" ? "font-medium text-warn-ink" : undefined}>
         {serverText(status)}
       </span>{" "}

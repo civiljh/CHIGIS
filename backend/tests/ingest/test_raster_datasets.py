@@ -135,8 +135,8 @@ def rig(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[RasterRig]:
         values=landcover_at,
         dtype="uint8",
     )
-    monkeypatch.setattr(raster_datasets, "DEM_TILES", tuple(dem))
-    monkeypatch.setattr(raster_datasets, "LANDCOVER_TILES", tuple(landcover))
+    monkeypatch.setattr(raster_datasets, "dem_tiles", lambda: tuple(dem))
+    monkeypatch.setattr(raster_datasets, "landcover_tiles", lambda: tuple(landcover))
     write_boundary(tmp_path / "data", BOUNDARY)
     made = RasterRig(tmp_path / "data", dem, landcover)
     yield made
@@ -278,7 +278,7 @@ def test_tiles_that_do_not_reach_far_enough_save_nothing(
     fetch_dem(rig.new_run())
     before = (rig.folder("cop_dem_glo30") / "dem.tif").read_bytes()
     # 오른쪽 두 타일을 뺀다.
-    monkeypatch.setattr(raster_datasets, "DEM_TILES", (rig.dem_tiles[0], rig.dem_tiles[2]))
+    monkeypatch.setattr(raster_datasets, "dem_tiles", lambda: (rig.dem_tiles[0], rig.dem_tiles[2]))
 
     with pytest.raises(QualityFailedError) as caught:
         fetch_dem(rig.new_run(force=True))
@@ -308,7 +308,7 @@ def test_an_unknown_land_cover_code_saves_nothing(
         values=with_odd_code,
         dtype="uint8",
     )
-    monkeypatch.setattr(raster_datasets, "LANDCOVER_TILES", tuple(odd))
+    monkeypatch.setattr(raster_datasets, "landcover_tiles", lambda: tuple(odd))
 
     with pytest.raises(QualityFailedError) as caught:
         fetch_landcover(rig.new_run())
@@ -324,7 +324,7 @@ def test_a_refusal_is_not_turned_into_a_quality_problem(
     def refused(*args: Any, **kwargs: Any) -> Any:
         raise rasterio.errors.RasterioIOError("HTTP response code: 403")
 
-    monkeypatch.setattr(raster_datasets, "DEM_TILES", ("https://example.invalid/a.tif",))
+    monkeypatch.setattr(raster_datasets, "dem_tiles", lambda: ("https://example.invalid/a.tif",))
     context = rig.new_run()
     monkeypatch.setattr(rasterio, "open", refused)
 
@@ -352,7 +352,9 @@ def test_a_saved_raster_counts_as_a_saved_file(
             IngestSpec(LANDCOVER_ID, fetch_landcover),
         ),
     )
-    monkeypatch.setattr(raster_datasets, "LANDCOVER_TILES", ("https://example.invalid/wc.tif",))
+    monkeypatch.setattr(
+        raster_datasets, "landcover_tiles", lambda: ("https://example.invalid/wc.tif",)
+    )
     monkeypatch.setattr(rasterio, "open", refused_for_the_web)
 
     report = runner.run_fetch(rig.new_run())
@@ -371,9 +373,9 @@ def test_the_tile_addresses_are_the_agreed_ones() -> None:
         for lat in ("35", "36")
         for lon in ("128", "129")
     ]
-    assert [f"{dem}{name}/{name}.tif" for name in dem_names] == list(raster_datasets.DEM_TILES)
+    assert [f"{dem}{name}/{name}.tif" for name in dem_names] == list(raster_datasets.dem_tiles())
     cover = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/"
     corners = ("N33E126", "N33E129", "N36E126", "N36E129")
     expected = [f"{cover}ESA_WorldCover_10m_2021_v200_{corner}_Map.tif" for corner in corners]
-    assert list(raster_datasets.LANDCOVER_TILES) == expected
+    assert list(raster_datasets.landcover_tiles()) == expected
     assert raster_datasets.MARGIN_DEG == 0.05

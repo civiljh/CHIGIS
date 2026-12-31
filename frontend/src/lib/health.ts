@@ -2,6 +2,10 @@ import { currentLanguage } from "./i18n/language";
 
 export const HEALTH_URL = "/api/v1/health";
 export const HEALTH_TIMEOUT_MS = 5000;
+/** 상태 표시줄의 확인: 이 시간까지 답이 없으면 서버가 켜지는 중일 수 있다고 알리고 같은 요청을 더 기다린다. */
+export const HEALTH_WAITING_AFTER_MS = 5000;
+/** 상태 표시줄의 확인: 쉬던 서버가 켜지기를 기다리는 가장 긴 시간. 넘으면 연결 안 됨이다. */
+export const HEALTH_WAKE_TIMEOUT_MS = 90_000;
 
 /** 서버·데이터 상태. 확인 중인 상태는 화면 쪽에서 따로 다룬다. */
 export type ServerStatus =

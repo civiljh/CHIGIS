@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Final
 
+from chigis import region
 from chigis.catalog.store import raw_dir
 from chigis.ingest.khs_attributes import ATTRIBUTES_ID, DETAIL_DIR
 from chigis.ingest.khs_boundary import BOUNDARY_ID
@@ -101,8 +102,9 @@ def _time(value: str | None) -> str:
 
 
 def _list_lines(diff: ListDiff) -> list[str]:
+    city = region.current().names.ko
     head = (
-        f"국가유산 목록: 쓰는 유산 {diff.used_count}건, 경주시 항목 "
+        f"국가유산 목록: 쓰는 유산 {diff.used_count}건, {city} 항목 "
         f"{diff.previous_city_count}건 → {diff.current_city_count}건 "
         f"(갱신 시각 바뀜 {len(diff.updated)}, 목록에 없음 {len(diff.missing)}, "
         f"새로 나타남 {len(diff.new_city_items)})"
@@ -114,7 +116,7 @@ def _list_lines(diff: ListDiff) -> list[str]:
     ]
     missing = [f"  목록에 없음: {_name(i.name)} ({i.heritage_code})" for i in diff.missing]
     new = [
-        f"  새로 나타남(경주시): {_name(i.name)} ({i.heritage_code})" for i in diff.new_city_items
+        f"  새로 나타남({city}): {_name(i.name)} ({i.heritage_code})" for i in diff.new_city_items
     ]
     return [head, *_capped(updated), *_capped(missing), *_capped(new)]
 

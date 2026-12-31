@@ -34,6 +34,9 @@ export async function expectSummary(panel: Locator, cell: CellDetail): Promise<v
   await expect(panel).toContainText(STATUS_TEXT[cell.analysis.data_status]);
   await expect(group("종합 위험도")).toContainText(`${scoreText(cell.risk.score)} ${cell.risk.label}`);
   await expect(group("종합 위험도")).toContainText(`환경 유사도만 보면 ${environment}`);
+  // 알려진 유산에서 먼 격자에만 등급 옆에 '근거 부족'을 적는다.
+  const far = cell.warnings.some((warning) => warning.code === "far_from_known_sites");
+  await expect(group("종합 위험도").getByText("근거 부족", { exact: true })).toHaveCount(far ? 1 : 0);
   await expect(group("데이터 신뢰도")).toContainText(`${scoreText(cell.confidence.score)} ${cell.confidence.label}`);
   await expect(group("예측 불확실성")).toContainText(`${scoreText(cell.uncertainty.score)} ${cell.uncertainty.label}`);
 

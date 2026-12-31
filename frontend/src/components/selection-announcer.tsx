@@ -1,3 +1,5 @@
+import { uiMessages } from "@/components/ui/messages";
+import { hasFarWarning } from "@/lib/cell-evidence/sentences";
 import { formatScore } from "@/lib/format";
 import { messages } from "@/lib/messages";
 import { useMapStore, type SelectionState } from "@/lib/store";
@@ -14,6 +16,8 @@ function announcement(selection: SelectionState): string {
     [names.uncertainty, uncertainty],
   ] as const;
   const spoken = items.map(([name, value]) => messages.cell.scoreOf(name, formatScore(value.score), value.label));
+  // 근거가 적다는 말은 위험도 바로 뒤에 읽는다.
+  if (hasFarWarning(selection.cell)) spoken.splice(1, 0, uiMessages.limitedEvidence);
   if (heritage.overlaps.length > 0) spoken.unshift(messages.cell.overlaps);
   return messages.cell.announce(spoken);
 }

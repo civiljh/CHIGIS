@@ -46,7 +46,34 @@ class DatasetRecord(BaseModel):
     spatial_resolution: str | None = Field(description="공간 해상도. 알려지지 않았으면 null")
     data_status: DataStatus = Field(description="real, simulated, experimental, unknown")
     sensitive_level: SensitiveLevel = Field(description="public 또는 restricted")
+    spatial_extent: str = Field(min_length=1, description="자료가 덮는 범위")
+    processing_crs: str | None = Field(
+        description="계산하거나 그릴 때의 좌표계. 좌표를 쓰지 않는 자료는 null"
+    )
+    processing: str = Field(min_length=1, description="받은 뒤 쓰기까지 거친 변환")
+    position_error: str | None = Field(
+        description="제공 기관이 밝혔거나 직접 잰 위치 오차. 모르면 null"
+    )
+    in_analysis: bool = Field(description="위험도·신뢰도·불확실성 계산에 쓰면 true")
+    purpose: str = Field(min_length=1, description="어디에 쓰는지")
+    exclusion_reason: str | None = Field(
+        description="계산에 쓰지 않은 까닭. in_analysis가 true이면 null"
+    )
     notes: str | None = Field(description="한계와 주의 사항")
+
+    @model_validator(mode="after")
+    def _reason_matches_use(self) -> Self:
+        if self.in_analysis:
+            if self.exclusion_reason is not None:
+                raise ValueError(
+                    "계산에 쓰는 자료(in_analysis가 true)의 exclusion_reason은 null이어야 합니다."
+                )
+        elif self.exclusion_reason is None or not self.exclusion_reason.strip():
+            raise ValueError(
+                "계산에 쓰지 않는 자료(in_analysis가 false)는 "
+                "exclusion_reason에 까닭을 적어야 합니다."
+            )
+        return self
 
 
 class CatalogFile(BaseModel):

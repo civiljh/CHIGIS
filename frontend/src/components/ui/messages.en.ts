@@ -6,4 +6,5 @@ export const uiEn: Shape<typeof uiKo> = {
   levelOf: (level: number) => `Level ${level} of 5`,
   noticeInfo: "Note",
   noticeWarn: "Caution",
+  limitedEvidence: "Limited evidence",
 };

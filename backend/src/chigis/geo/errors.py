@@ -6,7 +6,7 @@ class GeoError(Exception):
 
 
 class CoordinateError(GeoError, ValueError):
-    """좌표가 숫자가 아니거나 경주 주변 범위를 벗어남."""
+    """좌표가 숫자가 아니거나 도시 주변 범위를 벗어남."""
 
 
 class GridError(GeoError, ValueError):

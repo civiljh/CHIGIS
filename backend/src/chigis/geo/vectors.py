@@ -54,7 +54,7 @@ def _read_layer(path: Path, layer: str, label: str) -> Any:
 
 
 def read_boundary(path: Path) -> BaseGeometry:
-    """경주시 경계(바다를 포함할 수 있다). 1건이어야 하며, 유효하지 않으면 고치지 않고 멈춘다."""
+    """도시 경계(바다를 포함할 수 있다). 1건이어야 하며, 유효하지 않으면 고치지 않고 멈춘다."""
     frame = _read_layer(path, BOUNDARY_LAYER, BOUNDARY_LABEL)
     if len(frame) != 1:
         raise InputDataError(f"{BOUNDARY_LABEL}: {len(frame)}건입니다. 1건이어야 합니다: {path}")

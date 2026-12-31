@@ -144,6 +144,24 @@ describe("보고서 문서", () => {
     expect(section("예측 불확실성").getByText("22.0")).toBeInTheDocument();
   });
 
+  it("알려진 유산에서 먼 구역은 '위험도' 절의 안내 문장 아래, 한 덩어리 안에 '근거 부족'을 적는다", () => {
+    const warnings = [{ code: "far_from_known_sites", message: "가장 가까운 지정·보호구역이 3km보다 멉니다." }];
+    renderDocument(makeZoneAnalysis({ warnings }));
+
+    const risk = section("위험도");
+    const tag = risk.getByText("근거 부족");
+    const hint = risk.getByText("점수는 경주시 안의 순위(0–100)입니다.");
+    expect(hint.compareDocumentPosition(tag) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tag.closest(".report-keep")).toContainElement(hint);
+    expect(screen.getAllByText("근거 부족")).toHaveLength(1);
+  });
+
+  it("그런 경고가 없는 구역의 보고서에는 '근거 부족'이 없다", () => {
+    renderDocument();
+
+    expect(screen.queryByText("근거 부족")).not.toBeInTheDocument();
+  });
+
   it("지표 묶음의 안내, 막대, 표, 값은 쪽 사이에서 갈리지 않게 제목 아래 한 덩어리로 둔다", () => {
     renderDocument();
 

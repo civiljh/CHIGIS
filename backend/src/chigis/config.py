@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Final
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/src/chigis/config.py 기준으로 저장소 루트를 찾는다. 편집 가능(editable) 설치,
@@ -32,3 +32,10 @@ class Settings(BaseSettings):
     max_body_kb: int = Field(default=512, ge=1)
     max_calculations: int = Field(default=2, ge=1)
     preload: bool = False
+    # 검토 업무 기록을 담는 데이터베이스 파일. 비우면 업무 흐름 기능이 꺼진다. 상대 경로는
+    # `data_dir`처럼 실행한 폴더가 기준이다.
+    workflow_db: Path | None = None
+    # 문헌 검색을 pgvector로 할 때의 접속 주소. 비밀번호가 들어가므로 출력에 값을 드러내지 않는다.
+    database_url: SecretStr | None = None
+    # true이고 `database_url`이 있을 때만 데이터베이스로 찾는다.
+    literature_pgvector: bool = False

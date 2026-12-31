@@ -132,13 +132,13 @@ describe("분석 결과", () => {
 
     await user.click(radio("데이터 신뢰도"));
     expect(useMapStore.getState().viewKind).toBe("confidence");
-    expect(screen.getByText(/입력 자료의 품질입니다/)).toBeInTheDocument();
+    expect(screen.getByText(/얼마나 갖춰지고 충실한지 나타냅니다/)).toBeInTheDocument();
 
     await user.click(radio("예측 불확실성"));
     expect(screen.getByText(/순위가 흔들리는 정도입니다/)).toBeInTheDocument();
 
     await user.click(radio("환경 유사도만"));
-    expect(screen.getByText(/지형 조건만 본 순위입니다/)).toBeInTheDocument();
+    expect(screen.getByText(/지정유산이 있는 곳과 얼마나 닮았는지 본 순위입니다/)).toBeInTheDocument();
   });
 
   it("유산 유형을 고르면 유형별 위험도를 보이고, 표본이 적은 유형은 알린다", async () => {

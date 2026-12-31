@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
-import { LanguageSwitch } from "@/components/language-switch";
 import { useDocumentTitle } from "@/components/report/use-document-title";
+import { ScreenHeader } from "@/components/screens/screen-header";
 import { getDatasets, getMeta } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language";
 import { datasetSections } from "@/lib/quality/content";
@@ -90,13 +89,7 @@ export function QualityScreen() {
 
   return (
     <main className="quality mx-auto w-full max-w-[72rem] px-3 py-4 sm:px-6 sm:py-6 print:max-w-none print:p-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <Link href="/" prefetch={false} className="inline-flex min-h-8 items-center text-ink underline underline-offset-2">
-          {text.back}
-        </Link>
-        <LanguageSwitch />
-      </div>
-      <h1 className="m-0 mt-1 text-[18px] font-semibold">{text.title}</h1>
+      <ScreenHeader back={text.back} title={text.title} current="/quality/" hideLinksInPrint printing={printing} />
       {text.guide.map((line) => (
         <p key={line} className="m-0 mt-1">
           {line}

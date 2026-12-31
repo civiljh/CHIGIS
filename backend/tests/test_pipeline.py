@@ -26,6 +26,7 @@ from chigis.geo import build as geo_build
 from chigis.geo.features import FEATURE_DEFINITIONS, FeatureStatus
 from chigis.mapdata import __main__ as map_cli
 from chigis.mapdata.build import MAP_OUTPUTS
+from chigis.region import active
 from chigis.risk import document
 from chigis.risk.analysis import RiskOptions, analysis_id
 from chigis.risk.errors import OutputCheckError, RiskInputError
@@ -352,6 +353,23 @@ def test_missing_input_stops_before_anything_changes(copied: Path) -> None:
     assert "uv run chigis fetch --only khs_heritage_attributes" in str(error.value)
     assert build_files(copied) == before
     assert [item.name for item in missing_files(copied / "raw")] == ["attributes.json"]
+
+
+def test_an_unknown_city_name_stops_before_anything_changes(
+    copied: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = build_files(copied)
+    assert "manifest.json" in before
+    monkeypatch.setattr(active, "_loaded", None)
+    monkeypatch.setenv("CHIGIS_REGION", "nowhere")
+    monkeypatch.setenv("CHIGIS_DATA_DIR", str(copied))
+
+    assert main(["build"]) == 1
+
+    error = capsys.readouterr().err
+    assert "모르는 도시 이름입니다: 'nowhere'" in error
+    assert "이전 분석 결과는 그대로 있습니다" in error
+    assert build_files(copied) == before
 
 
 def test_features_built_from_other_files_are_rejected(copied: Path) -> None:

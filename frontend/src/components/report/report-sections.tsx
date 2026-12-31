@@ -1,5 +1,5 @@
 /** 보고서의 묶음들. 값과 문장은 `@/lib/report/content`가 만들고 여기서는 그리기만 한다. */
-import { ExternalLink, LevelBadge, LevelBar, Notice } from "@/components/ui";
+import { ExternalLink, LevelBadge, LevelBar, LimitedEvidenceTag, Notice } from "@/components/ui";
 import { ServerText, useEnglishServerText, useServerLang } from "@/components/zone/server-text";
 import type { Meta, ZoneAnalysis } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/language";
@@ -91,13 +91,18 @@ export function OpinionSection({ analysis }: { analysis: ZoneAnalysis }) {
 }
 
 /** 위험도, 신뢰도, 불확실성. 합치지 않고 묶음을 따로 둔다. */
-export function MetricSections({ inside }: { inside: ZoneAnalysis["inside"] }) {
+export function MetricSections({ inside, far }: { inside: ZoneAnalysis["inside"]; far: boolean }) {
   const serverLang = useServerLang();
   return metricViews(inside).map((view) => (
     <ReportSection key={view.metric} heading={view.heading}>
       {/* 지표 하나의 안내, 막대, 표, 값은 한 쪽에 함께 둔다(한 쪽보다 훨씬 짧다). */}
       <div className="report-keep">
         <p className="m-0 mb-1 text-[13px] text-ink-2">{view.hint}</p>
+        {far && view.metric === "risk" ? (
+          <p className="m-0 mb-1">
+            <LimitedEvidenceTag />
+          </p>
+        ) : null}
         <LevelBar metric={view.metric} shares={view.shares} label={view.barLabel} />
         {view.metric === "risk" ? (
           <DataTable

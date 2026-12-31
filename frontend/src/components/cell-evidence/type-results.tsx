@@ -65,10 +65,13 @@ export interface TypeResultsProps {
 
 export function TypeResults({ types, far, autoOpenKey, riskClasses }: TypeResultsProps) {
   return (
-    <ul aria-label={evidenceMessages.types.listLabel} className="m-0 list-none p-0">
-      {types.map((type) => (
-        <TypeResult key={type.key} type={type} far={far} farAuto={type.key === autoOpenKey} riskClasses={riskClasses} />
-      ))}
-    </ul>
+    <>
+      <p className="m-0 mb-2 text-[13px] text-ink-2">{evidenceMessages.types.overall}</p>
+      <ul aria-label={evidenceMessages.types.listLabel} className="m-0 list-none p-0">
+        {types.map((type) => (
+          <TypeResult key={type.key} type={type} far={far} farAuto={type.key === autoOpenKey} riskClasses={riskClasses} />
+        ))}
+      </ul>
+    </>
   );
 }

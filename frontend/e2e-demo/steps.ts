@@ -45,7 +45,7 @@ async function switchToKorean(page: Page): Promise<void> {
   const html = page.locator("html");
   const title = page.getByRole("banner").getByRole("heading", { level: 1 });
   await expect(html).toHaveAttribute("lang", "en");
-  await expect(page).toHaveTitle("CHIGIS · Gyeongju preliminary heritage review");
+  await expect(page).toHaveTitle("CHIGIS · Gyeongju Preliminary Cultural Heritage Risk Assessment GIS");
   await expect(title).toContainText("Gyeongju preliminary heritage review");
   const toggle = page.getByRole("switch", { name: "EN KO 한국어 (Korean)", exact: true });
   await expect(toggle).toHaveAttribute("aria-checked", "false");
@@ -103,13 +103,13 @@ export async function openCity(page: Page, meta: Meta, mapState: MapState): Prom
 const VIEWS: readonly { name: string; description: string; family: string; isFamily: (color: Rgb) => boolean }[] = [
   {
     name: "종합 위험도",
-    description: "문화유산 관련 신호가 강한 순서",
+    description: "3km 안에 알려진 유산이 없는 곳은",
     family: "주황",
     isFamily: ({ r, g, b }) => r - b >= 30 && r > g && g > b,
   },
   {
     name: "데이터 신뢰도",
-    description: "입력 자료의 품질입니다",
+    description: "얼마나 갖춰지고 충실한지",
     family: "파랑",
     isFamily: ({ r, g, b }) => b - r >= 30 && b >= g && g > r,
   },

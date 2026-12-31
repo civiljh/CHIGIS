@@ -103,6 +103,17 @@ describe("근거 화면의 구성", () => {
 });
 
 describe("유형별 결과와 근거", () => {
+  it("유형 목록 위에 종합 위험도를 만드는 방법을 한 문장으로 적는다", () => {
+    renderEvidence();
+
+    const content = contentOf(sectionButton("유형별 결과와 근거"));
+    const sentence = within(content).getByText(
+      "종합 위험도는 네 유형의 점수를 유산 수에 따라 가중 평균한 뒤 경주시 안의 순위로 바꾼 값입니다.",
+    );
+    const list = within(content).getByRole("list", { name: "유산 유형별 점수" });
+    expect(sentence.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("네 유형을 응답 순서대로 점수와 등급 이름과 함께 보이고, 접혀 있어도 보인다", () => {
     renderEvidence();
 

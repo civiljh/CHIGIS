@@ -4,6 +4,7 @@
 """
 
 import logging
+from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Final, Literal, Self
@@ -11,7 +12,7 @@ from typing import Final, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from chigis.catalog.manifest import ManifestError, missing_outputs, read_manifest
-from chigis.catalog.models import DatasetRecord
+from chigis.catalog.models import DATASET_ID_PATTERN, DatasetRecord
 from chigis.catalog.quality import QualityCheck, summarize
 from chigis.catalog.store import (
     RAW_DIRNAME,
@@ -83,8 +84,13 @@ def dataset_status(record: DatasetRecord, data_dir: Path) -> DatasetStatus:
     )
 
 
+def _require_unique(dataset_ids: Sequence[str]) -> None:
+    if len(set(dataset_ids)) != len(dataset_ids):
+        raise ValueError("dataset_id가 중복되었습니다")
+
+
 class StatusFile(BaseModel):
-    """`data/catalog/status.json`. 읽을 때는 항목마다 수집 결과에 해당하는 값만 쓴다."""
+    """`data/catalog/status.json`을 쓰는 모양. 읽을 때는 `_SavedStatusFile`을 쓴다."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -94,12 +100,42 @@ class StatusFile(BaseModel):
 
     @model_validator(mode="after")
     def _ids_are_unique(self) -> Self:
-        if len({entry.dataset_id for entry in self.datasets}) != len(self.datasets):
-            raise ValueError("dataset_id가 중복되었습니다")
+        _require_unique([entry.dataset_id for entry in self.datasets])
         return self
 
 
-def _with_saved(record: DatasetRecord, saved: DatasetStatus | None) -> DatasetStatus:
+class _SavedResult(BaseModel):
+    """상태 파일의 항목에서 읽는 값. 설명 칸은 datasets.json의 것을 쓰므로 나머지는 보지 않는다.
+
+    설명 칸이 늘기 전에 내보낸 파일도 읽어야 해서, 설명 칸이 모자라거나 달라도 오류가 아니다.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    dataset_id: str = Field(pattern=DATASET_ID_PATTERN)
+    fetched: bool
+    retrieved_at: datetime | None
+    record_count: int | None
+    quality: QualityReport | None
+    problem: str | None
+
+
+class _SavedStatusFile(BaseModel):
+    """상태 파일을 읽는 모양. 최상위는 쓰는 모양(`StatusFile`)처럼 엄격하다."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal[1]
+    created_at: datetime
+    datasets: list[_SavedResult]
+
+    @model_validator(mode="after")
+    def _ids_are_unique(self) -> Self:
+        _require_unique([entry.dataset_id for entry in self.datasets])
+        return self
+
+
+def _with_saved(record: DatasetRecord, saved: _SavedResult | None) -> DatasetStatus:
     """설명 항목은 카탈로그에서, 수집 결과는 상태 파일에서 가져온다."""
     if saved is None:
         return _unfetched(record)
@@ -115,7 +151,7 @@ def _with_saved(record: DatasetRecord, saved: DatasetStatus | None) -> DatasetSt
 
 def _from_status_file(records: list[DatasetRecord], path: Path) -> list[DatasetStatus]:
     try:
-        document = StatusFile.model_validate_json(path.read_text(encoding="utf-8"))
+        document = _SavedStatusFile.model_validate_json(path.read_text(encoding="utf-8"))
     except ValidationError as exc:
         # 입력 내용은 남기지 않고 어느 항목이 틀렸는지만 적는다.
         fields = sorted(

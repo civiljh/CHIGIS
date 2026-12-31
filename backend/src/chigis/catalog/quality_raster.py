@@ -12,16 +12,13 @@ from numpy.typing import NDArray
 from pydantic import JsonValue
 from rasterio.transform import Affine
 
+from chigis import region
 from chigis.catalog.quality import QualityCheck, make_check, skipped
 
 Bounds = tuple[float, float, float, float]
 """(west, south, east, north), 도."""
 
 ELEVATION_RANGE_M: Final = (-50.0, 1_500.0)
-# 첨성대 둘레의 지면은 평지다. 표면 모형이므로 건물 한 채의 영향을 받지 않게
-# 3×3 화소의 중앙값을 쓴다.
-CHEOMSEONGDAE_LONLAT: Final = (129.21903, 35.83470)
-CHEOMSEONGDAE_RANGE_M: Final = (30.0, 60.0)
 # ESA WorldCover v200 분류 코드. 0은 값이 없는 화소다.
 WORLDCOVER_CODES: Final = frozenset({10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100})
 _EDGE_SLACK: Final = 1e-9
@@ -140,12 +137,18 @@ def _check_range(data: NDArray[np.floating[Any]]) -> QualityCheck:
     )
 
 
-def _check_cheomseongdae(data: NDArray[np.floating[Any]], transform: Affine) -> QualityCheck:
-    lon, lat = CHEOMSEONGDAE_LONLAT
-    column = math.floor((lon - transform.c) / transform.a)
-    row = math.floor((lat - transform.f) / transform.e)
-    low, high = CHEOMSEONGDAE_RANGE_M
-    expected = f"첨성대 둘레 3×3 화소의 중앙값 {low:.0f}–{high:.0f}m"
+def _check_elevation_point(data: NDArray[np.floating[Any]], transform: Affine) -> QualityCheck:
+    """정해 둔 지점 둘레의 표고가 평지의 값인지 본다.
+
+    표면 모형이므로 건물 한 채의 영향을 받지 않게 3×3 화소의 중앙값을 쓴다.
+    """
+    point = region.current().checks.elevation_point
+    if point is None:
+        return skipped("elevation_point", "표고를 확인할 지점이 정해져 있지 않습니다")
+    column = math.floor((point.lon - transform.c) / transform.a)
+    row = math.floor((point.lat - transform.f) / transform.e)
+    low, high = point.range_m
+    expected = f"{point.name} 둘레 3×3 화소의 중앙값 {low:.0f}–{high:.0f}m"
     height, width = data.shape
     around = (
         data[max(row - 1, 0) : row + 2, max(column - 1, 0) : column + 2]
@@ -154,18 +157,24 @@ def _check_cheomseongdae(data: NDArray[np.floating[Any]], transform: Affine) -> 
     )
     finite = around[np.isfinite(around)]
     if finite.size == 0:
-        return make_check("cheomseongdae", "fail", None, expected, "첨성대 둘레의 표고가 없습니다.")
+        return make_check(
+            point.check_id, "fail", None, expected, f"{point.name} 둘레의 표고가 없습니다."
+        )
     median = round(float(np.median(finite)), 2)
     if low <= median <= high:
         return make_check(
-            "cheomseongdae", "pass", median, expected, f"첨성대 둘레의 표고는 {median}m입니다."
+            point.check_id,
+            "pass",
+            median,
+            expected,
+            f"{point.name} 둘레의 표고는 {median}m입니다.",
         )
     return make_check(
-        "cheomseongdae",
+        point.check_id,
         "fail",
         median,
         expected,
-        f"첨성대 둘레의 표고 {median}m가 평지의 값이 아닙니다. 좌표가 어긋났을 수 있습니다.",
+        f"{point.name} 둘레의 표고 {median}m가 평지의 값이 아닙니다. 좌표가 어긋났을 수 있습니다.",
     )
 
 
@@ -182,7 +191,7 @@ def run_dem_checks(
         _check_margin(data, covered, transform, required),
         _check_empty(data),
         _check_range(data),
-        _check_cheomseongdae(data, transform),
+        _check_elevation_point(data, transform),
     ]
 
 

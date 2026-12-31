@@ -1,4 +1,5 @@
 import { Notice } from "@/components/ui";
+import { hasFarWarning } from "@/lib/cell-evidence/sentences";
 import { isPreviousAnalysis, runningLine } from "@/lib/report/content";
 import { reportMessages as messages } from "@/lib/report/messages";
 import { DATA_STATUS_LABELS } from "@/lib/zone/messages";
@@ -83,7 +84,7 @@ export function ReportDocument({
               <MapSection picture={picture} meta={meta.status === "ready" ? meta.meta : null} previous={previous} />
               <WarningsSection warnings={analysis.warnings} />
               <OpinionSection analysis={analysis} />
-              <MetricSections inside={analysis.inside} />
+              <MetricSections inside={analysis.inside} far={hasFarWarning(analysis)} />
               <SurroundingsSection analysis={analysis} />
               <TypesSection types={analysis.inside.types} />
               <HeritageSection analysis={analysis} />

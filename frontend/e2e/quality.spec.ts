@@ -19,6 +19,7 @@ const DATASETS = [
     valid_time: "1914–1915년 측도, 1936–1937년 2차 수정",
     record_count: 53_791_920,
     record_unit: "화소",
+    processing: `시험용 처리 과정 설명입니다. ${LONG_URL}`,
     quality: qualityOf([
       makeQualityCheck(),
       makeQualityCheck({
@@ -34,6 +35,9 @@ const DATASETS = [
     title: "시험용 겹쳐 보기 지형도",
     record_unit: "장",
     notes: `시험용으로 겹쳐 보는 자료입니다. ${LONG_URL}`,
+    in_analysis: false,
+    purpose: "시험용으로 겹쳐 보는 데 쓴다는 설명입니다.",
+    exclusion_reason: `시험용으로 쓰지 않은 까닭입니다. ${LONG_URL}`,
     fetched: false,
     retrieved_at: null,
     record_count: null,
@@ -55,6 +59,8 @@ const toggle = (page: Page, title: string) =>
   page.getByRole("article", { name: title }).getByRole("button", { name: /자세한 내용/ });
 const USED = DATASETS[0]!.title;
 const UNUSED = DATASETS[1]!.title;
+/** 접는 항목까지 편 카드의 항목 이름. `쓰지 않은 까닭`은 쓰지 않은 자료에만 있다. */
+const TERMS = ["쓰임", "쓰지 않은 까닭", "덮는 범위", "좌표계", "처리할 때의 좌표계", "처리 과정", "기하 유형", "해상도", "위치 오차", "자료 상태", "이용 조건 원문", "출처 표기", "주의 사항", "출처 링크"];
 
 /** 화면 옆으로 넘친 너비(px) */
 const overflow = (page: Page) =>
@@ -101,6 +107,13 @@ test("주소로 열고 새로 고쳐도 열리며 확인 필요 항목은 처음
   await expect(toggle(page, USED)).toHaveAttribute("aria-expanded", "true");
   await expect(toggle(page, UNUSED)).toHaveAttribute("aria-expanded", "false");
   const used = page.getByRole("article", { name: USED });
+  const unused = page.getByRole("article", { name: UNUSED });
+  // 쓰지 않은 자료는 접은 채로도 쓰임과 까닭이 이름 아래에 보인다. 펴도 되풀이하지 않는다.
+  await expect(used.getByRole("term")).toHaveText(TERMS.filter((term) => term !== "쓰지 않은 까닭"));
+  await expect(unused.getByRole("term")).toHaveText(["쓰임", "쓰지 않은 까닭"]);
+  await toggle(page, UNUSED).click();
+  await expect(unused.getByRole("term")).toHaveText(TERMS);
+  await toggle(page, UNUSED).click();
   await expect(used.getByText("확인 필요", { exact: true })).toBeVisible();
   await expect(used.getByText("시험용 면적 속성이 계산값과 다른 항목이 54건 있습니다.")).toBeVisible();
   await expect(used.getByText("일부만 보입니다. 이 밖에 4건이 더 있습니다.")).toBeVisible();
@@ -128,6 +141,7 @@ test("360px 화면에서는 표 대신 쌓아 보이고 모두 펴도 옆으로 
   await expect(page.getByRole("table")).toHaveCount(0);
   await expect(page.getByRole("term").filter({ hasText: "수량" }).first()).toBeVisible();
   await expect(page.getByRole("definition").filter({ hasText: "53,791,920화소" })).toBeVisible();
+  await expect(page.getByRole("term").filter({ hasText: "처리할 때의 좌표계" }).first()).toBeVisible();
   await toggle(page, UNUSED).click();
   await page.getByRole("button", { name: "나머지 40개 보기" }).click();
   await page.getByRole("button", { name: "통과한 검사 1건" }).click();

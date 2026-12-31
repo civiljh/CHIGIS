@@ -294,6 +294,7 @@ test.describe("과거 지도 겹쳐 보기", () => {
     const heading = info.getByRole("heading", { level: 4, name: "과거 지도(옛 지형도)" });
     await expect(heading).toBeInViewport({ ratio: 1 });
     await expect(info.getByRole("link", { name: "시험갑 원본 보기" })).toBeVisible();
+    await expect(info.getByText("이 지도를 보여 주는 것은 식민지 통치 기관이나 그 정책을 지지한다는 뜻이 아닙니다.")).toBeVisible();
     await expect(page.getByRole("complementary", { name: "레이어" })).toBeHidden();
     expect(await overflowOf("info")).toEqual([0, 0]);
   });

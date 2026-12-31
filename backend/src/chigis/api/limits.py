@@ -12,7 +12,11 @@ from chigis.api.paths import API_V1_PREFIX
 from chigis.errors import error_response
 
 CALCULATION_PATHS: Final = frozenset(
-    {f"{API_V1_PREFIX}/zones/analyze", f"{API_V1_PREFIX}/georef/fit"}
+    {
+        f"{API_V1_PREFIX}/zones/analyze",
+        f"{API_V1_PREFIX}/georef/fit",
+        f"{API_V1_PREFIX}/alternatives/analyze",
+    }
 )
 RETRY_AFTER_SECONDS: Final = 5
 TOO_LARGE_MESSAGE: Final = "보낸 내용이 너무 큽니다. {kb}KB 이하로 줄여 주세요."

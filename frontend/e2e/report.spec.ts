@@ -136,6 +136,7 @@ test("1. '보고서 보기'로 새 탭에 열면 필수 항목과 지도 그림�
   await expect(report.getByRole("article").getByText("구역 1", { exact: true })).toBeVisible();
   await expect(report.getByRole("article").getByText(DATA_STATUS_LABELS.simulated, { exact: true }).first()).toBeVisible();
   await expect(report.getByText(reportMessages.previousAnalysis)).toHaveCount(0);
+  await expect(report.getByText("근거 부족")).toHaveCount(0);
 
   // 주소와 문서 제목(PDF 파일 이름)은 방문 기록에 남으므로 좌표, 격자 ID, 구역 이름을 넣지 않는다.
   expect(report.url()).toMatch(/\/report\/#[a-z2-7]{8}$/);
@@ -160,6 +161,24 @@ test("1. '보고서 보기'로 새 탭에 열면 필수 항목과 지도 그림�
 
   await report.setViewportSize({ width: 360, height: 740 });
   expect(await report.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test("1-2. 알려진 유산에서 먼 구역은 분석 결과와 보고서의 '위험도'에 '근거 부족'을 적는다", async ({ page, context }) => {
+  const warnings = [{ code: "far_from_known_sites", message: "시험용: 가장 가까운 지정·보호구역이 3km보다 멉니다." }];
+  await context.route(
+    (url) => url.pathname === "/api/v1/zones/analyze",
+    (route) => route.fulfill({ json: { ...analysisFor(route.request().postDataJSON() as ZoneRequest), warnings } }),
+  );
+  await analyzeZone(page);
+  const result = page.getByRole("region", { name: "분석 결과" });
+  const inResult = result.locator('xpath=.//section[h3[normalize-space(.)="위험도"]]');
+  await expect(inResult.getByText("근거 부족", { exact: true })).toBeVisible();
+
+  const report = await openReport(page);
+  const inReport = report.getByRole("region", { name: reportMessages.risk.heading, exact: true });
+  await expect(inReport.getByText("근거 부족", { exact: true })).toBeVisible();
+  await report.emulateMedia({ media: "print" });
+  await expect(inReport.getByText("근거 부족", { exact: true })).toBeVisible();
 });
 
 test("2. 배경지도를 받지 못하면 단색 배경에 분석 결과를 그리고 그렇게 적는다", async ({ page, context }) => {

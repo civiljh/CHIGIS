@@ -1,4 +1,4 @@
-"""경주시 100m 격자와 공간 피처를 산출한다.
+"""도시의 100m 격자와 공간 피처를 산출한다.
 
     uv run python -m chigis.geo.build --data-dir <자료 폴더>
 
@@ -31,6 +31,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from numpy.typing import NDArray
 
+from chigis import region
 from chigis.geo.crs import ANALYSIS_CRS, analysis_to_lonlat_array
 from chigis.geo.errors import FeatureValidationError, GeoError, InputDataError
 from chigis.geo.features import (
@@ -210,8 +211,8 @@ def _metadata(
             "crs": ANALYSIS_CRS,
             "origin": f"{ANALYSIS_CRS} 좌표의 {size}m 배수",
             "cell_id_format": f"{size}m_E{{easting}}_N{{northing}} (왼쪽 아래 모서리, 미터)",
-            "inclusion_rule": "격자 중심이 경주시 경계 안에 있고, 격자 안 수면(WorldCover 코드 80) "
-            "화소가 절반 미만인 격자",
+            "inclusion_rule": f"격자 중심이 {region.current().names.ko} 경계 안에 있고, "
+            "격자 안 수면(WorldCover 코드 80) 화소가 절반 미만인 격자",
             "sort_order": "northing 내림차순, easting 오름차순",
         },
         "processing": {
@@ -521,9 +522,14 @@ def verify_outputs(build_dir: Path) -> dict[str, Any]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    try:
+        city = region.current().names.ko
+    except region.RegionError as error:
+        print(f"오류: {error}", file=sys.stderr)
+        return 1
     parser = argparse.ArgumentParser(
         prog="python -m chigis.geo.build",
-        description="경주시 100m 격자와 공간 피처를 산출한다.",
+        description=f"{city} 100m 격자와 공간 피처를 산출한다.",
     )
     parser.add_argument(
         "--data-dir",

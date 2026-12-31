@@ -1,4 +1,4 @@
-"""경주시 행정경계·하천(`osm_gyeongju`, OpenStreetMap).
+"""도시의 행정경계·하천(`osm_gyeongju`, OpenStreetMap).
 
 기본 실행은 저장소의 스냅샷(`data/snapshots/osm_gyeongju/`)으로 `data/raw/osm_gyeongju/`의 두
 GeoPackage를 만든다. 공개 지도 서버에 요청하지 않으므로 누구나 같은 결과를 얻는다. `--force`일
@@ -19,6 +19,7 @@ import shapely
 from numpy.typing import NDArray
 from pydantic import JsonValue
 
+from chigis import region
 from chigis.catalog.manifest import MANIFEST_FILENAME, Manifest, changed_files
 from chigis.catalog.quality import QualityCheck, has_failure
 from chigis.catalog.quality_osm import area_km2, length_inside_km, run_osm_checks
@@ -41,13 +42,13 @@ from chigis.ingest.khs_boundary import OUTPUT_NAME as KHS_BOUNDARY_NAME
 from chigis.ingest.osm_model import OSM_ID, WATERWAY_KINDS, OsmData, SourceStamp
 from chigis.ingest.osm_overpass import (
     BOUNDARY_MAX_BYTES,
-    BOUNDARY_QUERY,
     OVERPASS_ENDPOINT,
     WATERWAYS_MAX_BYTES,
-    WATERWAYS_QUERY,
+    boundary_query,
     parse_boundary,
     parse_waterways,
     query_url,
+    waterways_query,
 )
 from chigis.ingest.osm_snapshot import (
     ATTRIBUTION,
@@ -157,8 +158,10 @@ def _stamp_details(stamp: SourceStamp) -> dict[str, JsonValue]:
 
 
 def _notes() -> list[str]:
+    profile = region.current()
+    sea = "이며 바다를 포함한다" if profile.osm.boundary_includes_sea else "이다"
     return [
-        "경계는 경주시 행정경계(OSM relation)이며 바다를 포함한다. 격자 계산에서는 수면이 절반 "
+        f"경계는 {profile.names.ko} 행정경계(OSM relation){sea}. 격자 계산에서는 수면이 절반 "
         "이상인 격자를 따로 뺀다.",
         "OpenStreetMap은 기여자가 만든 자료라 빠진 하천이 있을 수 있다. 누락 정도는 확인하지 "
         "못했다.",
@@ -242,22 +245,20 @@ def _finish_from_snapshot(
 def _download_live(ctx: FetchContext) -> OsmData:
     """경계를 받아 확인한 다음에 하천을 받는다. 응답 원본은 남기지 않는다."""
     folder = ctx.raw_dir(OSM_ID)
+    query = boundary_query()
     ctx.reporter.info("OpenStreetMap 경계를 Overpass API에서 받습니다(overpass-api.de).")
     with ctx.client.download(
-        query_url(BOUNDARY_QUERY), folder / "boundary.response.json", max_bytes=BOUNDARY_MAX_BYTES
+        query_url(query), folder / "boundary.response.json", max_bytes=BOUNDARY_MAX_BYTES
     ) as pending:
-        boundary = parse_boundary(
-            pending.part.read_bytes(), BOUNDARY_QUERY, pending.result.retrieved_at
-        )
+        boundary = parse_boundary(pending.part.read_bytes(), query, pending.result.retrieved_at)
+    query = waterways_query()
     ctx.reporter.info("하천을 받습니다. 서버가 혼잡하면 몇 분 걸릴 수 있습니다.")
     with ctx.client.download(
-        query_url(WATERWAYS_QUERY),
+        query_url(query),
         folder / "waterways.response.json",
         max_bytes=WATERWAYS_MAX_BYTES,
     ) as pending:
-        waterways = parse_waterways(
-            pending.part.read_bytes(), WATERWAYS_QUERY, pending.result.retrieved_at
-        )
+        waterways = parse_waterways(pending.part.read_bytes(), query, pending.result.retrieved_at)
     return OsmData(boundary, waterways)
 
 

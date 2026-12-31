@@ -129,6 +129,7 @@ test.describe("경주시 지도 화면", () => {
     await expect(infoButton).toHaveAttribute("aria-expanded", "false");
     await expect(infoPanel).toBeHidden();
 
+    await page.keyboard.press("Tab"); // 다른 화면
     await page.keyboard.press("Tab"); // 레이어
     await page.keyboard.press("Tab"); // 개발 구역
     await page.keyboard.press("Tab"); // 전체 보기
@@ -327,6 +328,56 @@ test.describe("경주시 지도 화면", () => {
       expect(fit.height).toBeGreaterThanOrEqual(24);
       expect(fit.above).toBeGreaterThanOrEqual(0);
       expect(fit.below).toBeGreaterThanOrEqual(0);
+    });
+  }
+
+  for (const [language, text] of [
+    ["ko", "서버가 켜지는 중일 수 있음(1분쯤)"],
+    ["en", "Server may be starting (about 1 min)"],
+  ] as const) {
+    test(`12. 360px에서 서버가 5초 넘게 답하지 않으면 켜지는 중일 수 있다고 알리고 좌표를 가리지 않는다(${language})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.addInitScript((value) => window.localStorage.setItem("chigis.language.v1", value), language);
+      await serveNoAnalysis(page);
+      // 답하지도 거절하지도 않는다. 쉬던 서버가 켜지는 동안과 같다.
+      await page.route(
+        (url) => url.pathname === "/api/v1/health",
+        () => undefined,
+      );
+      await useFakeBasemap(page);
+      await page.goto("/");
+      await expectMapState(page, "ready");
+
+      const footer = page.getByRole("contentinfo");
+      const server = footer.getByRole("status");
+      await expect(server).toContainText(text, { timeout: 15_000 });
+      await expect(footer.getByRole("button")).toHaveCount(0);
+
+      // 잘리지 않고 좌표와 겹치지 않는다. 글꼴 상자가 줄 높이보다 커서 scrollHeight는 늘 크게 나오므로 세로는 상자 위치로 본다.
+      const clipped = await footer.evaluate((element) =>
+        [element, ...element.querySelectorAll<HTMLElement>("*")]
+          .filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1)
+          .map((el) => `${el.textContent} ${el.scrollWidth}/${el.clientWidth}`),
+      );
+      expect(clipped).toEqual([]);
+      const bar = (await footer.boundingBox())!;
+      const coordinates = (await footer.locator(":scope > div").first().boundingBox())!;
+      const readout = (await server.boundingBox())!;
+      expect(coordinates.x + coordinates.width).toBeLessThanOrEqual(readout.x + 0.5);
+      // 바깥 두 상자는 글자가 넘쳐도 막대 높이 그대로라 글자 span도 본다(좌표 셋, 서버 상태 하나).
+      const spans = [
+        ...(await footer.locator(":scope > div").first().locator("span").all()),
+        ...(await server.locator("span").all()),
+      ];
+      expect(spans).toHaveLength(4);
+      const spanBoxes = await Promise.all(spans.map(async (span) => (await span.boundingBox())!));
+      // span 상자 높이는 줄 수×13px이라 글꼴이 줄 밖으로 나가는 몫은 들어 있지 않다. 0.5px은 반올림 몫이다.
+      for (const box of [coordinates, readout, ...spanBoxes]) {
+        expect(box.y).toBeGreaterThanOrEqual(bar.y);
+        expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height + 0.5);
+      }
     });
   }
 });

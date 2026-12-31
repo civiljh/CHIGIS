@@ -21,6 +21,7 @@ from tests.support import error_envelope, make_app
 
 ZONES = "/api/v1/zones/analyze"
 FIT = "/api/v1/georef/fit"
+ALTERNATIVES = "/api/v1/alternatives/analyze"
 ECHO = "/api/v1/_probe/echo"
 EN = {"Accept-Language": "en"}
 TOO_LARGE_KO = "보낸 내용이 너무 큽니다. 1KB 이하로 줄여 주세요."
@@ -270,6 +271,22 @@ def test_requests_over_the_limit_are_refused_at_once_and_the_slot_returns() -> N
         gate.release.set()
         assert [recorder.status for recorder in await asyncio.gather(*running)] == [200, 200]
         assert (await call(middleware, scope_of())).status == 200
+
+    asyncio.run(scenario())
+
+
+def test_the_alternatives_analysis_takes_the_same_slots() -> None:
+    async def scenario() -> None:
+        gate = Gate()
+        middleware = limits(gate)
+        busy = asyncio.create_task(call(middleware, scope_of(ALTERNATIVES)))
+        await settle()
+
+        for path in (ALTERNATIVES, ZONES):
+            assert (await call(middleware, scope_of(path))).status == 429
+        assert gate.entered == 1
+        gate.release.set()
+        assert (await busy).status == 200
 
     asyncio.run(scenario())
 

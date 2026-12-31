@@ -8,6 +8,7 @@ import {
   ServerStatusReadout,
   StatusBar,
 } from "@/components/status-bar";
+import { setLanguage } from "@/lib/i18n/language";
 import { messages } from "@/lib/messages";
 import { initialMapState, useMapStore } from "@/lib/store";
 import { jsonResponse, stubFetch } from "@/test-utils/fetch";
@@ -133,6 +134,23 @@ describe("서버 상태", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("서버 확인 중");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["ko", "서버가 켜지는 중일 수 있음(1분쯤)"],
+    ["en", "Server may be starting (about 1 min)"],
+  ] as const)("답이 5초 넘게 없으면 켜지는 중일 수 있다고 알리고(%s) 다시 확인 버튼은 두지 않는다", async (language, text) => {
+    setLanguage(language);
+    vi.useFakeTimers();
+    stubFetch({ [HEALTH]: () => new Promise<Response>(() => undefined) });
+
+    render(<ServerStatusReadout />);
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+
+    expect(screen.getByRole("status")).toHaveTextContent(text);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    // 연결 안 됨처럼 경고 색을 쓰지 않는다.
+    expect(screen.getByText(text)).not.toHaveClass("text-warn-ink");
   });
 
   it("서버가 응답하고 분석 데이터가 있으면 '분석 데이터 준비됨'을 보인다", async () => {

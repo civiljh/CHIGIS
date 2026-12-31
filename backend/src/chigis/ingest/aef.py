@@ -1,7 +1,7 @@
 """위성 임베딩(`aef_embeddings_2021`). 선택 자료라 `--only aef_embeddings_2021`로만 받는다.
 
 AlphaEarth Foundations Satellite Embedding(2021년, UTM 52N, 10m, 64밴드 int8)의 COG 두 타일에서
-경주시 경계를 700m 넓힌 범위만 GDAL `/vsicurl/`로 읽는다. 타일 하나는 약 2.2GB라 통째로 받지
+도시 경계를 700m 넓힌 범위만 GDAL `/vsicurl/`로 읽는다. 타일 하나는 약 2.2GB라 통째로 받지
 않는다.
 
 - 원본은 행이 아래에서 위로(세로 해상도가 양수) 놓여 있다. 저장할 때 행만 뒤집어 북쪽이 위인
@@ -38,6 +38,7 @@ from rasterio.transform import Affine
 from rasterio.windows import Window
 from shapely.geometry.base import BaseGeometry
 
+from chigis import region
 from chigis.catalog.manifest import MANIFEST_FILENAME, Manifest, changed_files
 from chigis.catalog.quality import QualityCheck, has_failure, make_check
 from chigis.geo.crs import ANALYSIS_CRS
@@ -73,11 +74,6 @@ OUTPUT_TILE: Final = 512
 _BASE: Final = (
     "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/tge-labs/aef/v1/annual/"
     "2021/52N"
-)
-# 경주시 범위에 걸치는 두 타일(서쪽, 동쪽). 값은 모듈 값으로 두어 시험에서 바꾼다.
-TILES: tuple[str, ...] = (
-    f"{_BASE}/xgaj4dij8ckxeudoh-0000000000-0000008192.tiff",
-    f"{_BASE}/xw7zlq3jk83rqt229-0000000000-0000000000.tiff",
 )
 LABEL: Final = "AlphaEarth Foundations(Source Cooperative)"
 LICENSE: Final = "CC BY 4.0"
@@ -490,22 +486,28 @@ def covered_share(boundary: BaseGeometry, grid: Grid, empty: BoolArray) -> float
 # --- 수집 ----------------------------------------------------------------------------------------
 
 
+def tile_urls() -> tuple[str, ...]:
+    """지금 도시의 경계에 걸치는 타일 주소(서쪽부터). 시험에서 바꾼다."""
+    return tuple(f"{_BASE}/{name}" for name in region.current().tiles.aef)
+
+
 def _read_boundary(ctx: FetchContext) -> BaseGeometry:
     path = ctx.raw_dir(OSM_ID) / BOUNDARY_OUTPUT
     advice = f"먼저 `chigis fetch --only {OSM_ID}`를 실행하세요."
+    city = region.current().names.ko
     if not path.is_file():
-        raise PrerequisiteError(f"경주시 경계({OSM_ID})가 없습니다: {path}. {advice}")
+        raise PrerequisiteError(f"{city} 경계({OSM_ID})가 없습니다: {path}. {advice}")
     try:
         return read_boundary(path)
     except InputDataError as exc:
-        raise PrerequisiteError(f"경주시 경계({OSM_ID})를 쓸 수 없습니다. {exc} {advice}") from exc
+        raise PrerequisiteError(f"{city} 경계({OSM_ID})를 쓸 수 없습니다. {exc} {advice}") from exc
 
 
 def _inputs(grid: Grid) -> dict[str, str]:
     """바뀌면 다시 만들어야 하는 것: 저장 범위와 타일 주소."""
     return {
         "window": f"{grid.west:.0f},{grid.south:.0f},{grid.east:.0f},{grid.north:.0f}",
-        "tiles": hashlib.sha256("\n".join(TILES).encode("utf-8")).hexdigest(),
+        "tiles": hashlib.sha256("\n".join(tile_urls()).encode("utf-8")).hexdigest(),
     }
 
 
@@ -525,7 +527,7 @@ def _manifest(
     share: float,
 ) -> Manifest:
     details: dict[str, JsonValue] = {
-        "tiles": list(TILES),
+        "tiles": list(tile_urls()),
         "crs": EMBEDDING_CRS,
         "window_bounds": [grid.west, grid.south, grid.east, grid.north],
         "resolution_m": PIXEL_M,
@@ -611,7 +613,7 @@ def fetch_aef(ctx: FetchContext) -> DatasetOutcome:
     with (
         gdal_messages() as messages,
         rasterio.Env(**GDAL_OPTIONS),
-        _opened(TILES, messages) as datasets,
+        _opened(tile_urls(), messages) as datasets,
     ):
         tiles = [_tile_of(dataset, source) for source, dataset in datasets.items()]
         units = [unit for tile in tiles for unit in units_of(tile, grid)]

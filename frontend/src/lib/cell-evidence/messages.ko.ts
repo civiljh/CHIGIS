@@ -30,6 +30,7 @@ export const evidenceKo = {
 
   types: {
     listLabel: "유산 유형별 점수",
+    overall: "종합 위험도는 네 유형의 점수를 유산 수에 따라 가중 평균한 뒤 경주시 안의 순위로 바꾼 값입니다.",
     show: "근거 보기",
     average: (names: string) => `${withObjectParticle(names)} 같은 비중으로 평균한 뒤 경주시 안의 순위로 바꾼 값입니다.`,
     single: (name: string) => `${name}만으로 계산해 경주시 안의 순위로 바꾼 값입니다.`,

@@ -10,13 +10,17 @@ export const messagesEn: Shape<typeof messagesKo> = {
   app: {
     name: "CHIGIS",
     tagline: "Gyeongju preliminary heritage review",
-    documentTitle: "CHIGIS · Gyeongju preliminary heritage review",
+    documentTitle: "CHIGIS · Gyeongju Preliminary Cultural Heritage Risk Assessment GIS",
     documentDescription:
-      "A map tool that helps you judge heritage survey priority when reviewing development projects in Gyeongju.",
+      "An experimental, web-based GIS that helps prioritize areas for preliminary cultural heritage investigation in Gyeongju, South Korea. It does not confirm site locations or replace official surveys.",
   },
 
   language: {
     announce: "Language: English",
+  },
+  screens: {
+    button: "More",
+    name: "More screens",
   },
   toolbar: {
     label: "Toolbar",
@@ -50,13 +54,14 @@ export const messagesEn: Shape<typeof messagesKo> = {
     },
     typeLabel: "Heritage type",
     descriptions: {
-      risk: "How strong the heritage-related signal is, ranked within Gyeongju. It is not a probability of finding a site.",
-      type: "How strong the signal is for the chosen type only, ranked within Gyeongju. It is not a probability of finding a site.",
+      risk: "A survey-priority score compared within Gyeongju. It is not a probability of finding a site. Places with no known heritage site within 3 km have limited evidence, so their score can be low.",
+      type: "A score for the chosen type only, compared within Gyeongju. It is not a probability of finding a site.",
       environment:
-        "A rank based only on the terrain conditions in the risk. It does not use the distance to known heritage sites, so check it as well when you look at places far from known heritage sites.",
-      confidence: "The quality of the input data used at the location. The higher it is, the stronger the evidence.",
+        "A rank of how closely elevation, slope, height above the surrounding low ground and distance to rivers resemble places with designated heritage. It does not use the distance to known heritage sites, so check it as well when you look at places far from them.",
+      confidence:
+        "How complete and good the input data used at the location is. It does not tell you whether the risk is right.",
       uncertainty:
-        "How much the rank moves when calculation assumptions are changed. The higher it is, the more carefully you should read it.",
+        "How much the rank moves when calculation assumptions (weights, distance scale, heritage sample) are changed. It does not cover uncertainty from missing data or position errors.",
       none: "Analysis results are not colored on the map. You can still select cells.",
     },
     environmentName: "Environmental similarity",
@@ -115,10 +120,10 @@ export const messagesEn: Shape<typeof messagesKo> = {
     nearest: "Nearest heritage site",
     dominantType: "Highest-scoring type",
     meanings: {
-      risk: "A relative rank within Gyeongju. It is not a probability of finding a site.",
-      confidence: "The quality of the input data. The higher it is, the stronger the evidence.",
+      risk: "A survey-priority score compared within Gyeongju. It is not a probability of finding a site.",
+      confidence: "How complete and good the input data is. It does not tell you whether the risk is right.",
       uncertainty:
-        "How much the score moves when calculation conditions are changed. The higher it is, the more carefully you should read it.",
+        "How far the score moves when calculation assumptions are changed. If two places differ by less than this, their order can change with the assumptions.",
     },
     scoreOf: (name: string, score: string, label: string) => `${name} ${score} ${label}`,
     environmentOnly: (score: string, label: string) => `Environmental similarity alone: ${score} ${label}`,
@@ -193,6 +198,7 @@ export const messagesEn: Shape<typeof messagesKo> = {
     server: {
       checking: "Checking server",
       unreachable: "Server not connected",
+      waiting: "Server may be starting (about 1 min)",
       noData: "No analysis data",
       ready: "Analysis data ready",
       recheck: "Check again",
@@ -203,6 +209,7 @@ export const messagesEn: Shape<typeof messagesKo> = {
     title: "Info",
     purpose: {
       heading: "What CHIGIS does",
+      status: "Experimental · Public demo · Research prototype",
       body: [
         "A map that helps you judge where to look for buried cultural heritage first when reviewing development projects in Gyeongju.",
         "It shows the risk at each location and the evidence behind it, as reference material for setting survey priority.",
@@ -211,9 +218,9 @@ export const messagesEn: Shape<typeof messagesKo> = {
     limits: {
       items: [
         "It does not determine where archaeological sites are.",
-        "It does not make permit, preservation or legal decisions. The responsible authorities and experts make the final decision.",
+        "It does not make permit, preservation or legal decisions. The risk score does not replace a legal ruling or an excavation permit; the responsible authorities and experts make the final decision.",
         "Risk is a relative index compared within Gyeongju. It is not a probability of finding a site or a measure of accuracy.",
-        "A low score does not mean there is no site. The place may not have been surveyed yet or may lack supporting data.",
+        "A low score does not mean there is no site. The place may not have been surveyed yet or may lack supporting data. Places with no known heritage site within 3 km are marked ‘Limited evidence’.",
         "The 100 m cell is a calculation unit. It does not mean the location is accurate to within 100 m.",
       ],
     },
@@ -224,19 +231,25 @@ export const messagesEn: Shape<typeof messagesKo> = {
         {
           name: "Risk",
           meaning:
-            "A relative index within Gyeongju, based on closeness to known cultural heritage, how similar the surroundings are and more.",
+            "A survey-priority score compared within Gyeongju. For each heritage type, closeness to known heritage sites, similarity of terrain and more are turned into ranks and averaged. The scores of the four types are then averaged, weighted by the number of sites, and turned into a rank again (0–100). It is not a probability of finding a site.",
         },
         {
           name: "Data confidence",
           meaning:
-            "How complete the data used at the location is. It is calculated separately from risk, but it drops the farther you are from known heritage sites, because there is less to compare with.",
+            "How complete and good the input data used at the location is. It does not tell you whether the risk is right. It is calculated separately from risk, but it drops the farther you are from known heritage sites, because there is less to compare with.",
         },
         {
           name: "Prediction uncertainty",
           meaning:
-            "How much the score changes when it is calculated several times with slightly different conditions. The larger it is, the more easily the score moves.",
+            "How far the score moves when it is calculated many times with slightly different assumptions (weights, distance scale, heritage sample). It is only sensitivity to the assumptions. It does not cover uncertainty from missing data, position errors or the choice of method itself.",
         },
       ],
+      /** 세 지표와 따로 적는 위험도의 한 요소. 네 번째 지표가 아니다. */
+      part: {
+        name: "Environmental similarity (one part of risk)",
+        meaning:
+          "A rank of how closely elevation, slope, height above the surrounding low ground and distance to rivers resemble places with designated heritage. It is compared with tombs, Buddhist heritage, and settlement, production and other heritage. Fortresses and government offices are left out because there are few of them.",
+      },
     },
     analysisLimits: { heading: "Limitations of the analysis results" },
     retrievedAt: (date: string) => `Collected ${date}`,

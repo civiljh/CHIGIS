@@ -2,7 +2,7 @@
 
 저장소의 스냅샷(`data/snapshots/<dataset_id>/`)을 검사해 `data/raw/<dataset_id>/`에 그대로 옮긴다.
 원본은 자동으로 받지 않는다(손으로 받아 `python -m chigis.address.snapshot`으로 스냅샷을 만든다).
-그래서 `--force`도 서버에 요청하지 않고 스냅샷에서 다시 만든다. 검사는 주소 목록과 경주시 경계를
+그래서 `--force`도 서버에 요청하지 않고 스냅샷에서 다시 만든다. 검사는 주소 목록과 도시 경계를
 쓰므로 그 뒤에 실행하며, 없으면 해당 검사를 '하지 못함'으로 남긴다.
 """
 
@@ -13,6 +13,7 @@ from typing import Final
 
 from shapely.geometry.base import BaseGeometry
 
+from chigis import region
 from chigis.address.checks import building_checks, juso_checks, road_checks
 from chigis.address.records import Key
 from chigis.address.snapshot_files import (
@@ -80,7 +81,8 @@ def _city(ctx: FetchContext) -> BaseGeometry | None:
     try:
         return read_boundary(path)
     except InputDataError as exc:
-        ctx.reporter.warn(f"경주시 안인지 보는 검사를 건너뜁니다: {exc}")
+        city = region.current().names.ko
+        ctx.reporter.warn(f"{city} 안인지 보는 검사를 건너뜁니다: {exc}")
         return None
 
 

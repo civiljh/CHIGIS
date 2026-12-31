@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef } from "react";
-import { LanguageSwitch } from "@/components/language-switch";
 import { LoadFailed } from "@/components/quality/load-failed";
 import { useDocumentTitle } from "@/components/report/use-document-title";
+import { ScreenHeader } from "@/components/screens/screen-header";
 import { Notice } from "@/components/ui";
 import { getMeta, type Meta } from "@/lib/api";
 import { writeAddress } from "@/lib/graph/address";
@@ -131,13 +130,7 @@ export function GraphScreen() {
 
   return (
     <main className="mx-auto w-full max-w-[80rem] px-3 py-4 sm:px-6 sm:py-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/" prefetch={false} className="inline-flex min-h-8 items-center text-ink underline underline-offset-2">
-          {text.back}
-        </Link>
-        <LanguageSwitch />
-      </div>
-      <h1 className="m-0 mt-1 text-[18px] font-semibold">{text.title}</h1>
+      <ScreenHeader back={text.back} title={text.title} current="/graph/" />
       {text.guide.map((line) => (
         <p key={line} className="m-0 mt-1">
           {line}

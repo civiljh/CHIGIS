@@ -655,6 +655,13 @@ def _catalog() -> dict[str, Any]:
             "spatial_resolution": None,
             "data_status": "simulated",
             "sensitive_level": "public",
+            "spatial_extent": "시험용 범위",
+            "processing_crs": None,
+            "processing": "시험용 한계 문장 하나.",
+            "position_error": None,
+            "in_analysis": True,
+            "purpose": "시험용 연구",
+            "exclusion_reason": None,
             "notes": None,
         }
 

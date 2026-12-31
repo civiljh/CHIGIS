@@ -1,4 +1,4 @@
-"""OpenStreetMap 경주시 자료(`osm_gyeongju`)의 메모리 표현. 좌표는 EPSG:4326(경도, 위도)이다.
+"""OpenStreetMap 행정경계·하천 자료(`osm_gyeongju`)의 메모리 표현. 좌표는 EPSG:4326(경도, 위도)이다.
 
 서버에서 받은 응답과 저장소의 스냅샷은 모두 이 모양으로 읽은 뒤 같은 코드로 가공한다.
 """
@@ -10,7 +10,6 @@ from typing import Final
 from shapely.geometry import LineString, MultiPolygon
 
 OSM_ID: Final = "osm_gyeongju"
-BOUNDARY_RELATION_ID: Final = 7740688
 WATERWAY_KINDS: Final = ("river", "stream", "canal")
 # 소수점 6자리는 약 0.1m다. 스냅샷의 크기를 줄이고, 서버에서 받은 자료와 스냅샷에서 읽은 자료가
 # 같은 값이 되도록 서버 응답도 같은 자리에서 반올림한다.

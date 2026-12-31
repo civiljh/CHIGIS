@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -12,12 +13,12 @@ from chigis.catalog import export
 from chigis.catalog.export import ExportError, export_statuses
 from chigis.catalog.manifest import Manifest
 from chigis.catalog.quality import QualityCheck
-from chigis.catalog.status import STATUS_FILE_PROBLEM, dataset_statuses
+from chigis.catalog.status import STATUS_FILE_PROBLEM, collected_statuses, dataset_statuses
 from chigis.catalog.store import manifest_path, raw_dir, status_path
 from chigis.ingest.files import write_manifest
 from tests.api.support import client_for
 from tests.data_support import make_manifest_file, make_test_manifest
-from tests.test_datasets_api import URL, catalog_entry, write_catalog
+from tests.test_datasets_api import RECORD_KEYS, STATUS_KEYS, URL, catalog_entry, write_catalog
 
 IDS = ("first_set", "second_set")
 LANGUAGES = ("ko", "en")
@@ -226,6 +227,123 @@ def test_an_item_missing_from_the_status_file_is_not_fetched(lite: Path) -> None
     ]
 
 
+def old_entry(dataset_id: str) -> dict[str, Any]:
+    """설명 칸이 늘기 전에 내보내던 모양의 항목(새 칸이 없다). 값은 지어낸 것이다."""
+    check = {
+        "check_id": "not_empty",
+        "status": "pass",
+        "value": 7,
+        "expected": "1건 이상",
+        "message": "7건",
+        "items": [],
+    }
+    return {
+        "dataset_id": dataset_id,
+        "title": "상태 파일의 옛 이름",
+        "source_org": "시험 기관",
+        "source_url": None,
+        "license": None,
+        "license_status": "unconfirmed",
+        "attribution": None,
+        "valid_time": None,
+        "crs": None,
+        "geometry_type": None,
+        "record_unit": "건",
+        "spatial_resolution": None,
+        "data_status": "simulated",
+        "sensitive_level": "public",
+        "notes": None,
+        "fetched": True,
+        "retrieved_at": "2026-12-20T03:00:00Z",
+        "record_count": 7,
+        "quality": {"checks": [check], "summary": {"pass": 1, "warn": 0, "fail": 0}},
+        "problem": None,
+    }
+
+
+def test_a_file_written_before_the_new_fields_is_still_read(lite: Path) -> None:
+    old = {
+        "schema_version": 1,
+        "created_at": "2026-12-27T05:00:00Z",
+        "datasets": [old_entry(dataset_id) for dataset_id in IDS],
+    }
+    status_path(lite).write_text(json.dumps(old, ensure_ascii=False), encoding="utf-8")
+    write_catalog(
+        lite,
+        catalog_entry(IDS[0], spatial_extent="새 범위"),
+        catalog_entry(IDS[1], in_analysis=False, exclusion_reason="시험용 까닭"),
+    )
+
+    first, second = dataset_statuses(lite)
+
+    assert (first.fetched, first.record_count, first.problem) == (True, 7, None)
+    assert first.retrieved_at == datetime(2026, 12, 20, 3, tzinfo=UTC)
+    assert first.quality is not None
+    assert first.quality.summary == {"pass": 1, "warn": 0, "fail": 0}
+    # 설명은 옛 파일이 아니라 지금의 카탈로그에서 온다.
+    assert (first.title, first.spatial_extent) == ("시험용 first_set", "새 범위")
+    assert (second.in_analysis, second.exclusion_reason) == (False, "시험용 까닭")
+
+
+def test_what_is_written_now_is_read_back_the_same(full: Path, lite: Path) -> None:
+    assert dataset_statuses(lite) == collected_statuses(full)
+
+    written = json.loads(status_path(lite).read_text(encoding="utf-8"))
+    assert [list(entry) for entry in written["datasets"]] == [[*RECORD_KEYS, *STATUS_KEYS]] * 2
+
+
+def test_the_other_keys_of_an_entry_are_not_looked_at(lite: Path) -> None:
+    edit_status(lite, lambda document: document["datasets"][0].update(spatial_extent=3, extra="x"))
+
+    assert [(s.fetched, s.problem) for s in dataset_statuses(lite)] == [(True, None)] * 2
+
+
+def without_key(*path: Any) -> Any:
+    """상태 파일에서 `path`의 마지막 칸을 지우는 손상."""
+
+    def damage(data_dir: Path) -> None:
+        def change(document: Any) -> None:
+            for key in path[:-1]:
+                document = document[key]
+            del document[path[-1]]
+
+        edit_status(data_dir, change)
+
+    return damage
+
+
+def with_value(value: Any, *path: Any) -> Any:
+    def damage(data_dir: Path) -> None:
+        def change(document: Any) -> None:
+            for key in path[:-1]:
+                document = document[key]
+            document[path[-1]] = value
+
+        edit_status(data_dir, change)
+
+    return damage
+
+
+RESULT_KEYS = ("dataset_id", "fetched", "retrieved_at", "record_count", "quality", "problem")
+WRONG_VALUES = {
+    "dataset_id": "Not An Id",
+    "fetched": "maybe",
+    "retrieved_at": "언젠가",
+    "record_count": "많이",
+    "quality": {"checks": []},
+    "problem": 3,
+}
+TOP_LEVEL = {
+    "no_created_at": without_key("created_at"),
+    "extra_top_key": with_value(1, "extra"),
+    "datasets_not_a_list": with_value({}, "datasets"),
+}
+ENTRY_DAMAGE = {
+    **{f"no_{key}": without_key("datasets", 0, key) for key in RESULT_KEYS},
+    **{f"bad_{key}": with_value(value, "datasets", 0, key) for key, value in WRONG_VALUES.items()},
+}
+
+
 def unknown_version(data_dir: Path) -> None:
     edit_status(data_dir, lambda document: document.update(schema_version=2))
 
@@ -248,8 +366,10 @@ def a_folder(data_dir: Path) -> None:
         unknown_version,
         twice_the_same_id,
         a_folder,
+        *TOP_LEVEL.values(),
+        *ENTRY_DAMAGE.values(),
     ],
-    ids=["json", "utf8", "nesting", "version", "duplicate", "folder"],
+    ids=["json", "utf8", "nesting", "version", "duplicate", "folder", *TOP_LEVEL, *ENTRY_DAMAGE],
 )
 def test_a_broken_status_file_is_logged_and_explained(
     lite: Path, damage: Any, caplog: pytest.LogCaptureFixture

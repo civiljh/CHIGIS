@@ -20,15 +20,45 @@ export const infoEn: Shape<typeof infoKo> = {
       "Print an analyzed zone as a report or save it as a PDF.",
       "In ‘Layers’, turn measures, reference data and the historical map on and off.",
     ],
+    termsHeading: "Terms",
+    terms: [
+      {
+        term: "Designated area",
+        meaning: "The area of a heritage item designated by the national or a provincial government.",
+      },
+      {
+        term: "Protection zone",
+        meaning: "An area set separately around a designated item to protect it.",
+      },
+      {
+        term: "National Treasure, Treasure, Historic Site",
+        meaning: "Classes designated by the national government. There are also items designated by provinces, and modern and contemporary heritage registered by the national or a provincial government.",
+      },
+      {
+        term: "Historic and cultural environment preservation area",
+        meaning: "An area around designated areas and protection zones, with its extent set by provincial ordinance. Construction there may be subject to heritage impact diagnosis.",
+      },
+      {
+        term: "Heritage impact diagnosis",
+        meaning: "A procedure that looks at how construction could affect national heritage before it starts. It follows the National Heritage Impact Diagnosis Act, in force since 2025-02-14.",
+      },
+      {
+        term: "Area with recorded buried heritage",
+        meaning: "An area known to have buried heritage. CHIGIS does not have this data.",
+      },
+      {
+        term: "Surface survey and excavation",
+        meaning: "A surface survey looks for traces of heritage without digging; an excavation digs to confirm them. CHIGIS does not have data showing where surveys were done.",
+      },
+    ],
     moreHeading: "Learn more",
-    quality: "View data quality",
   },
 
   cautions: {
     consult:
       "Consult the responsible authority before you decide on a development plan. The things to check shown here are reference material that points to the related laws.",
     zoneStorage:
-      "Zones you draw are stored only in this browser. They are sent to the server for analysis, but the server does not store them.",
+      "Zones you draw stay only in this browser until you delete them. Their shape and conditions are sent to the server for analysis, but the server does not store them. A GeoJSON file you import is read only in this browser.",
     addressPrivacy:
       "The address you enter is not stored and is looked up only inside this service's server. If you use the chosen address as a zone name, that name stays in this browser with the zone.",
     basemapTiles:

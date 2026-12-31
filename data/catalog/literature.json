@@ -1,0 +1,402 @@
+{
+  "schema_version": 1,
+  "searched_on": "2026-12-31",
+  "selection": "OpenAlex에서 경주·신라의 유적과 유물을 다룬 CC BY 논문을 세 가지 조건으로 찾아(겹친 것을 빼고 90편), 제목으로 유적·유물·지형과 상관있는 24편을 골랐다. 그 가운데 PDF 본문(참고문헌 제외)에 경주나 신라가 10번 이상 나오는 20편만 쓴다. 기준은 세기 전에 정했다.",
+  "title_ko_note": "title_ko는 AI가 옮긴 참고 번역이다. 논문의 공식 제목은 title이다.",
+  "papers": [
+    {
+      "paper_id": "nhess-2013-251",
+      "title": "Seismic risk assessment of architectural heritages in Gyeongju considering local site effects",
+      "title_ko": "지반의 국지 효과를 고려한 경주 건축 유산의 지진 위험 평가",
+      "authors": [
+        "H.-J. Park",
+        "D.-S. Kim",
+        "D.-M. Kim"
+      ],
+      "year": 2013,
+      "citation": "Nat. Hazards Earth Syst. Sci. 2013, 13, 251–262",
+      "doi": "10.5194/nhess-13-251-2013",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "language": "en",
+      "pdf_url": "https://nhess.copernicus.org/articles/13/251/2013/nhess-13-251-2013.pdf",
+      "page_count": 12,
+      "size_bytes": 6954860,
+      "sha256": "384fae551dbaabdb8dec776f3592df3a789b34e4f2dac13de7c2296798d8728a"
+    },
+    {
+      "paper_id": "plos-one-2016-0156632",
+      "title": "Bio-Anthropological Studies on Human Skeletons from the 6th Century Tomb of Ancient Silla Kingdom in South Korea",
+      "title_ko": "신라 6세기 무덤에서 나온 사람 뼈의 생물인류학 연구",
+      "authors": [
+        "Won-Joon Lee",
+        "Eun Jin Woo",
+        "Chang Seok Oh",
+        "Jeong A. Yoo",
+        "Yi-Suk Kim",
+        "Jong Ha Hong",
+        "A. Young Yoon",
+        "Caroline M. Wilkinson",
+        "Jin Og Ju",
+        "Soon Jo Choi",
+        "Soong Doek Lee",
+        "Dong Hoon Shin"
+      ],
+      "year": 2016,
+      "citation": "PLoS ONE 2016, 11(6), e0156632",
+      "doi": "10.1371/journal.pone.0156632",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0156632&type=printable",
+      "page_count": 18,
+      "size_bytes": 25723809,
+      "sha256": "164257f84e7fe4fb32bfa6317dc96b0a1f74edb0f7966fe5ae62496a75c8e15c"
+    },
+    {
+      "paper_id": "sustainability-2019-1565",
+      "title": "Seismic Performance of Ancient Masonry Structures in Korea Rediscovered in 2016 M 5.8 Gyeongju Earthquake",
+      "title_ko": "2016년 규모 5.8 경주 지진에서 다시 드러난 한국 옛 석조 구조물의 내진 성능",
+      "authors": [
+        "Heon-Joon Park",
+        "Jeong-Gon Ha",
+        "Se-Hyun Kim",
+        "Sang-Sun Jo"
+      ],
+      "year": 2019,
+      "citation": "Sustainability 2019, 11(6), 1565",
+      "doi": "10.3390/su11061565",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://www.mdpi.com/2071-1050/11/6/1565/pdf",
+      "page_count": 13,
+      "size_bytes": 3865302,
+      "sha256": "93e388fe640b9fde2ea1314c63c682d66f5d4d47c69e80bb6425d0f15dfeaf30"
+    },
+    {
+      "paper_id": "sustainability-2020-7787",
+      "title": "Seismic Vulnerability Assessment and Mapping of Gyeongju, South Korea Using Frequency Ratio, Decision Tree, and Random Forest",
+      "title_ko": "빈도비, 결정 트리, 랜덤 포레스트로 본 경주의 지진 취약성 평가와 지도",
+      "authors": [
+        "Jihye Han",
+        "Jinsoo Kim",
+        "Soyoung Park",
+        "Sanghun Son",
+        "Minji Ryu"
+      ],
+      "year": 2020,
+      "citation": "Sustainability 2020, 12(18), 7787",
+      "doi": "10.3390/su12187787",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://www.mdpi.com/2071-1050/12/18/7787/pdf",
+      "page_count": 22,
+      "size_bytes": 5173851,
+      "sha256": "cc876ecf10f0c3917c1244961b7e7029c23ac6e90d9438285bd5470a2faed4f3"
+    },
+    {
+      "paper_id": "sustainability-2021-5314",
+      "title": "Seismic Behavior of Stone Pagoda Structure by Shaking Table Test",
+      "title_ko": "진동대 시험으로 본 석탑 구조의 지진 거동",
+      "authors": [
+        "Ho-Soo Kim",
+        "Dong-Kwan Kim",
+        "Geon-Woo Jeon",
+        "Sang-Sun Jo",
+        "Se-Hyun Kim"
+      ],
+      "year": 2021,
+      "citation": "Sustainability 2021, 13(9), 5314",
+      "doi": "10.3390/su13095314",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://www.mdpi.com/2071-1050/13/9/5314/pdf",
+      "page_count": 20,
+      "size_bytes": 17863386,
+      "sha256": "814c81fbd53545db78ed6ff8d54b4adbf131541c4ac8a9bb0ad1ededf622d9cd"
+    },
+    {
+      "paper_id": "religions-2021-551",
+      "title": "Research on a Buddha Mountain in Colonial-Period Korea: A Preliminary Discussion",
+      "title_ko": "식민지 시기 한국의 ‘부처의 산’ 연구: 예비 논의",
+      "authors": [
+        "Sunkyung Kim"
+      ],
+      "year": 2021,
+      "citation": "Religions 2021, 12(7), 551",
+      "doi": "10.3390/rel12070551",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://www.mdpi.com/2077-1444/12/7/551/pdf",
+      "page_count": 16,
+      "size_bytes": 2321389,
+      "sha256": "42bff698268175c1c0e389f241befeb551aac69c4a775f4b9a9b3942c2e21ea9"
+    },
+    {
+      "paper_id": "religions-2021-764",
+      "title": "Reconstructing Pure Land Buddhist Architecture in Ancient East Asia",
+      "title_ko": "고대 동아시아 정토 불교 건축의 재구성",
+      "authors": [
+        "Young-Jae Kim"
+      ],
+      "year": 2021,
+      "citation": "Religions 2021, 12(9), 764",
+      "doi": "10.3390/rel12090764",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://www.mdpi.com/2077-1444/12/9/764/pdf",
+      "page_count": 25,
+      "size_bytes": 14286241,
+      "sha256": "69d7c6c624eb88fb47568f2c435afc44a346774fb28c06fd1dac61b2959a8402"
+    },
+    {
+      "paper_id": "buildings-2022-3",
+      "title": "Architectural Significance of the Seokguram Buddhist Grotto in Gyeongju (Korea)",
+      "title_ko": "경주 석굴암의 건축적 의미",
+      "authors": [
+        "Francisco Salguero-Andújar",
+        "Fulgencio Prat-Hurtado",
+        "Inmaculada Rodriguez-Cunill",
+        "Joseph Cabeza-Lainez"
+      ],
+      "year": 2022,
+      "citation": "Buildings 2022, 12(1), 3",
+      "doi": "10.3390/buildings12010003",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://www.mdpi.com/2075-5309/12/1/3/pdf",
+      "page_count": 23,
+      "size_bytes": 68982360,
+      "sha256": "419ade45d651d7253d0d497b9b5ab667186cb1ebac1655ddcba8ed74a84080e6"
+    },
+    {
+      "paper_id": "religions-2022-554",
+      "title": "A Golden Treasure from Korea: The Gilt-Bronze Bodhisattva Statue of Silla",
+      "title_ko": "한국의 금빛 보물: 신라 금동보살상",
+      "authors": [
+        "Young-ae Lim"
+      ],
+      "year": 2022,
+      "citation": "Religions 2022, 13(6), 554",
+      "doi": "10.3390/rel13060554",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://www.mdpi.com/2077-1444/13/6/554/pdf",
+      "page_count": 18,
+      "size_bytes": 8818894,
+      "sha256": "eb6e217dc21a5fd29e4bf466494f7f838412d7aac3f3b394f0f8dc15a512b198"
+    },
+    {
+      "paper_id": "heritage-science-2023-159",
+      "title": "A study on ancient casting method via microstructures of impurities and copper found in bronze excavated from the Unified Silla Period (7th to 10th centuries)",
+      "title_ko": "통일신라(7–10세기) 출토 청동의 불순물과 구리 미세조직으로 본 옛 주조법",
+      "authors": [
+        "Jungeun Choi"
+      ],
+      "year": 2023,
+      "citation": "Heritage Science 2023, 11, 159",
+      "doi": "10.1186/s40494-023-00996-3",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://link.springer.com/content/pdf/10.1186/s40494-023-00996-3.pdf",
+      "page_count": 12,
+      "size_bytes": 3256570,
+      "sha256": "982c293cb82dfdad46b902f1c27969b386511402a1f04cf36772eb1a867966f3"
+    },
+    {
+      "paper_id": "religions-2023-340",
+      "title": "Forgotten Traces of the Buddhist Incantation Spell Practice from Early Korea: Amulet Sheets of the Incantation of Wish-Fulfillment (Mahāpratisarā) from Silla",
+      "title_ko": "잊힌 고대 한국 불교 주문 신앙의 흔적: 신라의 수구다라니 부적",
+      "authors": [
+        "Joung Ho Han",
+        "Youn-mi Kim"
+      ],
+      "year": 2023,
+      "citation": "Religions 2023, 14(3), 340",
+      "doi": "10.3390/rel14030340",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://www.mdpi.com/2077-1444/14/3/340/pdf",
+      "page_count": 33,
+      "size_bytes": 20109600,
+      "sha256": "71ebe6231b1e1e2eabf8cc4fdc8b8cb4c02c34275ec43d4572f781e04477d1fc"
+    },
+    {
+      "paper_id": "religions-2023-841",
+      "title": "The Seondeok–Jigwi Encounter: A Folkloric and Historical Artifact of the Silla Kingdom’s Religious and Social Landscape",
+      "title_ko": "선덕과 지귀의 만남: 신라의 종교와 사회를 담은 설화이자 역사 자료",
+      "authors": [
+        "Hayoung Wong"
+      ],
+      "year": 2023,
+      "citation": "Religions 2023, 14(7), 841",
+      "doi": "10.3390/rel14070841",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://www.mdpi.com/2077-1444/14/7/841/pdf",
+      "page_count": 37,
+      "size_bytes": 1180869,
+      "sha256": "61506f9a052495698724e6229b5e2006d60c61539c3a33329f60b5771b1a2560"
+    },
+    {
+      "paper_id": "religions-2024-1173",
+      "title": "Environment as Palimpsest: Layers of Buddhist Imagery on Kyŏngju Namsan during the Unified Silla (668–935 CE) Period",
+      "title_ko": "겹쳐 쓴 글로서의 환경: 통일신라(668–935년) 시기 경주 남산에 쌓인 불교 조형",
+      "authors": [
+        "Elizabeth Lee"
+      ],
+      "year": 2024,
+      "citation": "Religions 2024, 15(10), 1173",
+      "doi": "10.3390/rel15101173",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://www.mdpi.com/2077-1444/15/10/1173/pdf",
+      "page_count": 30,
+      "size_bytes": 15054510,
+      "sha256": "cdf485c52373f946eee14c369f00ffa0e30fe2d43cd2229b2156f78418d2e1d0"
+    },
+    {
+      "paper_id": "buildings-2025-4546",
+      "title": "Deconstructing Seokguram Grotto: Revisiting the Schematic Design",
+      "title_ko": "석굴암 다시 뜯어보기: 기본 설계의 재검토",
+      "authors": [
+        "Chaeshin Yoon",
+        "Yongchan Kwon"
+      ],
+      "year": 2025,
+      "citation": "Buildings 2025, 15(24), 4546",
+      "doi": "10.3390/buildings15244546",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://www.mdpi.com/2075-5309/15/24/4546/pdf",
+      "page_count": 31,
+      "size_bytes": 14700019,
+      "sha256": "cf8c9ca662c9f2b502bfb811b5b083d3684a06bfea47f70ed6ccb3d3b3931497"
+    },
+    {
+      "paper_id": "isprs-annals-2025-147",
+      "title": "Surface Estimation of an Ancient City Using Spatial Interpolation: The Case of the Capital of Silla, an Ancient State in Korea",
+      "title_ko": "공간 보간으로 어림한 옛 도시의 지표면: 신라 왕경의 경우",
+      "authors": [
+        "Dongseok Kang",
+        "Jongyun Won"
+      ],
+      "year": 2025,
+      "citation": "ISPRS Ann. Photogramm. Remote Sens. Spatial Inf. Sci. 2025, X-M-2-2025, 147–155",
+      "doi": "10.5194/isprs-annals-X-M-2-2025-147-2025",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://isprs-annals.copernicus.org/articles/X-M-2-2025/147/2025/isprs-annals-X-M-2-2025-147-2025.pdf",
+      "page_count": 9,
+      "size_bytes": 3162368,
+      "sha256": "08b7668b228c8228b4005aec4db7caa576f179c25ae933c783b070409851aafe"
+    },
+    {
+      "paper_id": "isprs-archives-2025-735",
+      "title": "Acoustic Analysis of the Sacred Bell of King Seongdeok and the Utilization of Digital Sound Sources",
+      "title_ko": "성덕대왕신종의 음향 분석과 디지털 음원의 활용",
+      "authors": [
+        "Yeon Mi Kim",
+        "Sungeun Lee"
+      ],
+      "year": 2025,
+      "citation": "Int. Arch. Photogramm. Remote Sens. Spatial Inf. Sci. 2025, XLVIII-M-9-2025, 735–740",
+      "doi": "10.5194/isprs-archives-XLVIII-M-9-2025-735-2025",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://isprs-archives.copernicus.org/articles/XLVIII-M-9-2025/735/2025/isprs-archives-XLVIII-M-9-2025-735-2025.pdf",
+      "page_count": 6,
+      "size_bytes": 1875096,
+      "sha256": "aaebef66e5acaf995164772b6a34741d5d7f5610ccf33f306b85e87757f0fbc0"
+    },
+    {
+      "paper_id": "srah-2025-17",
+      "title": "The Sacred Sound of the Steppes: A Case Study on the Significance of the Sound Produced by Golden Shamanic Headdresses",
+      "title_ko": "초원의 신성한 소리: 샤먼의 금관이 내는 소리의 의미에 대한 사례 연구",
+      "authors": [
+        "Unnur Bjarnadóttir"
+      ],
+      "year": 2025,
+      "citation": "Silk Roads Archaeology and Heritage 2025, 2(1), 1–17",
+      "doi": "10.5334/srah.17",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://silkroadsarchaeoheritage.org/articles/17/files/680f7185cc52c.pdf",
+      "page_count": 17,
+      "size_bytes": 2365889,
+      "sha256": "a549695baf6a2ef5c13634bcc4e7de3b2fa7178c75b24701d69019a4da52b234"
+    },
+    {
+      "paper_id": "applied-microscopy-2026-26",
+      "title": "Microstructural characteristics of fifth-century Silla gilded artifacts from Hwangnam-dong Tomb No. 120-2 in Gyeongju, Korea",
+      "title_ko": "경주 황남동 120-2호분에서 나온 5세기 신라 금동 유물의 미세조직",
+      "authors": [
+        "Seonggon Kim",
+        "Euna Kim",
+        "Gyuho Kim"
+      ],
+      "year": 2026,
+      "citation": "Applied Microscopy 2026, 56, 26",
+      "doi": "10.1186/s42649-026-00146-6",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://link.springer.com/content/pdf/10.1186/s42649-026-00146-6.pdf",
+      "page_count": 9,
+      "size_bytes": 2121736,
+      "sha256": "d1db24730ac8868f225d3176f489a7e1966d9b935f6ca7a2707bc9e8d22fe1a2"
+    },
+    {
+      "paper_id": "religions-2026-835",
+      "title": "From Daoist to Pure Land Paradises: Pond Gardens in Silla and Heian Palaces",
+      "title_ko": "도교의 낙원에서 정토의 낙원으로: 신라와 헤이안 궁궐의 못 정원",
+      "authors": [
+        "Jeongsoo Shin"
+      ],
+      "year": 2026,
+      "citation": "Religions 2026, 17(7), 835",
+      "doi": "10.3390/rel17070835",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://www.mdpi.com/2077-1444/17/7/835/pdf",
+      "page_count": 21,
+      "size_bytes": 40309416,
+      "sha256": "60108d3592727085e282e5d2bb57fda3b211eba152226736f7071ba7c07cbe32"
+    },
+    {
+      "paper_id": "religions-2027-20",
+      "title": "Ornament, Power, and Mortuary Ritual in Silla: The Case of Jjoksaem Tomb No. 44",
+      "title_ko": "신라의 장신구, 권력, 장례 의례: 쪽샘 44호분의 경우",
+      "authors": [
+        "Yingxue Wang",
+        "Intae Jeong"
+      ],
+      "year": 2027,
+      "citation": "Religions 2027, 18(1), 20",
+      "doi": "10.3390/rel0004072559",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "language": "en",
+      "pdf_url": "https://www.mdpi.com/2077-1444/18/1/20/pdf",
+      "page_count": 43,
+      "size_bytes": 12377174,
+      "sha256": "d17cff54f59ac12b866b31845885e9bd925be68d7d68eda6c870fbf5e36c70e9"
+    }
+  ]
+}

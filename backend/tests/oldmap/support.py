@@ -237,6 +237,13 @@ def write_catalog(data_dir: Path) -> None:
             spatial_resolution=None,
             data_status="simulated",
             sensitive_level="public",
+            spatial_extent="시험용 범위",
+            processing_crs=None,
+            processing="시험용 처리 과정",
+            position_error=None,
+            in_analysis=True,
+            purpose="시험용 쓰임",
+            exclusion_reason=None,
             notes=None,
         )
         for dataset_id in SOURCE_IDS

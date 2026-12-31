@@ -5,18 +5,13 @@
 """
 
 from collections.abc import Mapping
-from typing import Any, Final
+from typing import Any
 
 import geopandas as gpd
 import shapely
 
+from chigis import region
 from chigis.catalog.quality import QualityCheck, check_count_change, make_check, skipped
-
-# 바다를 포함한 경주시 경계의 면적. 2026-12-18 자료는 1,400.31㎢다.
-AREA_RANGE_KM2: Final = (1_350.0, 1_450.0)
-# 2026-12-18 자료는 1,039건이다.
-MIN_WATERWAYS: Final = 1_000
-REQUIRED_WATERWAY_NAMES: Final = ("형산강", "남천", "북천")
 
 
 def area_km2(boundary: gpd.GeoDataFrame) -> float:
@@ -53,8 +48,10 @@ def _check_geometry(boundary: gpd.GeoDataFrame) -> QualityCheck:
 
 def _check_area(boundary: gpd.GeoDataFrame) -> QualityCheck:
     value = round(area_km2(boundary), 2)
-    low, high = AREA_RANGE_KM2
-    expected = f"{low:,.0f}–{high:,.0f}㎢(바다 포함)"
+    profile = region.current()
+    low, high = profile.checks.area_km2
+    sea = "(바다 포함)" if profile.osm.boundary_includes_sea else ""
+    expected = f"{low:,.0f}–{high:,.0f}㎢{sea}"
     if low <= value <= high:
         return make_check(
             "boundary_area", "pass", value, expected, f"경계 면적은 {value:,.2f}㎢입니다."
@@ -103,8 +100,9 @@ def _check_heritage(boundary: gpd.GeoDataFrame, heritage: gpd.GeoDataFrame | Non
 
 def _check_waterway_count(waterways: gpd.GeoDataFrame) -> QualityCheck:
     count = len(waterways)
-    expected = f"{MIN_WATERWAYS:,}건 이상"
-    if count >= MIN_WATERWAYS:
+    minimum = region.current().checks.min_waterways
+    expected = f"{minimum:,}건 이상"
+    if count >= minimum:
         return make_check("waterway_count", "pass", count, expected, f"하천 선 {count:,}건입니다.")
     return make_check(
         "waterway_count",
@@ -116,21 +114,24 @@ def _check_waterway_count(waterways: gpd.GeoDataFrame) -> QualityCheck:
 
 
 def _check_names(waterways: gpd.GeoDataFrame) -> QualityCheck:
+    required = region.current().checks.waterway_names
+    if not required:
+        return skipped("waterway_names", "꼭 있어야 하는 하천 이름이 정해져 있지 않습니다")
     names = set(waterways["name"].dropna())
-    expected = "·".join(REQUIRED_WATERWAY_NAMES)
-    missing = [name for name in REQUIRED_WATERWAY_NAMES if name not in names]
+    expected = "·".join(required)
+    missing = [name for name in required if name not in names]
     if not missing:
         return make_check(
             "waterway_names",
             "pass",
-            [*REQUIRED_WATERWAY_NAMES],
+            [*required],
             expected,
-            f"{expected}이 있습니다.",
+            f"{region.with_josa(expected, '이/가')} 있습니다.",
         )
     return make_check(
         "waterway_names",
         "fail",
-        sorted(names & set(REQUIRED_WATERWAY_NAMES)),
+        sorted(names & set(required)),
         expected,
         f"주요 하천이 없습니다: {', '.join(missing)}",
         missing,

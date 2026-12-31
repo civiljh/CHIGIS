@@ -9,7 +9,9 @@ from chigis.catalog.models import CatalogFile, DatasetRecord
 from chigis.catalog.store import CatalogError, catalog_path, load_catalog, raw_dir
 from chigis.config import REPO_ROOT
 from chigis.histmap import texts as history_texts
+from chigis.i18n.phrasebook import phrasebook
 from chigis.ingest import osm_overpass, osm_snapshot, raster_datasets
+from tests.i18n.support import assert_english
 
 FIELDS = [
     "dataset_id",
@@ -26,6 +28,13 @@ FIELDS = [
     "spatial_resolution",
     "data_status",
     "sensitive_level",
+    "spatial_extent",
+    "processing_crs",
+    "processing",
+    "position_error",
+    "in_analysis",
+    "purpose",
+    "exclusion_reason",
     "notes",
 ]
 NULLABLE = [
@@ -36,6 +45,9 @@ NULLABLE = [
     "crs",
     "geometry_type",
     "spatial_resolution",
+    "processing_crs",
+    "position_error",
+    "exclusion_reason",
     "notes",
 ]
 
@@ -56,6 +68,13 @@ def record(**changes: Any) -> dict[str, Any]:
         "spatial_resolution": None,
         "data_status": "simulated",
         "sensitive_level": "public",
+        "spatial_extent": "시험용 범위",
+        "processing_crs": "EPSG:5179",
+        "processing": "시험용 처리 과정",
+        "position_error": None,
+        "in_analysis": True,
+        "purpose": "시험용 쓰임",
+        "exclusion_reason": None,
         "notes": None,
     }
     return base | changes
@@ -84,7 +103,18 @@ def test_unknown_values_are_written_as_null(field: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "field", ["dataset_id", "title", "source_org", "license_status", "record_unit"]
+    "field",
+    [
+        "dataset_id",
+        "title",
+        "source_org",
+        "license_status",
+        "record_unit",
+        "spatial_extent",
+        "processing",
+        "in_analysis",
+        "purpose",
+    ],
 )
 def test_required_fields_reject_null(field: str) -> None:
     with pytest.raises(ValidationError):
@@ -108,6 +138,10 @@ def test_required_fields_reject_null(field: str) -> None:
         {"source_url": "ftp://example.invalid/x"},
         {"source_url": "example.invalid/x"},
         {"extra_field": 1},
+        {"spatial_extent": ""},
+        {"processing": ""},
+        {"purpose": ""},
+        {"in_analysis": "maybe"},
     ],
 )
 def test_invalid_values_are_rejected(changes: dict[str, Any]) -> None:
@@ -118,6 +152,21 @@ def test_invalid_values_are_rejected(changes: dict[str, Any]) -> None:
 @pytest.mark.parametrize("status", ["real", "simulated", "experimental", "unknown"])
 def test_every_data_status_is_accepted(status: str) -> None:
     assert DatasetRecord.model_validate(record(data_status=status)).data_status == status
+
+
+def test_an_unused_dataset_needs_a_reason() -> None:
+    unused = DatasetRecord.model_validate(record(in_analysis=False, exclusion_reason="시험용 까닭"))
+    assert unused.exclusion_reason == "시험용 까닭"
+
+    for reason in (None, "", "  "):
+        with pytest.raises(ValidationError, match="까닭을 적어야 합니다"):
+            DatasetRecord.model_validate(record(in_analysis=False, exclusion_reason=reason))
+
+
+@pytest.mark.parametrize("reason", ["시험용 까닭", ""])
+def test_a_used_dataset_has_no_reason(reason: str) -> None:
+    with pytest.raises(ValidationError, match="null이어야 합니다"):
+        DatasetRecord.model_validate(record(in_analysis=True, exclusion_reason=reason))
 
 
 def test_catalog_file_rejects_duplicate_ids_and_unknown_versions() -> None:
@@ -220,6 +269,35 @@ def test_the_open_datasets_record_their_licence_and_origin_crs() -> None:
     notes = records["osm_gyeongju"].notes or ""
     assert "manifest" in notes
     assert "data/snapshots/osm_gyeongju/README.md" in notes
+
+
+# 영어 응답에서 옮기는 칸(`chigis.i18n.rules`의 datasets 규칙)
+TRANSLATED = (
+    "title",
+    "source_org",
+    "license",
+    "attribution",
+    "record_unit",
+    "notes",
+    "spatial_resolution",
+    "valid_time",
+    "crs",
+    "spatial_extent",
+    "processing_crs",
+    "processing",
+    "position_error",
+    "purpose",
+    "exclusion_reason",
+)
+
+
+@pytest.mark.parametrize("field", TRANSLATED)
+def test_every_committed_value_has_english(field: str) -> None:
+    for entry in committed():
+        value = entry.model_dump()[field]
+        for text in value if isinstance(value, list) else [value]:
+            if text is not None:
+                assert_english(text, phrasebook().translate(text))
 
 
 def test_the_attribution_texts_are_the_ones_in_the_data_catalog_document() -> None:

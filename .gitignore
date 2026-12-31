@@ -12,6 +12,12 @@ data/graph/
 data/oldmap/
 data/embedding/
 data/address/
+data/timeline/
+data/terrain/
+data/literature/
+data/laws/
+data/runs/
+data/workflow/
 data/updates/
 data/catalog/status.json
 

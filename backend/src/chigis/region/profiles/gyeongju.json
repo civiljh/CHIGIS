@@ -1,0 +1,44 @@
+{
+  "names": {
+    "ko": "경주시",
+    "short_ko": "경주",
+    "en": "Gyeongju",
+    "province_ko": "경상북도"
+  },
+  "khs": {
+    "region_code": "ADD1471300",
+    "province_code": "37",
+    "museum_name": "국립경주박물관",
+    "coordinate_remark": "국립경주박물관 한 지점에 겹침, 서울 좌표 포함"
+  },
+  "osm": {
+    "boundary_relation_id": 7740688,
+    "boundary_includes_sea": true,
+    "waterway_bbox": { "west": 128.92, "south": 35.58, "east": 129.58, "north": 36.13 }
+  },
+  "tiles": {
+    "dem_latitudes": [35, 36],
+    "dem_longitudes": [128, 129],
+    "landcover_latitudes": [33, 36],
+    "landcover_longitudes": [126, 129],
+    "aef": [
+      "xgaj4dij8ckxeudoh-0000000000-0000008192.tiff",
+      "xw7zlq3jk83rqt229-0000000000-0000000000.tiff"
+    ]
+  },
+  "checks": {
+    "wide": { "lon": [128.0, 131.0], "lat": [34.0, 37.0] },
+    "bounds": { "lon": [128.9, 129.6], "lat": [35.6, 36.1] },
+    "area_km2": [1350.0, 1450.0],
+    "min_waterways": 1000,
+    "waterway_names": ["형산강", "남천", "북천"],
+    "elevation_point": {
+      "check_id": "cheomseongdae",
+      "name": "첨성대",
+      "lon": 129.21903,
+      "lat": 35.8347,
+      "range_m": [30.0, 60.0]
+    },
+    "basis": "2026-12-18 OpenStreetMap 자료: 경계 면적 1,400.31㎢, 하천 선 1,039건"
+  }
+}

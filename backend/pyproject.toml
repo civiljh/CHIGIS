@@ -59,6 +59,13 @@ vision = [
     "torch>=2.14.1",
     "torchvision>=0.29.1",
 ]
+# 문헌 검색(`chigis.literature`, ADR-0018)만 쓴다. 질문과 글을 벡터로 바꾸는 모델을 돌리고 PDF를
+# 읽는다. 서버와 `chigis build`는 이 묶음 없이 동작한다(모델이 없으면 낱말로 찾는다).
+literature = [
+    "onnxruntime>=1.32.0",
+    "tokenizers>=0.23.3",
+    "pypdfium2>=5.15.2",
+]
 dev = [
     {include-group = "models"},
     "mypy>=2.4.1",
@@ -92,8 +99,9 @@ warn_required_dynamic_aliases = true
 
 # 타입 정보(py.typed 또는 별도 stubs 패키지)가 없는 라이브러리. 전역 설정은 완화하지 않고
 # 이 모듈들만 예외로 둔다. numpy, pyproj, httpx는 자체 타입이 있고 pandas와 shapely는
-# 개발 의존성의 pandas-stubs, types-shapely가 맡는다. torch, torchvision, timm, psycopg는 선택
-# 묶음이라, 설치하지 않은 환경에서도 검사가 통과하도록 넣었다.
+# 개발 의존성의 pandas-stubs, types-shapely가 맡는다. torch, torchvision, timm, psycopg,
+# onnxruntime, tokenizers, pypdfium2는 선택 묶음이라, 설치하지 않은 환경에서도 검사가 통과하도록
+# 넣었다.
 [[tool.mypy.overrides]]
 module = [
     "geopandas",
@@ -118,6 +126,12 @@ module = [
     "timm.*",
     "psycopg",
     "psycopg.*",
+    "onnxruntime",
+    "onnxruntime.*",
+    "tokenizers",
+    "tokenizers.*",
+    "pypdfium2",
+    "pypdfium2.*",
 ]
 ignore_missing_imports = true
 

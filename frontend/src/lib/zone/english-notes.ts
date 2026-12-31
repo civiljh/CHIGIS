@@ -3,4 +3,5 @@ export const ENGLISH_NOTES = {
   names: "English names are unofficial.",
   laws: "Unofficial English titles. The linked text is in Korean.",
   original: "Original text in Korean",
+  terms: "The English terms are unofficial.",
 } as const;

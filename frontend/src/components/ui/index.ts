@@ -11,6 +11,7 @@ export { LevelBar } from "./level-bar";
 export type { LevelBarProps } from "./level-bar";
 export { LevelSwatch } from "./level-swatch";
 export type { LevelSwatchProps } from "./level-swatch";
+export { LimitedEvidenceTag } from "./limited-evidence-tag";
 export { Notice } from "./notice";
 export type { NoticeProps } from "./notice";
 export { ScoreBar } from "./score-bar";

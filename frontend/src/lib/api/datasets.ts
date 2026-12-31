@@ -32,6 +32,16 @@ export interface Dataset {
   spatial_resolution: string | null;
   data_status: DataStatus;
   sensitive_level: "public" | "restricted";
+  spatial_extent: string;
+  /** 계산하거나 그릴 때의 좌표계. 좌표를 쓰지 않는 자료는 `null` */
+  processing_crs: string | null;
+  processing: string;
+  position_error: string | null;
+  /** 위험도·신뢰도·불확실성 계산에 쓰는 자료인지. 지금 자료 목록의 값이며 분석 정보의 출처와는 따로다. */
+  in_analysis: boolean;
+  purpose: string;
+  /** `in_analysis`가 `false`일 때만 있다 */
+  exclusion_reason: string | null;
   notes: string | null;
   fetched: boolean;
   retrieved_at: string | null;
@@ -80,6 +90,13 @@ const dataset = object({
   spatial_resolution: nullable(text),
   data_status: oneOf("real", "simulated", "experimental", "unknown"),
   sensitive_level: oneOf("public", "restricted"),
+  spatial_extent: filled,
+  processing_crs: nullable(text),
+  processing: filled,
+  position_error: nullable(text),
+  in_analysis: flag,
+  purpose: filled,
+  exclusion_reason: nullable(filled),
   notes: nullable(text),
   fetched: flag,
   retrieved_at: nullable(dateText),
@@ -95,6 +112,10 @@ const checkDataset: Check<Dataset> = (value, path) => {
   // 받은 자료에는 받은 시각·건수·검사가 모두 있고, 받지 않은 자료에는 모두 없다.
   for (const key of ["retrieved_at", "record_count", "quality"] as const) {
     if (item.fetched !== (item[key] !== null)) fail(path ? `${path}.${key}` : key);
+  }
+  // 계산에 쓰는 자료에는 쓰지 않은 까닭이 없고, 쓰지 않는 자료에는 있다.
+  if (item.in_analysis !== (item.exclusion_reason === null)) {
+    fail(path ? `${path}.exclusion_reason` : "exclusion_reason");
   }
   return value as Dataset;
 };

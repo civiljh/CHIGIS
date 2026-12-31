@@ -7,12 +7,26 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from chigis.config import Settings
 from tests.api.support import client_for
+from tests.support import make_app
 
 URL = "/api/v1/features"
-NAMES = ("georef", "graph", "oldmap", "embedding")
+# 결과 파일로 상태를 정하는 기능. workflow는 설정으로 정한다.
+RESULTS = (
+    "georef",
+    "graph",
+    "oldmap",
+    "embedding",
+    "timeline",
+    "terrain",
+    "literature",
+    "laws",
+    "runs",
+)
+NAMES = (*RESULTS, "workflow")
 ALL_MISSING = dict.fromkeys(NAMES, "missing")
-ALL_AVAILABLE = dict.fromkeys(NAMES, "available")
+ALL_AVAILABLE = {**dict.fromkeys(RESULTS, "available"), "workflow": "missing"}
 SAMPLES = Path(__file__).parent / "extension_samples"
 
 
@@ -51,17 +65,17 @@ def test_one_answer_can_hold_all_three_states(tmp_path: Path) -> None:
     write(data_dir, "embedding", "{")
 
     assert statuses(client_for(data_dir)) == {
+        **ALL_MISSING,
         "georef": "available",
-        "graph": "missing",
-        "oldmap": "missing",
         "embedding": "broken",
     }
 
 
 def test_made_results_are_available_without_analysis_results(tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
-    for name in ("georef", "graph", "embedding"):
-        write(data_dir, name, sample(name))
+    for name in RESULTS:
+        if name != "oldmap":
+            write(data_dir, name, sample(name))
     client = client_for(data_dir)
 
     without_oldmap = statuses(client)
@@ -73,10 +87,10 @@ def test_made_results_are_available_without_analysis_results(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize("how", ["cut", "unknown-field"])
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", RESULTS)
 def test_a_broken_file_changes_only_its_own_state(name: str, how: str, tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
-    for each in NAMES:
+    for each in RESULTS:
         write(data_dir, each, sample(each))
     whole = sample(name)
     if how == "cut":
@@ -87,7 +101,7 @@ def test_a_broken_file_changes_only_its_own_state(name: str, how: str, tmp_path:
     assert statuses(client_for(data_dir)) == {**ALL_AVAILABLE, name: "broken"}
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", RESULTS)
 def test_a_file_that_cannot_be_read_is_logged_once_and_its_path_is_nowhere(
     name: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -107,7 +121,7 @@ def test_a_file_that_cannot_be_read_is_logged_once_and_its_path_is_nowhere(
     assert str(data_dir) not in caplog.text
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", RESULTS)
 def test_the_next_request_sees_a_file_made_broken_or_removed(name: str, tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
     client = client_for(data_dir)
@@ -131,6 +145,45 @@ def test_the_georef_tiles_are_left_to_their_own_address(tmp_path: Path) -> None:
 
     assert statuses(client)["georef"] == "available"
     assert client.get("/tiles/georef.pmtiles").status_code == 503
+
+
+@pytest.mark.parametrize("name", ["timeline", "terrain"])
+def test_other_tiles_are_left_to_their_own_address_too(name: str, tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    write(data_dir, name, sample(name))
+    client = client_for(data_dir)
+
+    assert statuses(client)[name] == "available"
+    assert client.get(f"/tiles/{name}.pmtiles").status_code == 503
+
+
+@pytest.mark.parametrize("there", ["nothing", "not-a-database", "folder"])
+def test_workflow_is_available_when_a_database_file_is_named(
+    there: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """파일은 열어 보지 않는다. 그 자리에 무엇이 있든, 없든 같다."""
+    database = tmp_path / "records" / "workflow.sqlite3"
+    if there != "nothing":
+        database.parent.mkdir()
+        if there == "folder":
+            database.mkdir()
+        else:
+            database.write_bytes(b"not a database")
+    data_dir = tmp_path / "data"
+    settings = Settings(
+        _env_file=None,
+        data_dir=data_dir,
+        frontend_dir=data_dir / "no-frontend",
+        workflow_db=database,
+    )
+    client = TestClient(make_app(settings), raise_server_exceptions=False)
+
+    with caplog.at_level(logging.INFO):
+        response = client.get(URL)
+
+    assert response.json() == {**ALL_MISSING, "workflow": "available"}
+    assert str(tmp_path) not in response.text + caplog.text
+    assert database.parent.exists() == (there != "nothing")
 
 
 def test_openapi_describes_the_answer_without_an_error_state(tmp_path: Path) -> None:

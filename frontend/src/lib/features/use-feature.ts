@@ -36,12 +36,22 @@ function loadOnce(language: Language): void {
   );
 }
 
-export function useFeature(name: FeatureName): FeatureState {
+function useLoadFeatures(): void {
   const language = useLanguage();
   useEffect(() => {
     loadOnce(language);
   }, [language]);
+}
+
+export function useFeature(name: FeatureName): FeatureState {
+  useLoadFeatures();
   return useStore((state) => state.features?.[name] ?? "unknown");
+}
+
+/** 기능 상태 전부. 아직 모르거나 받지 못하면 null이다. 여러 기능을 함께 보는 화면 목록이 쓴다. */
+export function useFeatures(): Features | null {
+  useLoadFeatures();
+  return useStore((state) => state.features);
 }
 
 /** 그 기능으로 가는 링크를 보일지. 깨진 결과는 그 화면이 이유를 말하므로 보인다. */

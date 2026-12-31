@@ -31,7 +31,7 @@
 ## 3. 디렉터리
 
 ```text
-backend/            Python 패키지 chigis (address, api, catalog, compare, embedding, geo, georef, graph, histmap, i18n, ingest, mapdata, oldmap, risk, store, zone, cli)
+backend/            Python 패키지 chigis (address, alternatives, api, catalog, compare, embedding, geo, georef, graph, histmap, i18n, ingest, laws, literature, mapdata, oldmap, ops, region, risk, store, terrain, timeline, workflow, zone, cli)
 frontend/           Next.js 앱 (src/app, src/components, src/lib)
 data/catalog/       데이터셋 메타데이터                         커밋함
 data/snapshots/     경계·하천, 주소·건물 위치·도로 스냅샷       커밋함
@@ -43,6 +43,12 @@ data/graph/         유산 관계 그래프(선택)                      커밋�
 data/georef/        옛 지도 자동 위치 맞춤 시험판(선택)         커밋하지 않음
 data/oldmap/        옛 지도에서 읽은 땅 쓰임(선택)              커밋하지 않음
 data/embedding/     위성 임베딩 비교 결과(선택)                 커밋하지 않음
+data/timeline/      연도별 변화 결과(선택)                      커밋하지 않음
+data/terrain/       3D 지형 결과와 타일(선택)                   커밋하지 않음
+data/literature/    문헌 검색 결과(선택)                        커밋하지 않음
+data/laws/          법령·고시 확인 결과(선택)                   커밋하지 않음
+data/runs/          분석 기록(선택)                             커밋하지 않음
+data/workflow/      검토 업무 기록(선택)                        커밋하지 않음
 data/updates/       자료 변경 확인이 새로 받은 파일과 결과     커밋하지 않음
 docs/               설계·데이터·모델·한계·시연 문서
 ```
@@ -93,9 +99,25 @@ docs/               설계·데이터·모델·한계·시연 문서
 
 주소 찾기(`data/address/`)는 `python -m chigis.address`가 스냅샷 세 개로 만든다. 위치를 정하는 데만 쓰고 분석의 입력이 아니어서 분석 ID와 manifest에 들어가지 않는다. 서버는 처음 찾을 때 표를 메모리에 올리고(약 0.6초), 파일이 바뀌면 다시 읽는다. 찾는 글자는 서버 안에서만 쓰며 로그에서 가린다([ADR-0013](DECISIONS/0013-address-search.md)).
 
+### 도시 프로필
+
+자료를 받고 확인하고 분석할 때 쓰는 값 가운데 경주시에만 맞는 것은 `backend/src/chigis/region/profiles/gyeongju.json` 한 파일에 있다([ADR-0018](DECISIONS/0018-remaining-follow-up-features.md) 결정 3). 화면의 지도 범위, 옛 지도, 문헌 이름표처럼 경주시의 자료에 딸린 것은 저마다의 자리에 있다.
+
+| 묶음 | 내용 |
+|---|---|
+| `names` | 문장에 넣는 이름과 소속 시·도 |
+| `khs` | 국가유산청의 시·군·구 코드와 시·도 코드, 옮겨 둔 유물로 보는 박물관 이름 |
+| `osm` | 행정경계의 번호, 하천을 요청하는 범위 |
+| `tiles` | 표고, 토지피복, 위성 임베딩에서 받을 타일 |
+| `checks` | 받은 자료를 확인하는 기준: 경위도 범위, 면적, 하천 수와 이름, 표고를 견줄 지점 |
+
+- 읽을 때 형식을 확인하고, 모르는 칸이나 앞뒤가 맞지 않는 범위가 있으면 멈춘다. 값은 분석 ID의 계산에 넣지 않는다. 넣으면 이미 공개한 ID가 바뀐다.
+- 코드는 쓰는 때마다 `region.current()`로 읽는다. 문장에 이름을 넣을 때는 `region.particle()`로 받침에 맞는 조사를 고른다.
+- `CHIGIS_REGION`(기본 `gyeongju`)으로 고른다. `.env`는 읽지 않고 환경변수만 읽는다. 모르는 이름이면 서버와 `chigis build`는 이전 결과를 건드리기 전에 멈춘다. 지금은 경주시의 프로필만 있다.
+
 ### 후속 기능의 결과
 
-기획서 3.3의 기능은 저마다 명령 하나가 결과 파일 하나를 만들고 서버는 읽기만 한다([ADR-0008](DECISIONS/0008-follow-up-features.md)). 위험도·신뢰도·불확실성에는 쓰지 않으며, 결과가 없으면 그 기능의 화면만 나오지 않는다.
+아래 표의 기능은 저마다 명령 하나가 결과 파일 하나를 만들고 서버는 읽기만 한다([ADR-0008](DECISIONS/0008-follow-up-features.md)). 요청할 때 계산하거나 기록하는 세 가지 예외(개발 대안, 문헌 검색의 질문, 업무 흐름)는 [ADR-0018](DECISIONS/0018-remaining-follow-up-features.md)에 있다. 위험도·신뢰도·불확실성에는 쓰지 않으며, 결과가 없으면 그 기능의 화면만 나오지 않는다.
 
 | 명령 | 만드는 것 | 내용 |
 |---|---|---|
@@ -105,6 +127,7 @@ docs/               설계·데이터·모델·한계·시연 문서
 | `python -m chigis.embedding` | `data/embedding/embedding.json`, [위성 임베딩 비교](EMBEDDING_COMPARISON.md) | 사전학습 위성 임베딩의 전이학습을 지금 방식과 비교([ADR-0011](DECISIONS/0011-satellite-embedding-comparison.md)) |
 
 - 결과 파일을 읽는 코드는 하나(`chigis/results.py`)를 함께 쓴다. 파일이 없으면 `available: false`, 있는데 형식이 다르면 503이다.
+- 타일이 함께 있는 결과(`timeline`, `terrain`)는 `chigis/results_tiles.py`를 함께 쓴다. 문서에 적은 크기·SHA-256과 타일 파일이 다르면 타일을 내주지 않는다.
 - 명령은 임시 파일에 다 쓴 뒤 바꿔 넣는다. 도중에 멈추면 이전 결과가 남는다. 같은 입력으로 다시 만들면 계산한 값이 같다.
 
 ## 4. 좌표계
@@ -138,6 +161,9 @@ docs/               설계·데이터·모델·한계·시연 문서
 | `GET /api/v1/georef`, `GET /tiles/georef.pmtiles`, `POST /api/v1/georef/fit` | 자동 위치 맞춤의 결과와 타일, 고친 기준점으로 다시 계산(저장하지 않음) | GEOREF-001 |
 | `GET /api/v1/oldmap`, `GET /tiles/oldmap.pmtiles`, `GET /tiles/oldmap-symbols.pmtiles` | 옛 지도에서 읽은 땅 쓰임, 변화, 시험의 결과와 타일 두 개 | MAPAI-001 |
 | `GET /api/v1/embedding` | 위성 임베딩 비교 결과 | EMBED-001 |
+| `GET /api/v1/timeline`, `GET /tiles/timeline.pmtiles` | 연도별 변화의 결과와 타일 | SCAF-003A |
+| `GET /api/v1/terrain`, `GET /tiles/terrain.pmtiles` | 3D 지형의 결과와 타일 | SCAF-003A |
+| `GET /api/v1/literature`, `GET /api/v1/laws`, `GET /api/v1/runs` | 문헌 검색, 법령과 규제, 분석 기록의 결과 | SCAF-003A |
 
 오류 응답은 모든 경로에서 같은 형식이다. `message`는 한국어가 기본이고 요청이 영어를 먼저 원하면 영어다. 실패를 빈 성공 응답으로 돌려주지 않는다.
 

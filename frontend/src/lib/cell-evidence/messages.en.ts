@@ -27,6 +27,7 @@ export const evidenceEn: Shape<typeof evidenceKo> = {
 
   types: {
     listLabel: "Scores by heritage type",
+    overall: "Overall risk is the average of the four types' scores, weighted by the number of sites and then turned into a rank within Gyeongju.",
     show: "Show evidence",
     average: (names: string) => `This is the average of ${names} with equal weight, turned into a rank within Gyeongju.`,
     single: (name: string) => `Calculated from ${name} only and turned into a rank within Gyeongju.`,

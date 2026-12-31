@@ -17,11 +17,11 @@ from typing import Any, Final, NoReturn
 
 from shapely.geometry import LineString, MultiPolygon, Polygon
 
+from chigis import region
 from chigis.catalog.manifest import sha256_of
 from chigis.ingest.errors import InvalidDownloadError, SnapshotError
 from chigis.ingest.files import part_path
 from chigis.ingest.osm_model import (
-    BOUNDARY_RELATION_ID,
     OSM_ID,
     WATERWAY_KINDS,
     OsmBoundary,
@@ -137,8 +137,13 @@ def render_readme(data: OsmData) -> str:
     kinds = Counter(item.kind for item in data.waterways.items)
     by_kind = " · ".join(f"{kind} {kinds.get(kind, 0)}" for kind in WATERWAY_KINDS)
     boundary, waterways = data.boundary.stamp, data.waterways.stamp
+    profile = region.current()
+    city = profile.names.ko
+    boundary_text = f"{city} 행정경계(relation {profile.osm.boundary_relation_id})"
+    if profile.osm.boundary_includes_sea:
+        boundary_text += ", 바다를 포함한다"
     lines = [
-        "# OpenStreetMap 스냅샷 — 경주시 행정경계·하천 (`osm_gyeongju`)",
+        f"# OpenStreetMap 스냅샷 — {city} 행정경계·하천 (`osm_gyeongju`)",
         "",
         "이 폴더의 두 파일은 Overpass API에서 받은 OpenStreetMap 자료를 저장소에 보관한 것이다.",
         "`chigis fetch`는 기본으로 이 스냅샷을 쓰고, `--force`일 때만 서버에서 새로 받아 바꾼다.",
@@ -154,8 +159,8 @@ def render_readme(data: OsmData) -> str:
         "",
         "| 파일 | 내용 | 자료 시점 (`osm3s.timestamp_osm_base`) | 받은 시각 (UTC) |",
         "|---|---|---|---|",
-        f"| `{BOUNDARY_NAME}` | 경주시 행정경계(relation {BOUNDARY_RELATION_ID}), "
-        f"바다를 포함한다 | {boundary.osm_base_timestamp} | {_time_text(boundary.retrieved_at)} |",
+        f"| `{BOUNDARY_NAME}` | {boundary_text} "
+        f"| {boundary.osm_base_timestamp} | {_time_text(boundary.retrieved_at)} |",
         f"| `{WATERWAYS_NAME}` | 하천 선 {len(data.waterways.items)}건({by_kind}) "
         f"| {waterways.osm_base_timestamp} | {_time_text(waterways.retrieved_at)} |",
         "",
@@ -276,7 +281,8 @@ def _read_boundary(folder: Path) -> OsmBoundary:
     if len(features) != 1:
         _fail(name, f"경계가 1건이어야 하는데 {len(features)}건입니다")
     properties, geometry = features[0]["properties"], features[0]["geometry"]
-    if properties.get("osm_id") != BOUNDARY_RELATION_ID:
+    relation = region.current().osm.boundary_relation_id
+    if properties.get("osm_id") != relation:
         _fail(name, "경계의 osm_id가 다릅니다")
     title = properties.get("name")
     if title is not None and not isinstance(title, str):
@@ -296,7 +302,7 @@ def _read_boundary(folder: Path) -> OsmBoundary:
     boundary = MultiPolygon(polygons)
     if boundary.is_empty or not boundary.is_valid:
         _fail(name, "유효하지 않은 다각형입니다")
-    return OsmBoundary(BOUNDARY_RELATION_ID, title, boundary, stamp)
+    return OsmBoundary(relation, title, boundary, stamp)
 
 
 def _read_waterway(name: str, feature: dict[str, Any]) -> OsmWaterway:

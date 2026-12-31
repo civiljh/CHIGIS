@@ -1,0 +1,35 @@
+{
+  "names": {
+    "ko": "시험군",
+    "short_ko": "시험",
+    "en": "Siheom",
+    "province_ko": "가상도"
+  },
+  "khs": {
+    "region_code": "ADD0000000",
+    "province_code": "00",
+    "museum_name": null,
+    "coordinate_remark": null
+  },
+  "osm": {
+    "boundary_relation_id": 1,
+    "boundary_includes_sea": false,
+    "waterway_bbox": { "west": 125.0, "south": 33.0, "east": 125.5, "north": 33.5 }
+  },
+  "tiles": {
+    "dem_latitudes": [33],
+    "dem_longitudes": [125],
+    "landcover_latitudes": [33],
+    "landcover_longitudes": [123],
+    "aef": ["test-tile-a.tiff"]
+  },
+  "checks": {
+    "wide": { "lon": [124.0, 126.5], "lat": [32.0, 34.5] },
+    "bounds": { "lon": [125.0, 125.5], "lat": [33.0, 33.5] },
+    "area_km2": [100.0, 200.0],
+    "min_waterways": 3,
+    "waterway_names": [],
+    "elevation_point": null,
+    "basis": null
+  }
+}

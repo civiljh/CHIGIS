@@ -348,6 +348,24 @@ describe("좁은 화면(1024px 미만)", () => {
     expect(toggle("정보")).toHaveFocus();
   });
 
+  it("다른 화면 메뉴가 열려 있으면 Esc는 메뉴만 닫고, 다음 Esc가 뒤의 패널을 닫는다", async () => {
+    const user = userEvent.setup();
+    render(<AppShell />);
+    await user.click(toggle("정보"));
+    await user.click(toggle("다른 화면"));
+    expect(screen.getByRole("navigation", { name: "다른 화면" })).toBeVisible();
+
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("navigation", { name: "다른 화면" })).not.toBeInTheDocument();
+    expect(toggle("다른 화면")).toHaveFocus();
+    expect(panel("info")).toBeVisible();
+
+    await user.keyboard("{Escape}");
+
+    expect(panel("info")).not.toBeVisible();
+  });
+
   it("열린 패널이 없을 때 누른 Esc는 초점을 옮기지 않는다", async () => {
     const user = userEvent.setup();
     render(<AppShell />);
@@ -485,6 +503,7 @@ describe("개발 구역", () => {
 
     const toolbar = screen.getByRole("group", { name: "도구 막대" });
     expect(within(toolbar).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "다른 화면",
       "레이어",
       "개발 구역",
       "전체 보기",

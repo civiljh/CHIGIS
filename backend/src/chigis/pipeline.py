@@ -1,6 +1,7 @@
 """`chigis build`: 격자 피처 → 위험도·신뢰도·불확실성 → 공간 블록 검증 → 지도 자료 → manifest.
 
-- 시작할 때 필요한 원본 파일을 모두 확인한다. 없으면 아무것도 바꾸지 않고 멈춘다.
+- 시작할 때 도시 이름(`CHIGIS_REGION`)과 필요한 원본 파일을 모두 확인한다. 이름이 틀리거나
+  파일이 없으면 아무것도 바꾸지 않고 멈춘다.
 - 산출물을 바꾸기 전에 이전 manifest를 지우고, 모든 단계가 끝난 뒤에 새 manifest를 쓴다. 어느
   단계에서 실패하든 manifest가 없으므로 서버는 준비되지 않은 것으로 본다.
 - 단계는 `STAGES`에 순서대로 있다. 새 단계(지도 타일 등)는 manifest 앞에 넣고 만든 파일의 build
@@ -15,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Final
 
+from chigis import region
 from chigis.catalog.manifest import sha256_of
 from chigis.geo.build import EXCLUDED_FILE, FEATURES_FILE, METADATA_FILE, build_features
 from chigis.mapdata.build import build_map_data
@@ -147,6 +149,8 @@ def _run_stages(state: BuildState, stages: Sequence[Stage]) -> dict[str, Any]:
 
 def run_build(data_dir: Path, options: RiskOptions, report: Report) -> dict[str, Any]:
     """`data_dir/raw`를 읽어 `data_dir/build`를 만들고 manifest 내용을 돌려준다."""
+    # 이름이 틀린 것을 manifest를 지운 뒤에야 알면 이전 결과까지 못 쓰게 된다.
+    region.current()
     raw_dir, build_dir = data_dir / "raw", data_dir / "build"
     missing = missing_files(raw_dir)
     if missing:

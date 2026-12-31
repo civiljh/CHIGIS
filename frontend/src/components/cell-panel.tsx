@@ -4,9 +4,10 @@ import { CellEvidence } from "@/components/cell-evidence/cell-evidence";
 import { DataStatusChip } from "@/components/data-status";
 import { HeritageRelationLink, isFirstOfCode } from "@/components/graph/relation-link";
 import { SidePanel } from "@/components/side-panel";
-import { LevelBadge, Notice } from "@/components/ui";
+import { LevelBadge, LimitedEvidenceTag, Notice } from "@/components/ui";
 import type { CellDetail, HeritageRef, LevelValue, MetricKey } from "@/lib/api";
 import { evidenceMessages } from "@/lib/cell-evidence/messages";
+import { hasFarWarning } from "@/lib/cell-evidence/sentences";
 import { formatLngLat } from "@/lib/coords";
 import { formatDistance, formatScore } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n/language";
@@ -44,15 +45,18 @@ interface MetricBlockProps {
   heading: string;
   value: LevelValue;
   meaning: string;
+  /** 등급 옆에 붙이는 표시 */
+  tag?: ReactNode;
   children?: ReactNode;
 }
 
-function MetricBlock({ metric, heading, value, meaning, children }: MetricBlockProps) {
+function MetricBlock({ metric, heading, value, meaning, tag, children }: MetricBlockProps) {
   return (
     <Block heading={heading}>
-      <p className="m-0 flex items-baseline gap-2">
+      <p className="m-0 flex flex-wrap items-baseline gap-x-2">
         <span className="text-[22px] font-semibold leading-8 tabular-nums">{formatScore(value.score)}</span>{" "}
         <LevelBadge metric={metric} level={value.level} label={value.label} />
+        {tag ? <> {tag}</> : null}
       </p>
       <p className="m-0 text-[13px] text-ink-2">{meaning}</p>
       {children}
@@ -198,7 +202,13 @@ function CellSummary({ cell, onClear }: { cell: CellDetail; onClear: CellPanelPr
         </dl>
       </div>
 
-      <MetricBlock metric="risk" heading={names.risk} value={cell.risk} meaning={text.meanings.risk}>
+      <MetricBlock
+        metric="risk"
+        heading={names.risk}
+        value={cell.risk}
+        meaning={text.meanings.risk}
+        tag={hasFarWarning(cell) ? <LimitedEvidenceTag /> : null}
+      >
         <p className="m-0 mt-1 text-[13px]">{text.environmentOnly(...environment)}</p>
       </MetricBlock>
       <MetricBlock metric="confidence" heading={names.confidence} value={cell.confidence} meaning={text.meanings.confidence} />

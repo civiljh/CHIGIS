@@ -113,6 +113,11 @@ def fake_tiles(folder: Path, **options: Any) -> tuple[str, str]:
     )
 
 
+def use_tiles(monkeypatch: pytest.MonkeyPatch, tiles: tuple[str, ...]) -> None:
+    """받을 타일 주소를 시험용 파일로 바꾼다."""
+    monkeypatch.setattr(aef, "tile_urls", lambda: tiles)
+
+
 def write_boundary(data_dir: Path, rectangle: tuple[int, int, int, int] = BOUNDARY) -> None:
     west, south, east, north = rectangle
     x, y = aef.embedding_to_analysis(
@@ -167,7 +172,7 @@ class AefRig:
 
 @pytest.fixture
 def rig(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[AefRig]:
-    monkeypatch.setattr(aef, "TILES", fake_tiles(tmp_path / "tiles"))
+    use_tiles(monkeypatch, fake_tiles(tmp_path / "tiles"))
     monkeypatch.setattr(aef, "SOURCE_BLOCK", BLOCK)
     write_boundary(tmp_path / "data")
     made = AefRig(tmp_path / "data")
@@ -220,7 +225,7 @@ def watch_tiles(monkeypatch: pytest.MonkeyPatch, **options: Any) -> Watch:
 
     def opening(fp: Any, *args: Any, **kwargs: Any) -> Any:
         source = str(fp)
-        if source not in aef.TILES:
+        if source not in aef.tile_urls():
             return real_open(fp, *args, **kwargs)
         watch.opened.append(source)
         if watch.fail_open is not None:
@@ -320,7 +325,7 @@ def test_nodata_stays_at_the_same_place(
 ) -> None:
     # 경계 안의 서쪽 타일 화소 하나와 경계 밖 동쪽 타일 화소 하나를 비운다.
     holes = [(49_975, 396_010), (50_080, 395_950)]
-    monkeypatch.setattr(aef, "TILES", fake_tiles(tmp_path / "holes", holes=holes))
+    use_tiles(monkeypatch, fake_tiles(tmp_path / "holes", holes=holes))
 
     fetch_aef(rig.new_run())
 
@@ -447,7 +452,7 @@ def test_a_refusal_when_opening_reads_no_pixel(
 def test_a_tile_of_another_format_is_refused_before_reading(
     rig: AefRig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, options: dict[str, Any]
 ) -> None:
-    monkeypatch.setattr(aef, "TILES", fake_tiles(tmp_path / "other", **options))
+    use_tiles(monkeypatch, fake_tiles(tmp_path / "other", **options))
     watch = watch_tiles(monkeypatch)
 
     with pytest.raises(InvalidDownloadError):
@@ -460,7 +465,7 @@ def test_a_tile_of_another_format_is_refused_before_reading(
 def test_tiles_that_leave_a_gap_are_refused_before_reading(
     rig: AefRig, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(aef, "TILES", aef.TILES[:1])
+    use_tiles(monkeypatch, aef.tile_urls()[:1])
     watch = watch_tiles(monkeypatch)
 
     with pytest.raises(InvalidDownloadError, match="덮지 않습니다"):
@@ -473,7 +478,7 @@ def test_a_band_with_its_own_nodata_fails_and_keeps_the_blocks(
     rig: AefRig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     tiles = fake_tiles(tmp_path / "odd", holes=[(49_975, 396_010)], hole_bands=[5])
-    monkeypatch.setattr(aef, "TILES", tiles)
+    use_tiles(monkeypatch, tiles)
 
     with pytest.raises(QualityFailedError) as caught:
         fetch_aef(rig.new_run())
@@ -491,7 +496,7 @@ def test_missing_pixels_inside_the_city_are_judged(
 ) -> None:
     # 경계 안 2400화소 가운데 count개를 비운다(24개면 정확히 99%다).
     holes = [(49_970 + number % 60, 396_000 + number // 60) for number in range(count)]
-    monkeypatch.setattr(aef, "TILES", fake_tiles(tmp_path / "sea", holes=holes))
+    use_tiles(monkeypatch, fake_tiles(tmp_path / "sea", holes=holes))
 
     if status == "fail":
         with pytest.raises(QualityFailedError):
@@ -553,4 +558,4 @@ def test_the_tile_addresses_are_the_agreed_ones() -> None:
     assert (
         f"{base}xgaj4dij8ckxeudoh-0000000000-0000008192.tiff",
         f"{base}xw7zlq3jk83rqt229-0000000000-0000000000.tiff",
-    ) == aef.TILES
+    ) == aef.tile_urls()

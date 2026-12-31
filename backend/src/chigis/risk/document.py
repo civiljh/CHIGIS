@@ -12,6 +12,7 @@ import shapely
 from numpy.typing import NDArray
 from shapely.geometry.base import BaseGeometry
 
+from chigis import region
 from chigis.geo.crs import ANALYSIS_CRS, analysis_to_lonlat_array
 from chigis.geo.features import FEATURE_DEFINITIONS, FeatureStatus
 from chigis.risk.analysis import RiskOptions, RiskResult
@@ -72,7 +73,6 @@ from chigis.risk.sites import (
     crowding_weights,
 )
 
-STUDY_AREA_NAME: Final = "경주시"
 ENVIRONMENT_NAME: Final = "종합 환경 유사도"
 ENVIRONMENT_DESCRIPTION: Final = (
     "위험도 가운데 지형 조건만 따로 본 상대 순위다. 알려진 유산과의 거리는 쓰지 않는다. "
@@ -91,9 +91,9 @@ MISSING_INPUT_NAMES: Final = {
 KNOWN_SITE_NOTE: Final = (
     "계산에 쓴 유산이 지금 어느 등급에 있는지 보여 줄 뿐이며 검증이 아니다(같은 유산으로 계산했다)."
 )
-# 화면과 보고서에 그대로 보이는 한계 문구
+# 화면과 보고서에 그대로 보이는 한계 문구. `{city}` 자리에는 지금 도시의 이름이 들어간다.
 LIMITATIONS: Final = (
-    "위험도는 경주시 안에서의 상대 순위이며 유적 발견 확률이나 정확도가 아니다.",
+    "위험도는 {city} 안에서의 상대 순위이며 유적 발견 확률이나 정확도가 아니다.",
     "점수가 낮다고 유적이 없다는 뜻은 아니다. 조사되지 않았거나 근거 자료가 부족할 수 있다.",
     "위험도의 높은 등급은 대부분 알려진 유산과의 거리에서 나온다. 알려진 유산에서 3km 넘게 "
     "떨어진 곳에서는 위험도가 낮게 나올 수 있으므로 환경 유사도를 함께 확인해야 한다.",
@@ -177,7 +177,7 @@ def _study_area(boundary: BaseGeometry, cell_count: int) -> dict[str, Any]:
     lon, lat = analysis_to_lonlat_array(coordinates[:, 0], coordinates[:, 1])
     bounds = [lon.min(), lat.min(), lon.max(), lat.max()]
     return {
-        "name": STUDY_AREA_NAME,
+        "name": region.current().names.ko,
         "bounds": [_number(v) for v in bounds],
         "land_area_m2": cell_count * CELL_SIZE_M**2,
     }
@@ -455,6 +455,7 @@ def summary(result: RiskResult) -> dict[str, Any]:
 
 def model_document(inputs: RiskInputs, result: RiskResult) -> dict[str, Any]:
     cell_count = len(inputs.cell_ids)
+    city = region.current().names.ko
     return {
         "analysis_id": result.analysis_id,
         "model_version": MODEL_VERSION,
@@ -497,7 +498,7 @@ def model_document(inputs: RiskInputs, result: RiskResult) -> dict[str, Any]:
         "classification": classification_table(result.selection.records),
         "summary": summary(result),
         "rank_correlations": rank_correlations(score_columns(result)),
-        "limitations": list(LIMITATIONS),
+        "limitations": [sentence.replace("{city}", city) for sentence in LIMITATIONS],
         "source_ids": list(SOURCE_IDS),
         "inputs": inputs.datasets,
         "parameters": result.parameters,

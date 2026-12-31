@@ -13,6 +13,7 @@ from itertools import zip_longest
 from pathlib import Path
 from typing import Any, Final
 
+from chigis import region
 from chigis.catalog.manifest import sha256_of
 from chigis.catalog.store import CatalogError, catalog_path, load_catalog
 from chigis.geo.build import METADATA_FILE
@@ -268,10 +269,11 @@ def _title(sources: CardSources) -> list[str]:
 
 def _purpose(sources: CardSources) -> list[str]:
     grid = sources.model["grid"]
+    city = region.current().names.ko
     return [
         "## 1. 목적과 쓰지 말아야 할 용도",
         "",
-        f"경주시 육지 {grid['cell_count']:,}개 격자({grid['cell_size_m']}m, {grid['crs']})마다 "
+        f"{city} 육지 {grid['cell_count']:,}개 격자({grid['cell_size_m']}m, {grid['crs']})마다 "
         "**알려진 지정유산의 입지와 거리**를 근거로 조사 우선순위를 서로 비교하는 지수다. 위험도, "
         "데이터 신뢰도, 예측 불확실성을 따로 계산해 함께 보여 준다. 방법 결정은 "
         "[ADR-0004](DECISIONS/0004-risk-index.md)에 있다.",
@@ -283,7 +285,7 @@ def _purpose(sources: CardSources) -> list[str]:
         "- 점수가 낮다는 이유로 조사를 생략하는 것",
         "- 인허가·보존·법적 결정의 근거로 삼는 것. 최종 판단은 관계 기관과 전문가가 한다",
         "- 개발 뒤의 영향이나 매장 유산의 훼손 가능성을 예측하는 것",
-        "- 경주시 밖이나 다른 시대·유형의 유적에 그대로 적용하는 것",
+        f"- {city} 밖이나 다른 시대·유형의 유적에 그대로 적용하는 것",
         "",
     ]
 
